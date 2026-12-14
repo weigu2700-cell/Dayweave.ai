@@ -1,0 +1,72 @@
+# DayWeave.ai
+
+[English](README.md) · **简体中文**
+
+DayWeave.ai 是一个以 AI 为核心、使用 TypeScript 构建的家庭协作空间，目标是让家人一起管理日程、任务和日常事务。
+
+我们希望家人打开同一个空间，就能看清接下来有哪些安排、每件事由谁负责。
+
+## 当前可用
+
+目前已完成基础工程。Web 和移动端首页只展示项目名称和本地启动状态，均未调用后端。服务端仅提供健康检查接口 `GET /api/health`，成功时返回 HTTP 200 和 `{"status":"ok"}`。
+
+## 产品路线图
+
+以下能力均处于规划阶段，当前版本尚未实现。
+
+- **共享日程** — 在同一份日历里查看家人的安排。
+- **协作任务** — 商量好每件事由谁负责，一起跟进完成情况。
+- **AI 辅助** — 将日常表达整理成日程或任务建议，交给家人确认。
+
+## 本地启动
+
+已验证的运行环境为 Node.js 26.15.0（[.node-version](.node-version)）和 Bun 1.4.5（[package.json](package.json)）。Bun 管理依赖和脚本，Node.js 运行 API。当前无需数据库或 API 密钥。
+
+在仓库根目录安装依赖并启动三个应用。
+
+```sh
+bun install --frozen-lockfile
+bun run dev
+```
+
+只开发一个应用时，选用下表中的单独启动命令，避免重复占用端口。
+
+| 应用 | 命令 | 默认地址 |
+| --- | --- | --- |
+| [Web](apps/web) | `bun run dev:web` | [Web 首页](http://localhost:3000/) |
+| [Mobile](apps/mobile) | `bun run dev:mobile` | [Metro 状态](http://localhost:8081/status) |
+| [Server](apps/server) | `bun run dev:server` | [API 健康检查](http://localhost:4000/api/health) |
+
+使用兼容 SDK 58 的 Expo Go 打开移动端项目。Metro 状态链接仅用于检查打包服务。若要自动打开已配置好的模拟器，请先停止正在运行的 Metro，再执行 `bun run --filter @dayweave/mobile ios` 或 `bun run --filter @dayweave/mobile android`。
+
+## 仓库结构
+
+| 路径 | 用途及已验证版本 |
+| --- | --- |
+| [apps/web](apps/web) | Next.js 16.5.1 App Router · React 19.3.1 · Tailwind CSS 4.3.3 · TypeScript 5.9.3 |
+| [apps/mobile](apps/mobile) | Expo 58.1.3 · Expo Router 58.1.0 · React Native 0.88.2 · React 19.3.0 · TypeScript 6.0.3 |
+| [apps/server](apps/server) | NestJS 12.6.3 · Fastify 5.12.8 · TypeScript 6.0.3 |
+| [packages](packages) | 预留共享包目录 |
+| [infra](infra) | 预留基础设施配置目录 |
+| [docs/architecture](docs/architecture) · [docs/product](docs/product) | 分别预留给架构和产品文档 |
+
+Bun Workspaces 管理 `apps/*` 和 `packages/*`。修改依赖声明后，在根目录执行 `bun install`，只保留一份 [bun.lock](bun.lock)。本项目采用 [hoisted 布局](bunfig.toml)，避免重复安装 Expo 原生模块。各应用独立声明依赖，保留各自的严格 TypeScript 配置。移动端版本跟随 Expo SDK 兼容组合，禁止跨应用直接引用内部实现。
+
+## 本地验收
+
+```sh
+bun run typecheck
+bun run lint
+bun run build:web
+bun run build:server
+bun run --filter @dayweave/server test
+bun run --filter @dayweave/server test:e2e
+bunx expo-doctor@1.21.9 apps/mobile
+bun run --filter @dayweave/mobile export
+```
+
+DEV-00.1 本地验收时，三个应用的类型检查和 Lint、Web 和 Server 生产构建、服务端单元测试及 E2E 测试均通过。Expo Doctor 通过 20/20 项检查。iOS、Android 和 Web 的 bundle 已导出至 `apps/mobile/dist/`。已在 iOS 模拟器上验证首页，尚未验证 Android 运行效果及真机。
+
+## 许可证
+
+项目尚未选定整体许可证。现有的 [Expo 模板许可声明](apps/mobile/LICENSE) 适用于模板代码。
