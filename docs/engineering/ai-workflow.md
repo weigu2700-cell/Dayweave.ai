@@ -14,11 +14,11 @@
 
 审批针对当前范围与版本，可以由一次明确的用户决定同时批准多个已展示的阶段；不能根据沉默或“继续讨论”推断批准。已批准且未变化的决策不重复询问。Reviewer 默认只读、优先独立会话；测试发现错误时回开发，业务不确定时回需求，重大设计变化时回设计。审核失败或未验证的必要风险不得虚报通过。
 
-任务拆分、实现、审查和提交前的预算核算统一遵循 [feature-development 的变更预算](../../.agents/skills/feature-development/SKILL.md#变更预算diff-budget)。
+各类任务从开发前选取基线到 PR 合并及分支清理，遵循 [git-delivery 的分支管理](../../.agents/skills/git-delivery/SKILL.md#分支管理)和 [PR 与合并条件](../../.agents/skills/git-delivery/SKILL.md#pr-与合并)。单次提交、完整 PR 和人工验收批次的预算核算统一遵循 [feature-development 的变更预算](../../.agents/skills/feature-development/SKILL.md#变更预算diff-budget)。
 
 ## 任务记录模板（按需使用，不另建重复文档）
 
-- 任务 ID / 基线 SHA / 当前状态：
+- 任务 ID / 任务分支 / 基线 SHA / 当前状态：
 - 目标 / 非目标：
 - 已确认业务地图：参与者、实体关系、操作、状态、权限、规则、异常路径（仅适用项）。
 - 待确认问题 / 已批准的业务决定与来源：
@@ -26,7 +26,7 @@
 - 变更范围 / 验收条件：
 - 实际 diff / 审查发现与处理：
 - 测试命令 / 实际结果 / 未验证项：
-- 最终验收 / Git 操作授权 / 提交 SHA / CI 状态：
+- 最终验收 / Git 操作授权 / 提交 SHA / PR / CI 状态：
 - 关联经验记录（如有）：
 
 跨会话交接时以该记录、实际 Git diff 和源码为准，不仅依靠聊天总结。大型业务建议将已批准需求与业务地图保存在 `docs/product/`，重大设计决策保存在 `docs/architecture/`；小任务可用现有 Issue、PR 或交接报告。不要为每次开发复制整份模板。
