@@ -25,13 +25,13 @@
 ## 文档与版本控制
 
 - 启动命令、环境、应用边界或功能状态变化时，同步更新 README.md 和 README.zh-CN.md。明确区分已实现能力与路线图，必要时更新 docs/architecture 和 docs/product。
-- 业务日志和 Git 提交说明使用中文。修改前检查工作区，保留已有改动。提交前核对暂存区，推送前确认远程仓库和分支。只有负责人最终验收并明确授权相应 Git 操作后，才可提交或推送。
+- 业务日志和 Git 提交说明使用中文。修改前检查工作区，保留已有改动。提交前核对暂存区，推送前确认远程仓库和分支。只有负责人最终验收并明确授权相应 Git 操作后，才可提交、推送、创建远程 PR、合并或删除分支。
 
 ## AI 研发工作流 v0.2
 
 按 [AI 研发工作流](docs/engineering/ai-workflow.md) 选择适用阶段，读取对应的 `.agents/skills/<name>/SKILL.md`。即使 Skill 未自动触发也要遵守审批要求。已确认且未变化的事项不重复询问，普通修复和文档改动采用简化流程。
 
-设计、开发、审查和交付均遵守 [feature-development 的变更预算](.agents/skills/feature-development/SKILL.md#变更预算diff-budget)。
+开发前按 [git-delivery 的分支管理](.agents/skills/git-delivery/SKILL.md#分支管理) 从已验收的 `main` 创建短期任务分支，通过 PR 合并。设计、开发、审查和交付均遵守 [feature-development 的变更预算](.agents/skills/feature-development/SKILL.md#变更预算diff-budget)。
 
 - `requirements-analysis` 分析新业务和业务规则变更。需求与业务地图未经确认不得开始业务编码。业务不明确时主动提问，不猜测权限、状态、默认行为或数据生命周期。
 - `architecture-design` 在需求与业务地图确认后提出最小技术方案，获批后才写业务代码。基础设施和重大重构也须先确认方案。新增生产依赖和重大设计变化先确认。
