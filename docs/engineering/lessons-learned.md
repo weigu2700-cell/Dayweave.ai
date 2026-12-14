@@ -2,6 +2,12 @@
 
 仅记录真实发生且具有复用价值的问题。按 `ai-workflow.md` 中的经验记录模板增量维护；相同根因合并，区分已修复与预防已验证。不要记录敏感数据或未经验证的结论。
 
+## 2026-12-14 · DEV-01.1 · 本机镜像导致 Bun 批量改写锁文件
+
+- **复现与根因**　仅给 Server 添加两项依赖后，Bun 1.4.5 在本机镜像配置下执行 `bun install`，将大量既有包的下载地址从空字符串改为镜像 URL，导致 `bun.lock` 变动 2514 行。
+- **修复与验证**　确认锁文件原先没有用户改动后，沿用变更前的锁文件和新的依赖声明，在根目录执行 `bun install --registry=https://registry.npmjs.org`。差异缩小为 +12/−0，既有依赖版本未变，冻结安装和完整检查通过。
+- **复查方法**　依赖变更后用 `git diff --numstat -- bun.lock` 核对规模，异常时检查下载地址、版本与完整性校验值。本次已修复，未改动全局配置或新增 CI 规则。
+
 ## 2026-12-14 · SPIKE-01 · 单个工作区升级 TypeScript 影响其他应用
 
 - **复现与证据**　在隔离副本中仅将 Mobile 的 TypeScript 升至 7.0.2，预期 Web 不受影响，实际 Web 和 Mobile 的 ESLint 均崩溃，Expo Doctor 也未通过。详见 [SPIKE-01 实验报告](../architecture/spikes/SPIKE-01.md)。
