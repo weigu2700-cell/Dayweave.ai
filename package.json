@@ -1,0 +1,19 @@
+{
+  "name": "dayweave",
+  "private": true,
+  "packageManager": "bun@1.4.5",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun run --parallel --filter \"./apps/*\" dev",
+    "dev:web": "bun run --filter @dayweave/web dev",
+    "dev:mobile": "bun run --filter @dayweave/mobile dev",
+    "dev:server": "bun run --filter @dayweave/server dev",
+    "lint": "bun run --filter \"./apps/*\" lint",
+    "typecheck": "bun run --filter \"./apps/*\" typecheck",
+    "build:web": "bun run --filter @dayweave/web build",
+    "build:server": "bun run --filter @dayweave/server build"
+  }
+}
