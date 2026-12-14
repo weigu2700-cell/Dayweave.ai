@@ -54,16 +54,28 @@ Bun Workspaces covers `apps/*` and `packages/*`. After changing dependency decla
 
 ## Local verification
 
+Run the full checks from the repository root. After the frozen install, the checks below run in order and stop on the first failure. Expo Doctor requires network access.
+
 ```sh
-bun run typecheck
-bun run lint
-bun run build:web
-bun run build:server
-bun run --filter @dayweave/server test
-bun run --filter @dayweave/server test:e2e
-bunx expo-doctor@1.21.9 apps/mobile
-bun run --filter @dayweave/mobile export
+bun install --frozen-lockfile
+bun run check
 ```
+
+To run a single check, use the corresponding command below.
+
+| Check | Root command |
+| --- | --- |
+| Lint | `bun run lint` |
+| TypeScript | `bun run typecheck` |
+| Server unit and E2E tests | `bun run test` |
+| Next.js | `bun run build:web` |
+| NestJS | `bun run build:server` |
+| Expo Doctor | `bun run doctor:mobile` |
+| Expo Export (iOS, Android, Web) | `bun run export:mobile` |
+
+Use `bun run test:server` for unit tests alone or `bun run test:server:e2e` for E2E alone.
+
+The [GitHub Actions workflow](.github/workflows/ci.yml) defines four parallel jobs (Quality, Web, Server, Mobile) for pushes to main, pull requests targeting main and manual runs. Each job performs its own frozen install. Check the Actions run for remote results.
 
 During DEV-00.1, all three apps passed type checks and lint. Both production builds and the server unit and E2E tests passed. Expo Doctor passed 20 of 20 checks. Expo exported iOS, Android and Web bundles to `apps/mobile/dist/`. The home screen was verified in an iOS simulator. Android runtime and physical devices remain unverified.
 

@@ -54,16 +54,28 @@ Bun Workspaces 管理 `apps/*` 和 `packages/*`。修改依赖声明后，在根
 
 ## 本地验收
 
+在仓库根目录运行完整检查。先冻结安装依赖，再顺序执行下表中的检查，任一步失败都会停止。Expo Doctor 需要联网。
+
 ```sh
-bun run typecheck
-bun run lint
-bun run build:web
-bun run build:server
-bun run --filter @dayweave/server test
-bun run --filter @dayweave/server test:e2e
-bunx expo-doctor@1.21.9 apps/mobile
-bun run --filter @dayweave/mobile export
+bun install --frozen-lockfile
+bun run check
 ```
+
+也可以按需单独运行。
+
+| 检查项 | 根目录命令 |
+| --- | --- |
+| Lint | `bun run lint` |
+| TypeScript | `bun run typecheck` |
+| 服务端单元测试与 E2E | `bun run test` |
+| Next.js | `bun run build:web` |
+| NestJS | `bun run build:server` |
+| Expo Doctor | `bun run doctor:mobile` |
+| Expo Export (iOS, Android, Web) | `bun run export:mobile` |
+
+仅运行单元测试或 E2E 时，分别使用 `bun run test:server` 或 `bun run test:server:e2e`。
+
+[GitHub Actions 工作流](.github/workflows/ci.yml) 配置了四个并行任务（Quality、Web、Server、Mobile），在推送到 main、向 main 发起或更新 PR 时触发，也支持手动运行。每个任务独立执行冻结安装。远程结果以实际运行记录为准。
 
 DEV-00.1 本地验收时，三个应用的类型检查和 Lint、Web 和 Server 生产构建、服务端单元测试及 E2E 测试均通过。Expo Doctor 通过 20/20 项检查。iOS、Android 和 Web 的 bundle 已导出至 `apps/mobile/dist/`。已在 iOS 模拟器上验证首页，尚未验证 Android 运行效果及真机。
 

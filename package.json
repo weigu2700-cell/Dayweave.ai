@@ -14,6 +14,12 @@
     "lint": "bun run --filter \"./apps/*\" lint",
     "typecheck": "bun run --filter \"./apps/*\" typecheck",
     "build:web": "bun run --filter @dayweave/web build",
-    "build:server": "bun run --filter @dayweave/server build"
+    "build:server": "bun run --filter @dayweave/server build",
+    "test:server": "bun run --filter @dayweave/server test",
+    "test:server:e2e": "bun run --filter @dayweave/server test:e2e",
+    "test": "bun run test:server && bun run test:server:e2e",
+    "doctor:mobile": "bunx expo-doctor@1.21.9 apps/mobile",
+    "export:mobile": "bun run --filter @dayweave/mobile export",
+    "check": "bun run lint && bun run typecheck && bun run test && bun run build:web && bun run build:server && bun run doctor:mobile && bun run export:mobile"
   }
 }
