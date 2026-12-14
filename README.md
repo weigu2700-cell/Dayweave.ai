@@ -39,6 +39,18 @@ To run just one app, use its command below instead of starting the full workspac
 
 Open the mobile project in Expo Go for SDK 58. The Metro status link only checks the bundler. To launch a configured simulator or emulator, stop any running Metro instance first, then run `bun run --filter @dayweave/mobile ios` or `bun run --filter @dayweave/mobile android`.
 
+### Server configuration
+
+The server runs with defaults. To override them locally, copy [apps/server/.env.example](apps/server/.env.example) to `apps/server/.env`. Nest reads `.env` from the working directory (`apps/server` for the workspace scripts). Git ignores the local file.
+
+Process variables take precedence over `.env`. Only missing values use defaults. Invalid values stop startup before the server listens.
+
+| Variable | Accepted values | Default |
+| --- | --- | --- |
+| `NODE_ENV` | `development`, `test`, `production` | `development` |
+| `PORT` | Decimal digits representing an integer from 1 to 65535 | `4000` |
+| `HOST` | Non-empty string after trimming whitespace | `0.0.0.0` |
+
 ## Repository layout
 
 | Path | Purpose and verified stack |

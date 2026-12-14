@@ -39,6 +39,18 @@ bun run dev
 
 使用兼容 SDK 58 的 Expo Go 打开移动端项目。Metro 状态链接仅用于检查打包服务。若要自动打开已配置好的模拟器，请先停止正在运行的 Metro，再执行 `bun run --filter @dayweave/mobile ios` 或 `bun run --filter @dayweave/mobile android`。
 
+### 服务端配置
+
+服务端可直接用默认值启动。如需本地配置，将 [apps/server/.env.example](apps/server/.env.example) 复制为 `apps/server/.env`。Nest 从进程工作目录读取 `.env`，使用工作区脚本启动时该目录为 `apps/server`。Git 会忽略本地配置文件。
+
+进程环境变量优先于 `.env`，只有缺失的字段才使用默认值。配置非法时，服务端会在监听端口前退出。
+
+| 变量 | 取值范围 | 默认值 |
+| --- | --- | --- |
+| `NODE_ENV` | `development`、`test`、`production` | `development` |
+| `PORT` | 仅含十进制数字，整数范围为 1～65535 | `4000` |
+| `HOST` | 去掉首尾空白后非空的字符串 | `0.0.0.0` |
+
 ## 仓库结构
 
 | 路径 | 用途及已验证版本 |
