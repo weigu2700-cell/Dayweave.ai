@@ -1,27 +1,25 @@
-import 'reflect-metadata';
-import { Test } from '@nestjs/testing';
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { AppModule } from '../src/app.module.js';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { createApp } from '../src/bootstrap.js';
 
-describe('Health (e2e)', () => {
+describe('Server (e2e)', () => {
   let app: NestFastifyApplication;
+  let initialSigtermListeners: number;
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
+    initialSigtermListeners = process.listenerCount('SIGTERM');
+    app = await createApp();
     await app.init();
-    await app.getHttpAdapter().getInstance().ready();
   });
 
   afterAll(async () => {
     await app.close();
+    expect(process.listenerCount('SIGTERM')).toBe(initialSigtermListeners);
+  });
+
+  it('registers a shutdown handler for SIGTERM', () => {
+    expect(process.listenerCount('SIGTERM')).toBeGreaterThan(
+      initialSigtermListeners,
+    );
   });
 
   it('GET /api/health', async () => {
@@ -29,4 +27,12 @@ describe('Health (e2e)', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ status: 'ok' });
   });
+
+  it.each(['/health', '/api/api/health'])(
+    'returns 404 for GET %s',
+    async (url) => {
+      const response = await app.inject({ method: 'GET', url });
+      expect(response.statusCode).toBe(404);
+    },
+  );
 });
