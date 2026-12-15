@@ -51,6 +51,24 @@ Process variables take precedence over `.env`. Only missing values use defaults.
 | `PORT` | Decimal digits representing an integer from 1 to 65535 | `4000` |
 | `HOST` | Non-empty string after trimming whitespace | `0.0.0.0` |
 
+### Local PostgreSQL (optional)
+
+The server does not connect to PostgreSQL yet. For local development, use Docker Compose with a local Docker engine. In [infra/postgres](infra/postgres), copy `.env.example` to `.env` once and fill in two different random passwords. Keep this file private. The image applies these passwords only when initializing empty volumes.
+
+```sh
+cd infra/postgres
+docker compose up -d --wait
+docker compose ps
+docker compose stop
+```
+
+| Cluster | Local endpoint | Database and user |
+| --- | --- | --- |
+| Development | `127.0.0.1:55432` | `dayweave_dev` |
+| Test | `127.0.0.1:55433` | `dayweave_test` |
+
+Each cluster uses a separate network and named volume. Stopping the containers preserves both datasets.
+
 ## Repository layout
 
 | Path | Purpose and verified stack |
@@ -59,7 +77,7 @@ Process variables take precedence over `.env`. Only missing values use defaults.
 | [apps/mobile](apps/mobile) | Expo 58.1.3 · Expo Router 58.1.0 · React Native 0.88.2 · React 19.3.0 · TypeScript 6.0.3 |
 | [apps/server](apps/server) | NestJS 12.6.3 · Fastify 5.12.8 · TypeScript 6.0.3 |
 | [packages](packages) | Reserved for shared packages |
-| [infra](infra) | Reserved for infrastructure configuration |
+| [infra](infra) | Local PostgreSQL development and test environments |
 | [docs/architecture](docs/architecture) · [docs/product](docs/product) | Reserved for architecture and product documentation |
 
 Bun Workspaces covers `apps/*` and `packages/*`. After changing dependency declarations, run `bun install` at the root and keep a single [bun.lock](bun.lock). The [hoisted layout](bunfig.toml) avoids duplicate Expo native modules in this setup. Each app declares its own dependencies and keeps its own strict TypeScript configuration. Keep Mobile aligned with the Expo SDK and avoid importing another app’s internals.
