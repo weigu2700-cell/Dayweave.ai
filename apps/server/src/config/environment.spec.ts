@@ -37,6 +37,25 @@ describe('Server environment', () => {
   );
 
   it.each([
+    '*',
+    'https://*.example.org',
+    'ftp://example.org',
+    'https://user@example.org',
+    'https://example.org/path',
+    'https://example.org?q',
+    'null',
+    'https://example.org,',
+  ])('rejects CORS_ORIGINS=%j', (CORS_ORIGINS) => {
+    expect(environmentSchema.safeParse({ CORS_ORIGINS }).success).toBe(false);
+  });
+
+  it('keeps explicit CORS disablement distinct from missing configuration', () => {
+    expect(environmentSchema.parse({ CORS_ORIGINS: '' }).CORS_ORIGINS).toEqual(
+      [],
+    );
+  });
+
+  it.each([
     { NODE_ENV: 'staging' },
     { HOST: '' },
     { HOST: '   ' },
