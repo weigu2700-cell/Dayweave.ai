@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { environmentSchema } from './environment.js';
-import { HealthModule } from './health/health.module.js';
+import { environmentSchema } from './config/environment.js';
+import { HealthModule } from './modules/health/health.module.js';
 
 @Module({
   imports: [

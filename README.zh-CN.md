@@ -10,6 +10,8 @@ DayWeave.ai 是一个以 AI 为核心、使用 TypeScript 构建的家庭协作�
 
 目前已完成基础工程。Web 和移动端首页只展示项目名称和本地启动状态，均未调用后端。服务端仅提供健康检查接口 `GET /api/health`，成功时返回 HTTP 200 和 `{"status":"ok"}`。
 
+HTTP 错误响应采用 [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457#section-4.2.1) 格式，媒体类型为 `application/problem+json`。例如，访问不存在的路由会返回 HTTP 404 和 `{"type":"about:blank","title":"Not Found","status":404}`。为避免公开原始异常消息，当前省略可选字段 `detail`。
+
 ## 产品路线图
 
 以下能力均处于规划阶段，当前版本尚未实现。
@@ -50,6 +52,12 @@ bun run dev
 | `NODE_ENV` | `development`、`test`、`production` | `development` |
 | `PORT` | 仅含十进制数字，整数范围为 1～65535 | `4000` |
 | `HOST` | 去掉首尾空白后非空的字符串 | `0.0.0.0` |
+| `LOG_LEVEL` | `trace`、`debug`、`info`、`warn`、`error`、`fatal`、`silent` | `info` |
+| `CORS_ORIGINS` | 逗号分隔的精确 HTTP(S) 来源，不含路径。显式留空关闭跨域 | 开发环境为 `http://localhost:3000`，其他环境关闭 |
+
+白名单来源可用 GET 和 HEAD，允许 Content-Type 请求头，可读取 X-Request-ID。跨域凭据关闭。仅生产环境发送 HSTS，作用于当前主机。
+
+服务端为每个请求生成独立 UUID，通过 `X-Request-ID` 返回。Fastify 用同一个 `reqId` 记录请求方法、路由模板、状态码和毫秒耗时。请求完成日志使用 `info`，服务端异常使用 `error`。Nest 生命周期日志独立保留。
 
 ### 本地 PostgreSQL（可选）
 

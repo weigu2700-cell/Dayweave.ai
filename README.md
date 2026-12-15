@@ -10,6 +10,8 @@ The goal is to help a family answer two everyday questions together. What’s co
 
 This repository contains the initial application scaffolding. The Web and Mobile home screens each show the project name and a local startup message. Neither screen calls the server. The only API endpoint is `GET /api/health`, which returns HTTP 200 and `{"status":"ok"}`.
 
+HTTP errors use [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457#section-4.2.1) with the media type `application/problem+json`. For example, an unknown route returns HTTP 404 and `{"type":"about:blank","title":"Not Found","status":404}`. The server omits optional `detail` to keep raw exception messages private.
+
 ## Roadmap
 
 The following capabilities are planned. None are available in this build.
@@ -50,6 +52,12 @@ Process variables take precedence over `.env`. Only missing values use defaults.
 | `NODE_ENV` | `development`, `test`, `production` | `development` |
 | `PORT` | Decimal digits representing an integer from 1 to 65535 | `4000` |
 | `HOST` | Non-empty string after trimming whitespace | `0.0.0.0` |
+| `LOG_LEVEL` | `trace`, `debug`, `info`, `warn`, `error`, `fatal`, `silent` | `info` |
+| `CORS_ORIGINS` | Comma-separated exact HTTP(S) origins without paths. An empty value disables CORS. | `http://localhost:3000` in development, disabled otherwise |
+
+Allowed origins can use GET and HEAD with Content-Type and read X-Request-ID. Cross-origin credentials are disabled. Only production sends HSTS, scoped to the current host.
+
+The server generates a new UUID for each request and returns it in `X-Request-ID`. Fastify logs the same `reqId` with the method, route template, status and duration in milliseconds. Completion logs use `info`, and server errors use `error`. Nest lifecycle logs are independent.
 
 ### Local PostgreSQL (optional)
 

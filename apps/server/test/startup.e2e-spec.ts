@@ -25,7 +25,8 @@ describe('Server startup', () => {
 
   afterAll(() => rmSync(cwd, { recursive: true }));
 
-  it('serves health on the .env port with a process override for HOST', async () => {
+  const modes = ['development', 'test', 'production'];
+  it.each(modes)('serves health with %s defaults', async (mode) => {
     const probe = createServer().listen(0, host);
     await once(probe, 'listening');
     const address = probe.address();
@@ -33,22 +34,37 @@ describe('Server startup', () => {
     if (!address || typeof address === 'string')
       throw new Error('Expected TCP');
 
-    writeFileSync(join(cwd, '.env'), `PORT=${address.port}\nHOST=\n`);
+    writeFileSync(
+      join(cwd, '.env'),
+      `PORT=${address.port}\nHOST=\nLOG_LEVEL=warn\n`,
+    );
     const server = spawn(process.execPath, ['main.js'], {
       cwd,
-      env: { NODE_ENV: 'test', HOST: host },
-      stdio: 'inherit',
+      env: { NODE_ENV: mode, HOST: host },
+    });
+    let output = '';
+    server.stdout.setEncoding('utf8').on('data', (line: string) => {
+      output += line;
     });
     try {
+      const origin = 'http://localhost:3000';
+      const url = `http://${host}:${address.port}/api/health`;
       const response = await vi.waitFor(
-        () => fetch(`http://${host}:${address.port}/api/health`),
+        () => fetch(url, { headers: { origin } }),
         { timeout: 3000 },
       );
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ status: 'ok' });
+      expect(response.headers.get('access-control-allow-origin')).toBe(
+        mode === 'development' ? origin : null,
+      );
+      expect(response.headers.has('strict-transport-security')).toBe(
+        mode === 'production',
+      );
     } finally {
       if (server.kill()) await once(server, 'exit');
     }
+    expect(output).not.toContain('请求完成');
   });
 
   it('exits on an invalid override without printing the environment', () => {
