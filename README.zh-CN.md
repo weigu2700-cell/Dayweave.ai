@@ -59,6 +59,24 @@ bun run dev
 
 服务端为每个请求生成独立 UUID，通过 `X-Request-ID` 返回。Fastify 用同一个 `reqId` 记录请求方法、路由模板、状态码和毫秒耗时。请求完成日志使用 `info`，服务端异常使用 `error`。Nest 生命周期日志独立保留。
 
+### 本地 PostgreSQL（可选）
+
+服务端尚未连接 PostgreSQL。请使用本机 Docker 引擎和 Docker Compose。首次使用时，在 [infra/postgres](infra/postgres) 中将 `.env.example` 复制为 `.env`，填入两个不同的随机密码并妥善保管。镜像仅在初始化空卷时使用这些密码。
+
+```sh
+cd infra/postgres
+docker compose up -d --wait
+docker compose ps
+docker compose stop
+```
+
+| 实例 | 本地地址 | 数据库名和用户名 |
+| --- | --- | --- |
+| 开发 | `127.0.0.1:55432` | `dayweave_dev` |
+| 测试 | `127.0.0.1:55433` | `dayweave_test` |
+
+两个实例各自使用独立网络和命名卷。停止容器后，两边的数据都会保留。
+
 ## 仓库结构
 
 | 路径 | 用途及已验证版本 |
@@ -67,7 +85,7 @@ bun run dev
 | [apps/mobile](apps/mobile) | Expo 58.1.3 · Expo Router 58.1.0 · React Native 0.88.2 · React 19.3.0 · TypeScript 6.0.3 |
 | [apps/server](apps/server) | NestJS 12.6.3 · Fastify 5.12.8 · TypeScript 6.0.3 |
 | [packages](packages) | 预留共享包目录 |
-| [infra](infra) | 预留基础设施配置目录 |
+| [infra](infra) | 本地 PostgreSQL 开发和测试环境 |
 | [docs/architecture](docs/architecture) · [docs/product](docs/product) | 分别预留给架构和产品文档 |
 
 Bun Workspaces 管理 `apps/*` 和 `packages/*`。修改依赖声明后，在根目录执行 `bun install`，只保留一份 [bun.lock](bun.lock)。本项目采用 [hoisted 布局](bunfig.toml)，避免重复安装 Expo 原生模块。各应用独立声明依赖，保留各自的严格 TypeScript 配置。移动端版本跟随 Expo SDK 兼容组合，禁止跨应用直接引用内部实现。
