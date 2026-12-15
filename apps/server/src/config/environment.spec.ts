@@ -6,6 +6,7 @@ describe('Server environment', () => {
       NODE_ENV: 'development',
       PORT: 4000,
       HOST: '0.0.0.0',
+      LOG_LEVEL: 'info',
     });
   });
 
@@ -16,12 +17,14 @@ describe('Server environment', () => {
         NODE_ENV: 'production',
         PORT: String(port),
         HOST: '127.0.0.1',
+        LOG_LEVEL: 'warn',
         OTHER: 'ignored',
       };
       expect(environmentSchema.parse(input)).toEqual({
         NODE_ENV: 'production',
         PORT: port,
         HOST: '127.0.0.1',
+        LOG_LEVEL: 'warn',
       });
     },
   );
@@ -33,10 +36,13 @@ describe('Server environment', () => {
     },
   );
 
-  it.each([{ NODE_ENV: 'staging' }, { HOST: '' }, { HOST: '   ' }])(
-    'rejects %j',
-    (input) => {
-      expect(environmentSchema.safeParse(input).success).toBe(false);
-    },
-  );
+  it.each([
+    { NODE_ENV: 'staging' },
+    { HOST: '' },
+    { HOST: '   ' },
+    { LOG_LEVEL: '' },
+    { LOG_LEVEL: 'verbose' },
+  ])('rejects %j', (input) => {
+    expect(environmentSchema.safeParse(input).success).toBe(false);
+  });
 });

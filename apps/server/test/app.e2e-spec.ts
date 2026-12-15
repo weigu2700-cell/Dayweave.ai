@@ -1,7 +1,5 @@
-import { inspect } from 'node:util';
 import {
   BadRequestException,
-  Logger,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -11,14 +9,17 @@ import { createApp } from '../src/bootstrap.js';
 describe('Server (e2e)', () => {
   let app: NestFastifyApplication;
   let initialSigtermListeners: number;
+  const logs: string[] = [];
 
   beforeAll(async () => {
     initialSigtermListeners = process.listenerCount('SIGTERM');
-    app = await createApp();
+    app = await createApp({ write: (line) => logs.push(line) });
     await app.init();
 
     // Only this test instance exposes routes that deliberately throw.
     const server = app.getHttpAdapter().getInstance();
+    server.log.level = 'info';
+    server.post('/probe/:id', () => ({ ok: true }));
     server.get('/bad-request', () => {
       throw new BadRequestException({ message: 'private-input', extra: true });
     });
@@ -86,17 +87,72 @@ describe('Server (e2e)', () => {
     expect(unavailable.headers['retry-after']).toBe('60');
   });
 
-  it.each(['/unknown', '/unavailable'])(
-    'logs GET %s errors without exposing the exception',
-    async (url) => {
-      const log = vi.spyOn(Logger, 'error');
-      try {
-        await app.inject(url);
-        expect(log).toHaveBeenCalled();
-        expect(inspect(log.mock.calls)).not.toContain('private-config');
-      } finally {
-        log.mockRestore();
+  it('isolates concurrent IDs and writes one completion per request', async () => {
+    logs.length = 0;
+    const urls = [
+      '/api/health',
+      '/private-missing',
+      '/unknown',
+      '/unavailable',
+    ];
+    const responses = await Promise.all(
+      urls.map((url) =>
+        app.inject({
+          method: 'GET',
+          url,
+          headers: {
+            'x-request-id': 'private-forged',
+            'request-id': 'private-forged',
+          },
+        }),
+      ),
+    );
+    const ids = responses.map((response) => response.headers['x-request-id']);
+    expect(new Set(ids).size).toBe(urls.length);
+    expect(logs.join('')).not.toContain('private-');
+    const entries = logs.map((line): unknown => JSON.parse(line));
+    expect(entries).toHaveLength(6);
+    for (const [i, response] of responses.entries()) {
+      const reqId = ids[i];
+      expect(reqId).toMatch(
+        /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/,
+      );
+      const statusCode = response.statusCode;
+      expect(entries).toContainEqual(
+        expect.objectContaining({
+          reqId,
+          method: 'GET',
+          statusCode,
+          durationMs: expect.any(Number),
+          route: statusCode === 404 ? '未匹配' : urls[i],
+          msg: '请求完成',
+        }),
+      );
+      if (statusCode >= 500) {
+        expect(entries).toContainEqual(
+          expect.objectContaining({ reqId, statusCode, level: 50 }),
+        );
       }
-    },
-  );
+    }
+  });
+
+  it('logs the route template without input, query, or credentials', async () => {
+    logs.length = 0;
+    const response = await app.inject({
+      method: 'POST',
+      url: '/probe/private-id?token=private-token',
+      headers: {
+        authorization: 'Bearer private-auth',
+        cookie: 'sid=private-cookie',
+      },
+      payload: { password: 'private-password' },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).not.toContain('private-');
+    expect(JSON.parse(logs[0])).toMatchObject({
+      method: 'POST',
+      route: '/probe/:id',
+    });
+  });
 });

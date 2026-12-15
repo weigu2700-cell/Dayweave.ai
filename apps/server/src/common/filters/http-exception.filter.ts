@@ -6,8 +6,8 @@ import {
   HttpException,
   type HttpServer,
   HttpStatus,
-  Logger,
 } from '@nestjs/common';
+import type { FastifyRequest } from 'fastify';
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter<unknown> {
@@ -19,12 +19,15 @@ export class HttpExceptionFilter implements ExceptionFilter<unknown> {
       ? exception.getStatus()
       : HttpStatus.INTERNAL_SERVER_ERROR;
 
+    const http = host.switchToHttp();
     if (status >= 500) {
       const reason = isHttpException ? '服务端异常' : '未处理的异常';
-      Logger.error(`HTTP ${status}：${reason}`, HttpExceptionFilter.name);
+      http
+        .getRequest<FastifyRequest>()
+        .log.error({ statusCode: status }, reason);
     }
 
-    const response = host.switchToHttp().getResponse<unknown>();
+    const response = http.getResponse<unknown>();
     if (this.adapter.isHeadersSent(response)) {
       this.adapter.end(response);
       return;

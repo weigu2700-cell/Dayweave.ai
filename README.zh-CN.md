@@ -52,6 +52,9 @@ bun run dev
 | `NODE_ENV` | `development`、`test`、`production` | `development` |
 | `PORT` | 仅含十进制数字，整数范围为 1～65535 | `4000` |
 | `HOST` | 去掉首尾空白后非空的字符串 | `0.0.0.0` |
+| `LOG_LEVEL` | `trace`、`debug`、`info`、`warn`、`error`、`fatal`、`silent` | `info` |
+
+服务端为每个请求生成独立 UUID，通过 `X-Request-ID` 返回。Fastify 用同一个 `reqId` 记录请求方法、路由模板、状态码和毫秒耗时。请求完成日志使用 `info`，服务端异常使用 `error`。Nest 生命周期日志独立保留。
 
 ## 仓库结构
 
