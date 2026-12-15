@@ -10,6 +10,8 @@ The goal is to help a family answer two everyday questions together. What’s co
 
 This repository contains the initial application scaffolding. The Web and Mobile home screens each show the project name and a local startup message. Neither screen calls the server. The only API endpoint is `GET /api/health`, which returns HTTP 200 and `{"status":"ok"}`.
 
+HTTP errors use [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457#section-4.2.1) with the media type `application/problem+json`. For example, an unknown route returns HTTP 404 and `{"type":"about:blank","title":"Not Found","status":404}`. The server omits optional `detail` to keep raw exception messages private.
+
 ## Roadmap
 
 The following capabilities are planned. None are available in this build.

@@ -10,6 +10,8 @@ DayWeave.ai 是一个以 AI 为核心、使用 TypeScript 构建的家庭协作�
 
 目前已完成基础工程。Web 和移动端首页只展示项目名称和本地启动状态，均未调用后端。服务端仅提供健康检查接口 `GET /api/health`，成功时返回 HTTP 200 和 `{"status":"ok"}`。
 
+HTTP 错误响应采用 [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457#section-4.2.1) 格式，媒体类型为 `application/problem+json`。例如，访问不存在的路由会返回 HTTP 404 和 `{"type":"about:blank","title":"Not Found","status":404}`。为避免公开原始异常消息，当前省略可选字段 `detail`。
+
 ## 产品路线图
 
 以下能力均处于规划阶段，当前版本尚未实现。

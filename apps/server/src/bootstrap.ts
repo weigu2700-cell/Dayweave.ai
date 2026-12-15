@@ -5,6 +5,7 @@ import {
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { AppModule } from './app.module.js';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
 
 export async function createApp() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -12,6 +13,7 @@ export async function createApp() {
     new FastifyAdapter(),
   );
   app.setGlobalPrefix('api');
+  app.useGlobalFilters(new HttpExceptionFilter(app.getHttpAdapter()));
   app.enableShutdownHooks();
   return app;
 }
