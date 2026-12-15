@@ -53,6 +53,9 @@ Process variables take precedence over `.env`. Only missing values use defaults.
 | `PORT` | Decimal digits representing an integer from 1 to 65535 | `4000` |
 | `HOST` | Non-empty string after trimming whitespace | `0.0.0.0` |
 | `LOG_LEVEL` | `trace`, `debug`, `info`, `warn`, `error`, `fatal`, `silent` | `info` |
+| `CORS_ORIGINS` | Comma-separated exact HTTP(S) origins without paths. An empty value disables CORS. | `http://localhost:3000` in development, disabled otherwise |
+
+Allowed origins can use GET and HEAD with Content-Type and read X-Request-ID. Cross-origin credentials are disabled. Only production sends HSTS, scoped to the current host.
 
 The server generates a new UUID for each request and returns it in `X-Request-ID`. Fastify logs the same `reqId` with the method, route template, status and duration in milliseconds. Completion logs use `info`, and server errors use `error`. Nest lifecycle logs are independent.
 
