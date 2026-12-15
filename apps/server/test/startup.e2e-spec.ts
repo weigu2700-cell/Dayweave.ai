@@ -33,11 +33,17 @@ describe('Server startup', () => {
     if (!address || typeof address === 'string')
       throw new Error('Expected TCP');
 
-    writeFileSync(join(cwd, '.env'), `PORT=${address.port}\nHOST=\n`);
+    writeFileSync(
+      join(cwd, '.env'),
+      `PORT=${address.port}\nHOST=\nLOG_LEVEL=warn\n`,
+    );
     const server = spawn(process.execPath, ['main.js'], {
       cwd,
       env: { NODE_ENV: 'test', HOST: host },
-      stdio: 'inherit',
+    });
+    let output = '';
+    server.stdout.setEncoding('utf8').on('data', (line: string) => {
+      output += line;
     });
     try {
       const response = await vi.waitFor(
@@ -49,6 +55,7 @@ describe('Server startup', () => {
     } finally {
       if (server.kill()) await once(server, 'exit');
     }
+    expect(output).not.toContain('请求完成');
   });
 
   it('exits on an invalid override without printing the environment', () => {
