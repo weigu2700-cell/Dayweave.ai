@@ -1,6 +1,6 @@
 import type { FamilyMemberSummary, FamilyRole } from '@dayweave/contracts';
 import { Injectable } from '@nestjs/common';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { alias } from 'drizzle-orm/pg-core';
 import type { DatabaseTransaction } from '../../database/database.provider.js';
@@ -43,6 +43,52 @@ export class FamilyMembersRepository {
     const [member] = await tx
       .insert(familyMembers)
       .values({ familyId, displayName, userId: null, role: 'member' })
+      .returning(memberSummary);
+    return member;
+  }
+
+  async lockForRename(
+    tx: DatabaseTransaction,
+    userId: string,
+    familyId: string,
+    memberId: string,
+  ): Promise<{
+    actor: FamilyMemberSummary | undefined;
+    target: FamilyMemberSummary | undefined;
+  }> {
+    // 按成员 ID 加锁，互相修改时保持相同顺序，修改本人时仅锁一行。
+    const rows = await tx
+      .select({ member: memberSummary, userId: familyMembers.userId })
+      .from(familyMembers)
+      .where(
+        and(
+          eq(familyMembers.familyId, familyId),
+          or(eq(familyMembers.userId, userId), eq(familyMembers.id, memberId)),
+        ),
+      )
+      .orderBy(familyMembers.id)
+      .for('update');
+    return {
+      actor: rows.find((row) => row.userId === userId)?.member,
+      target: rows.find((row) => row.member.memberId === memberId)?.member,
+    };
+  }
+
+  async updateDisplayName(
+    tx: DatabaseTransaction,
+    familyId: string,
+    memberId: string,
+    displayName: string,
+  ): Promise<FamilyMemberSummary> {
+    const [member] = await tx
+      .update(familyMembers)
+      .set({ displayName })
+      .where(
+        and(
+          eq(familyMembers.familyId, familyId),
+          eq(familyMembers.id, memberId),
+        ),
+      )
       .returning(memberSummary);
     return member;
   }

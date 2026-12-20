@@ -1,6 +1,7 @@
 import type {
   AddUnlinkedMemberRequest,
   FamilyMemberSummary,
+  UpdateMemberDisplayNameRequest,
 } from '@dayweave/contracts';
 import {
   BadRequestException,
@@ -17,6 +18,12 @@ import { memberDisplayName } from './member-display-name.js';
 const memberInput = z.strictObject({
   displayName: memberDisplayName,
 }) satisfies z.ZodType<AddUnlinkedMemberRequest>;
+
+const updateParams = z.object({
+  familyId: z.uuid(),
+  memberId: z.uuid().toLowerCase(),
+  input: memberInput satisfies z.ZodType<UpdateMemberDisplayNameRequest>,
+});
 
 @Injectable()
 export class FamilyMembersService {
@@ -52,6 +59,41 @@ export class FamilyMembersService {
         target.data,
         parsed.data.displayName,
       );
+    });
+  }
+
+  async updateDisplayName(
+    userId: string,
+    familyId: unknown,
+    memberId: unknown,
+    input: unknown,
+  ): Promise<FamilyMemberSummary> {
+    const parsed = updateParams.safeParse({ familyId, memberId, input });
+    if (!parsed.success) throw new BadRequestException();
+    const {
+      familyId: family,
+      memberId: id,
+      input: { displayName },
+    } = parsed.data;
+
+    return this.database.db.transaction(async (tx) => {
+      const user = await this.users.findActiveForShare(tx, userId);
+      if (!user) throw new ForbiddenException();
+
+      const { actor, target } = await this.members.lockForRename(
+        tx,
+        user.id,
+        family,
+        id,
+      );
+      if (!actor || !target) throw new NotFoundException();
+      const self = actor.memberId === target.memberId;
+      if (!self && (actor.role !== 'owner' || target.hasAccount)) {
+        throw new ForbiddenException();
+      }
+
+      if (target.displayName === displayName) return target;
+      return this.members.updateDisplayName(tx, family, id, displayName);
     });
   }
 

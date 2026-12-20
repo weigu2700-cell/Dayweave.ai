@@ -4,4 +4,5 @@ export type {
   FamilyMemberSummary,
   FamilyRole,
   FamilySummary,
+  UpdateMemberDisplayNameRequest,
 } from './families.js';
