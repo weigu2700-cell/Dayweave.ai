@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { familyMembers, users } from '../../database/schema/families.js';
 
-const activeUser = (userId: string) =>
+export const activeUser = (userId: string) =>
   and(eq(users.id, userId), eq(users.status, 'active'));
 
 export async function canSignIn(db: NodePgDatabase, userId: string) {

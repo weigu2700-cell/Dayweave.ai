@@ -86,6 +86,8 @@ Server E2E tests and `bun run check` require the test cluster. They ignore the i
 
 The initial migration creates tables for internal users, families and family members. Each family can have at most one owner, who must have a linked user account. Nicknames and avatar URLs are optional. Accounts start active. Server checks deny sign-in and family access for disabled accounts while preserving profiles and memberships. Login and family endpoints are not available yet.
 
+The internal `FamiliesService.createFamily` method takes a trusted user ID and requires a nonblank family name and owner display name after trimming. It locks and checks the active account, creates the family and owner in one transaction, and returns the family and member IDs. If either write fails, both roll back.
+
 Database triggers maintain `updated_at` for users and families. The server never runs migrations on startup. Go directly to step 3 to apply existing migrations. Start at step 1 after changing `apps/server/src/database/schema/*.ts`.
 
 1. From the repository root, run `bun run --filter @dayweave/server db:generate`.

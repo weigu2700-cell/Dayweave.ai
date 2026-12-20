@@ -1,8 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { migrate } from 'drizzle-orm/node-postgres/migrator';
-import { withMigrationDatabase } from '../src/database/migrate.js';
 import {
   families,
   familyMembers,
@@ -12,24 +9,7 @@ import {
   canSignIn,
   getFamilyRole,
 } from '../src/modules/users/account-access.js';
-
-function withFamilySchema(run: (db: NodePgDatabase) => Promise<void>) {
-  return withMigrationDatabase('test', async (db) => {
-    const schema = `family_test_${randomUUID()}`;
-    const id = sql.identifier(schema);
-    await db.execute(sql`CREATE SCHEMA ${id}`);
-    try {
-      await db.execute(sql`SET search_path TO ${id}`);
-      await migrate(db, {
-        migrationsFolder: './drizzle',
-        migrationsSchema: schema,
-      });
-      await run(db);
-    } finally {
-      await db.execute(sql`DROP SCHEMA ${id} CASCADE`);
-    }
-  });
-}
+import { withFamilySchema } from './fixtures/family-schema.js';
 
 it('denies access across families after disabling an account but retains memberships', () =>
   withFamilySchema(async (db) => {
