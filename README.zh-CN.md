@@ -84,7 +84,9 @@ Server E2E 和 `bun run check` 需要测试实例。测试忽略外部传入的 
 
 ### 本地数据库迁移
 
-服务启动时不执行迁移。目前没有业务 Schema 或初始迁移。以下命令供首个业务模型获批并写入 `apps/server/src/database/schema/*.ts` 后使用。缺少 Schema 或迁移记录时，对应命令会报错退出。
+首个迁移创建内部用户、家庭和家庭成员表。每个家庭最多有一名所有者，所有者必须关联用户。用户昵称和头像地址可选，账号默认启用。停用账号保留资料及成员关系，服务端检查会拒绝其登录资格和家庭访问权限。登录和家庭业务接口尚未开放。
+
+数据库触发器维护用户和家庭的 `updated_at`。服务启动时不执行迁移。应用已有迁移直接执行第 3 步，修改 `apps/server/src/database/schema/*.ts` 后从第 1 步开始。
 
 1. 在仓库根目录运行 `bun run --filter @dayweave/server db:generate`。
 2. 审查 `apps/server/drizzle/` 下的 SQL、快照和迁移记录，与 Schema 一同纳入版本控制。已应用的迁移不得改写或删除。

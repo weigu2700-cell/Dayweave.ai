@@ -84,7 +84,9 @@ Server E2E tests and `bun run check` require the test cluster. They ignore the i
 
 ### Local database migrations
 
-The server never runs migrations on startup. No business schema or initial migration exists yet. The following commands require an approved schema under `apps/server/src/database/schema/*.ts`. With no schema or migration journal, the corresponding command exits with an error.
+The initial migration creates tables for internal users, families and family members. Each family can have at most one owner, who must have a linked user account. Nicknames and avatar URLs are optional. Accounts start active. Server checks deny sign-in and family access for disabled accounts while preserving profiles and memberships. Login and family endpoints are not available yet.
+
+Database triggers maintain `updated_at` for users and families. The server never runs migrations on startup. Go directly to step 3 to apply existing migrations. Start at step 1 after changing `apps/server/src/database/schema/*.ts`.
 
 1. From the repository root, run `bun run --filter @dayweave/server db:generate`.
 2. Review the SQL, snapshots and journal in `apps/server/drizzle/` and version them with the schema. Never edit or delete applied migrations.
