@@ -90,6 +90,8 @@ Server E2E 和 `bun run check` 需要测试实例。测试忽略外部传入的 
 
 `FamiliesService.listMyFamilies` 和 `getFamily` 使用可信用户 ID，仅返回启用账号已加入的家庭。摘要包含家庭 ID、家庭名称及调用者在该家庭的成员 ID、称呼和角色。列表按加入时间倒序排列，同一时间按家庭 ID 升序排列。家庭不存在和无权访问均抛出相同的 404 异常。
 
+内部服务 `FamilyMembersService.listMembers` 允许账号已启用的所有者和普通成员查看本家庭的名单。所有者排在首位，其余成员按加入时间升序排列，时间相同时按成员 ID 升序排列。每条记录仅包含成员 ID、家庭称呼、角色和 `hasAccount`。该标志仅表示是否关联账号，账号停用后仍为 `true`。
+
 数据库触发器维护用户和家庭的 `updated_at`。服务启动时不执行迁移。应用已有迁移直接执行第 3 步，修改 `apps/server/src/database/schema/*.ts` 后从第 1 步开始。
 
 1. 在仓库根目录运行 `bun run --filter @dayweave/server db:generate`。
@@ -111,7 +113,7 @@ Server E2E 和 `bun run check` 需要测试实例。测试忽略外部传入的 
 
 Bun Workspaces 管理 `apps/*` 和 `packages/*`。修改依赖声明后，在根目录执行 `bun install`，只保留一份 [bun.lock](bun.lock)。本项目采用 [hoisted 布局](bunfig.toml)，避免重复安装 Expo 原生模块。各应用独立声明依赖，保留各自的严格 TypeScript 配置。移动端版本跟随 Expo SDK 兼容组合，禁止跨应用直接引用内部实现。
 
-通过 `import type` 从 `@dayweave/contracts` 引入 `FamilyRole`、`FamilySummary` 和 `CreateFamilyResponse`。共享包仅导出类型，数据库类型和输入校验保留在 Server 内部。
+通过 `import type` 从 `@dayweave/contracts` 引入 `FamilyRole`、`FamilySummary`、`FamilyMemberSummary` 和 `CreateFamilyResponse`。共享包仅导出类型，数据库类型和输入校验保留在 Server 内部。
 
 ## 本地验收
 

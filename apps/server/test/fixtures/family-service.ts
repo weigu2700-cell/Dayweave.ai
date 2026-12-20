@@ -3,10 +3,15 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Database } from '../../src/database/database.provider.js';
 import { FamiliesModule } from '../../src/modules/families/families.module.js';
 import { FamiliesService } from '../../src/modules/families/families.service.js';
+import { FamilyMembersService } from '../../src/modules/families/family-members.service.js';
 import { withFamilySchema } from './family-schema.js';
 
 export function withService(
-  run: (db: NodePgDatabase, service: FamiliesService) => Promise<void>,
+  run: (
+    db: NodePgDatabase,
+    service: FamiliesService,
+    members: FamilyMembersService,
+  ) => Promise<void>,
 ) {
   return withFamilySchema(async (db) => {
     const module = await Test.createTestingModule({ imports: [FamiliesModule] })
@@ -14,7 +19,8 @@ export function withService(
       .useValue({ db })
       .compile();
     try {
-      await run(db, module.get(FamiliesService));
+      const families = module.get(FamiliesService);
+      await run(db, families, module.get(FamilyMembersService));
     } finally {
       await module.close();
     }
