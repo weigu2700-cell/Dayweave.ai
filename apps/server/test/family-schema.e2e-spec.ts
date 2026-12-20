@@ -122,6 +122,9 @@ it('enforces membership uniqueness, roles, names and foreign keys', () =>
       db.execute(sql`INSERT INTO family_members (family_id, user_id, role, display_name)
       VALUES (${familyId}, ${userId}, ${role}, ${name})`);
     await insert(a.id, 'owner');
+    await expect(
+      db.update(familyMembers).set({ removedAt: new Date() }),
+    ).rejects.toMatchObject({ cause: { constraint: 'owner_not_removed' } });
     await expect(insert(a.id, 'member')).rejects.toMatchObject({
       cause: { code: '23505', constraint: 'family_user_unique' },
     });

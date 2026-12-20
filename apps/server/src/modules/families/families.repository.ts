@@ -1,6 +1,6 @@
 import type { FamilyRole, FamilySummary } from '@dayweave/contracts';
 import { Injectable } from '@nestjs/common';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { DatabaseTransaction } from '../../database/database.provider.js';
 import {
@@ -48,7 +48,14 @@ export class FamiliesRepository {
         },
       })
       .from(users)
-      .leftJoin(familyMembers, and(eq(familyMembers.userId, users.id), target))
+      .leftJoin(
+        familyMembers,
+        and(
+          eq(familyMembers.userId, users.id),
+          isNull(familyMembers.removedAt),
+          target,
+        ),
+      )
       .leftJoin(families, eq(families.id, familyMembers.familyId))
       .where(activeUser(userId))
       .orderBy(desc(familyMembers.joinedAt), familyMembers.familyId);
@@ -69,7 +76,13 @@ export class FamiliesRepository {
       .select({ role: familyMembers.role })
       .from(familyMembers)
       .innerJoin(users, eq(users.id, familyMembers.userId))
-      .where(and(activeUser(userId), eq(familyMembers.familyId, familyId)));
+      .where(
+        and(
+          activeUser(userId),
+          eq(familyMembers.familyId, familyId),
+          isNull(familyMembers.removedAt),
+        ),
+      );
     return rows.at(0)?.role;
   }
 }

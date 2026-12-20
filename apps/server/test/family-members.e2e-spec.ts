@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { familyMembers, users } from '../src/database/schema/families.js';
+import { FamiliesRepository } from '../src/modules/families/families.repository.js';
 import { withService } from './fixtures/family-service.js';
 
 const home = { name: '甲', displayName: '家长' };
@@ -56,6 +57,12 @@ it('lists only the requested household, owner first, then by join time and ID', 
     await expect(members.listMembers(child.id, familyId)).rejects.toThrow(
       ForbiddenException,
     );
+    await members.removeMember(parent.id, familyId, linked);
+    await members.removeMember(parent.id, familyId, first);
+    expect(await members.listMembers(parent.id, familyId)).toStrictEqual([
+      expected[0],
+      expected[2],
+    ]);
   }));
 
 it('denies access after removal and hides whether another family exists', () =>
@@ -73,7 +80,11 @@ it('denies access after removal and hides whether another family exists', () =>
       })
       .returning();
     expect(await members.listMembers(user.id, familyId)).toHaveLength(2);
-    await db.delete(familyMembers).where(eq(familyMembers.id, link.id));
+    await members.removeMember(owner.id, familyId, link.id);
+    const roles = new FamiliesRepository();
+    expect(
+      await roles.findRoleForActiveUser(db, user.id, familyId),
+    ).toBeUndefined();
     const notFound = new NotFoundException().getResponse();
     for (const id of [familyId, randomUUID()]) {
       const denied = members.listMembers(user.id, id);
@@ -86,4 +97,32 @@ it('denies access after removal and hides whether another family exists', () =>
     await expect(members.listMembers(owner.id, 'invalid')).rejects.toThrow(
       BadRequestException,
     );
+    const newName = { displayName: '新称呼' };
+    await expect(
+      members.addUnlinkedMember(user.id, familyId, newName),
+    ).rejects.toThrow(NotFoundException);
+    await expect(
+      members.updateDisplayName(user.id, familyId, link.id, newName),
+    ).rejects.toThrow(NotFoundException);
+    const [saved] = await db
+      .select()
+      .from(familyMembers)
+      .where(eq(familyMembers.id, link.id));
+    expect(saved).toStrictEqual({ ...link, removedAt: expect.any(Date) });
+    const [fresh] = await db
+      .insert(familyMembers)
+      .values({
+        familyId,
+        userId: user.id,
+        displayName: '新称呼',
+        role: 'member',
+      })
+      .returning();
+    expect(fresh.id).not.toBe(link.id);
+    expect(await members.listMembers(user.id, familyId)).toHaveLength(2);
+    await expect(
+      members.removeMember(owner.id, familyId, link.id),
+    ).rejects.toThrow(NotFoundException);
+    const current = await families.getFamily(user.id, familyId);
+    expect(current.memberId).toBe(fresh.id);
   }));

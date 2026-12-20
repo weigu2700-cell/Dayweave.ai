@@ -8,6 +8,13 @@
       "when": 1797760501712,
       "tag": "0000_family_membership",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797768545936,
+      "tag": "0001_remove_family_member",
+      "breakpoints": true
     }
   ]
 }
