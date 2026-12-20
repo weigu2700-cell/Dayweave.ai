@@ -40,7 +40,11 @@ describe('Server startup', () => {
     );
     const server = spawn(process.execPath, ['main.js'], {
       cwd,
-      env: { NODE_ENV: mode, HOST: host },
+      env: {
+        NODE_ENV: mode,
+        HOST: host,
+        DATABASE_URL: process.env.DATABASE_URL,
+      },
     });
     let output = '';
     server.stdout.setEncoding('utf8').on('data', (line: string) => {
@@ -71,7 +75,12 @@ describe('Server startup', () => {
     writeFileSync(join(cwd, '.env'), 'PORT=4000\n');
     const result = spawnSync(process.execPath, ['main.js'], {
       cwd,
-      env: { HOST: host, PORT: '', OTHER: 'secret-probe' },
+      env: {
+        HOST: host,
+        PORT: '',
+        OTHER: 'secret-probe',
+        DATABASE_URL: process.env.DATABASE_URL,
+      },
       encoding: 'utf8',
       timeout: 3000,
     });
@@ -79,5 +88,21 @@ describe('Server startup', () => {
     const output = result.stdout + result.stderr;
     expect(output).toContain('Config validation error: PORT');
     expect(output).not.toContain('secret-probe');
+  });
+
+  it('fails before listening without exposing connection details', () => {
+    const result = spawnSync(process.execPath, ['main.js'], {
+      cwd,
+      env: {
+        HOST: host,
+        DATABASE_URL: 'postgres://probe:secret-probe@127.0.0.1:1/unavailable',
+      },
+      encoding: 'utf8',
+      timeout: 8000,
+    });
+    expect(result.status).toBe(1);
+    const output = result.stdout + result.stderr;
+    expect(output).toContain('数据库连接检查失败');
+    expect(output).not.toMatch(/secret-probe|ECONNREFUSED|postgres:\/\//);
   });
 });

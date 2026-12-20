@@ -1,8 +1,17 @@
 import { environmentSchema } from './environment.js';
 
 describe('Server environment', () => {
+  const DATABASE_URL = 'postgresql://localhost/dayweave_test';
+
+  it('passes the validated URL to pg without surrounding whitespace', () => {
+    expect(
+      environmentSchema.shape.DATABASE_URL.parse(` ${DATABASE_URL} `),
+    ).toBe(DATABASE_URL);
+  });
+
   it('uses defaults for missing variables', () => {
-    expect(environmentSchema.parse({})).toEqual({
+    expect(environmentSchema.parse({ DATABASE_URL })).toEqual({
+      DATABASE_URL,
       NODE_ENV: 'development',
       PORT: 4000,
       HOST: '0.0.0.0',
@@ -14,6 +23,7 @@ describe('Server environment', () => {
     'parses port %i and ignores unrelated variables',
     (port) => {
       const input = {
+        DATABASE_URL,
         NODE_ENV: 'production',
         PORT: String(port),
         HOST: '127.0.0.1',
@@ -21,6 +31,7 @@ describe('Server environment', () => {
         OTHER: 'ignored',
       };
       expect(environmentSchema.parse(input)).toEqual({
+        DATABASE_URL,
         NODE_ENV: 'production',
         PORT: port,
         HOST: '127.0.0.1',
@@ -32,7 +43,7 @@ describe('Server environment', () => {
   it.each(['', 'abc', '1.5', '1e3', '0', '65536'])(
     'rejects PORT=%j',
     (PORT) => {
-      expect(environmentSchema.safeParse({ PORT }).success).toBe(false);
+      expect(environmentSchema.shape.PORT.safeParse(PORT).success).toBe(false);
     },
   );
 
@@ -46,22 +57,29 @@ describe('Server environment', () => {
     'null',
     'https://example.org,',
   ])('rejects CORS_ORIGINS=%j', (CORS_ORIGINS) => {
-    expect(environmentSchema.safeParse({ CORS_ORIGINS }).success).toBe(false);
+    expect(
+      environmentSchema.shape.CORS_ORIGINS.safeParse(CORS_ORIGINS).success,
+    ).toBe(false);
   });
 
   it('keeps explicit CORS disablement distinct from missing configuration', () => {
-    expect(environmentSchema.parse({ CORS_ORIGINS: '' }).CORS_ORIGINS).toEqual(
-      [],
-    );
+    expect(environmentSchema.shape.CORS_ORIGINS.parse('')).toEqual([]);
   });
 
   it.each([
+    { DATABASE_URL: undefined },
+    { DATABASE_URL: '' },
+    { DATABASE_URL: 'https://localhost/db' },
+    { DATABASE_URL: 'postgres:///db' },
+    { DATABASE_URL: 'postgres://localhost/' },
     { NODE_ENV: 'staging' },
     { HOST: '' },
     { HOST: '   ' },
     { LOG_LEVEL: '' },
     { LOG_LEVEL: 'verbose' },
   ])('rejects %j', (input) => {
-    expect(environmentSchema.safeParse(input).success).toBe(false);
+    expect(
+      environmentSchema.safeParse({ DATABASE_URL, ...input }).success,
+    ).toBe(false);
   });
 });

@@ -14,6 +14,19 @@ const origin = z
   }, 'Expected an exact HTTP(S) origin');
 
 export const environmentSchema = z.object({
+  DATABASE_URL: z
+    .string()
+    .trim()
+    .refine((value) => {
+      const url = URL.parse(value);
+      return (
+        url !== null &&
+        ['postgres:', 'postgresql:'].includes(url.protocol) &&
+        !!url.hostname &&
+        url.pathname.length > 1 &&
+        !url.hash
+      );
+    }, 'Expected a PostgreSQL URL with a host and database'),
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
     .default('development'),
