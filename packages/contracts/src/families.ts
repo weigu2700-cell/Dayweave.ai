@@ -1,5 +1,9 @@
 export type FamilyRole = 'owner' | 'member';
 
+export interface AddUnlinkedMemberRequest {
+  displayName: string;
+}
+
 export interface FamilyMemberSummary {
   memberId: string;
   displayName: string;

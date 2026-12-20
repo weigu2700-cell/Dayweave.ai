@@ -1,4 +1,5 @@
 export type {
+  AddUnlinkedMemberRequest,
   CreateFamilyResponse,
   FamilyMemberSummary,
   FamilyRole,

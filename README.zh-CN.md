@@ -86,11 +86,13 @@ Server E2E 和 `bun run check` 需要测试实例。测试忽略外部传入的 
 
 首个迁移创建内部用户、家庭和家庭成员表。每个家庭最多有一名所有者，所有者必须关联用户。用户昵称和头像地址可选，账号默认启用。停用账号保留资料及成员关系，服务端检查会拒绝其登录资格和家庭访问权限。登录和家庭业务接口尚未开放。
 
-服务端内部的 `FamiliesService.createFamily` 使用可信用户 ID，要求家庭名称和创建者的家庭称呼去除首尾空白后均非空。服务在同一事务内锁定并检查启用账号、创建家庭和所有者，返回家庭 ID 和成员 ID。任一写入失败都会回滚。
+服务端内部的 `FamiliesService.createFamily` 接收可信用户 ID、家庭名称和所有者称呼，家庭名称去除首尾空白后须非空。服务在同一事务内锁定并检查启用账号、创建家庭和所有者，返回家庭 ID 和成员 ID。任一写入失败都会回滚。
 
 `FamiliesService.listMyFamilies` 和 `getFamily` 使用可信用户 ID，仅返回启用账号已加入的家庭。摘要包含家庭 ID、家庭名称及调用者在该家庭的成员 ID、称呼和角色。列表按加入时间倒序排列，同一时间按家庭 ID 升序排列。家庭不存在和无权访问均抛出相同的 404 异常。
 
 内部服务 `FamilyMembersService.listMembers` 允许账号已启用的所有者和普通成员查看本家庭的名单。所有者排在首位，其余成员按加入时间升序排列，时间相同时按成员 ID 升序排列。每条记录仅包含成员 ID、家庭称呼、角色和 `hasAccount`。该标志仅表示是否关联账号，账号停用后仍为 `true`。
+
+仅账号已启用的目标家庭所有者可通过 `FamilyMembersService.addUnlinkedMember` 添加无账号成员。请求体只接受 `displayName`。创建家庭时的所有者称呼和新增成员称呼均须在去除首尾空白后保留 1～50 个字符（按 Unicode 码点计数）。允许同名，每次添加都会创建独立的普通成员，角色为 `member`，`hasAccount` 为 `false`，不创建用户账号。
 
 数据库触发器维护用户和家庭的 `updated_at`。服务启动时不执行迁移。应用已有迁移直接执行第 3 步，修改 `apps/server/src/database/schema/*.ts` 后从第 1 步开始。
 
@@ -113,7 +115,7 @@ Server E2E 和 `bun run check` 需要测试实例。测试忽略外部传入的 
 
 Bun Workspaces 管理 `apps/*` 和 `packages/*`。修改依赖声明后，在根目录执行 `bun install`，只保留一份 [bun.lock](bun.lock)。本项目采用 [hoisted 布局](bunfig.toml)，避免重复安装 Expo 原生模块。各应用独立声明依赖，保留各自的严格 TypeScript 配置。移动端版本跟随 Expo SDK 兼容组合，禁止跨应用直接引用内部实现。
 
-通过 `import type` 从 `@dayweave/contracts` 引入 `FamilyRole`、`FamilySummary`、`FamilyMemberSummary` 和 `CreateFamilyResponse`。共享包仅导出类型，数据库类型和输入校验保留在 Server 内部。
+通过 `import type` 从 `@dayweave/contracts` 引入 `FamilyRole`、`FamilySummary`、`FamilyMemberSummary`、`AddUnlinkedMemberRequest` 和 `CreateFamilyResponse`。共享包仅导出类型，数据库类型和输入校验保留在 Server 内部。
 
 ## 本地验收
 
