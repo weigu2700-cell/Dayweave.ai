@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { DatabaseTransaction } from '../../database/database.provider.js';
 import {
@@ -8,10 +8,11 @@ import {
   users,
 } from '../../database/schema/families.js';
 import { activeUser } from '../users/users.repository.js';
+import type { FamilyRole, FamilySummary } from './family.types.js';
 
 @Injectable()
 export class FamiliesRepository {
-  async create(tx: DatabaseTransaction, name: string) {
+  async create(tx: DatabaseTransaction, name: string): Promise<{ id: string }> {
     const [family] = await tx
       .insert(families)
       .values({ name })
@@ -22,7 +23,7 @@ export class FamiliesRepository {
   async addOwner(
     tx: DatabaseTransaction,
     owner: { familyId: string; userId: string; displayName: string },
-  ) {
+  ): Promise<{ id: string }> {
     const [member] = await tx
       .insert(familyMembers)
       .values({ ...owner, role: 'owner' })
@@ -30,11 +31,40 @@ export class FamiliesRepository {
     return member;
   }
 
+  async findForActiveUser(
+    db: NodePgDatabase,
+    userId: string,
+    familyId?: string,
+  ): Promise<FamilySummary[] | null> {
+    const target =
+      familyId === undefined ? undefined : eq(familyMembers.familyId, familyId);
+    const rows = await db
+      .select({
+        family: { familyId: families.id, name: families.name },
+        member: {
+          memberId: familyMembers.id,
+          displayName: familyMembers.displayName,
+          role: familyMembers.role,
+        },
+      })
+      .from(users)
+      .leftJoin(familyMembers, and(eq(familyMembers.userId, users.id), target))
+      .leftJoin(families, eq(families.id, familyMembers.familyId))
+      .where(activeUser(userId))
+      .orderBy(desc(familyMembers.joinedAt), familyMembers.familyId);
+
+    // 左连接保留启用账号，即使没有匹配的成员关系。
+    if (rows.length === 0) return null;
+    return rows.flatMap(({ family, member }) =>
+      family && member ? [{ ...family, ...member }] : [],
+    );
+  }
+
   async findRoleForActiveUser(
     db: NodePgDatabase,
     userId: string,
     familyId: string,
-  ) {
+  ): Promise<FamilyRole | undefined> {
     const rows = await db
       .select({ role: familyMembers.role })
       .from(familyMembers)
