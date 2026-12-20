@@ -1,3 +1,4 @@
+import type { FamilyRole, FamilySummary } from '@dayweave/contracts';
 import { Injectable } from '@nestjs/common';
 import { and, desc, eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -8,7 +9,6 @@ import {
   users,
 } from '../../database/schema/families.js';
 import { activeUser } from '../users/users.repository.js';
-import type { FamilyRole, FamilySummary } from './family.types.js';
 
 @Injectable()
 export class FamiliesRepository {

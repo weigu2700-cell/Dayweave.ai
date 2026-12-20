@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { FamilyRole } from '@dayweave/contracts';
 import { eq, sql } from 'drizzle-orm';
 import {
   families,
@@ -39,6 +40,7 @@ it('denies access across families after disabling an account but retains members
       ])
       .returning();
     expect(rows).toHaveLength(5);
+    expectTypeOf(rows[0].role).toEqualTypeOf<FamilyRole>();
     expect(rows.filter((row) => row.userId === null)).toHaveLength(2);
     expect(rows[0].joinedAt).toBeInstanceOf(Date);
     expect(await accounts.isActive(db, user.id)).toBe(true);

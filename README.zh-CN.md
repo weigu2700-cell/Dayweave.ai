@@ -105,11 +105,13 @@ Server E2E 和 `bun run check` 需要测试实例。测试忽略外部传入的 
 | [apps/web](apps/web) | Next.js 16.5.1 App Router · React 19.3.1 · Tailwind CSS 4.3.3 · TypeScript 5.9.3 |
 | [apps/mobile](apps/mobile) | Expo 58.1.4 · Expo Router 58.1.1 · React Native 0.88.2 · React 19.3.0 · TypeScript 6.0.3 |
 | [apps/server](apps/server) | NestJS 12.6.3 · Fastify 5.12.8 · TypeScript 6.0.3 |
-| [packages](packages) | 预留共享包目录 |
+| [packages/contracts](packages/contracts) | Server、Web 和 Mobile 共享的 TypeScript 契约 |
 | [infra](infra) | 本地 PostgreSQL 开发和测试环境 |
 | [docs/architecture](docs/architecture) · [docs/product](docs/product) | 分别预留给架构和产品文档 |
 
 Bun Workspaces 管理 `apps/*` 和 `packages/*`。修改依赖声明后，在根目录执行 `bun install`，只保留一份 [bun.lock](bun.lock)。本项目采用 [hoisted 布局](bunfig.toml)，避免重复安装 Expo 原生模块。各应用独立声明依赖，保留各自的严格 TypeScript 配置。移动端版本跟随 Expo SDK 兼容组合，禁止跨应用直接引用内部实现。
+
+通过 `import type` 从 `@dayweave/contracts` 引入 `FamilyRole`、`FamilySummary` 和 `CreateFamilyResponse`。共享包仅导出类型，数据库类型和输入校验保留在 Server 内部。
 
 ## 本地验收
 

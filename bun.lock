@@ -25,6 +25,7 @@
         "react-native-web": "~0.21.4",
       },
       "devDependencies": {
+        "@dayweave/contracts": "workspace:*",
         "@types/react": "~19.3.0",
         "eslint": "^9.0.0",
         "eslint-config-expo": "~58.0.0",
@@ -47,6 +48,7 @@
         "zod": "^4.6.7",
       },
       "devDependencies": {
+        "@dayweave/contracts": "workspace:*",
         "@nestjs/cli": "^12.0.0",
         "@nestjs/schematics": "^12.0.0",
         "@nestjs/testing": "^12.0.1",
@@ -74,6 +76,7 @@
         "react-dom": "19.3.1",
       },
       "devDependencies": {
+        "@dayweave/contracts": "workspace:*",
         "@tailwindcss/turbopack": "4.3.3",
         "@types/node": "^20",
         "@types/react": "^19",
@@ -83,6 +86,10 @@
         "tailwindcss": "4.3.3",
         "typescript": "^5",
       },
+    },
+    "packages/contracts": {
+      "name": "@dayweave/contracts",
+      "version": "0.0.1",
     },
   },
   "trustedDependencies": [
@@ -253,6 +260,8 @@
     "@cacheable/utils": ["@cacheable/utils@2.5.0", "", { "dependencies": { "hashery": "^1.5.1", "keyv": "^5.6.0" } }, "sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA=="],
 
     "@colors/colors": ["@colors/colors@1.5.0", "", {}, "sha512-ooWCrlZP11i8GImSjTHYHLkvFDP48nS4+204nGb1RiX/WXYHmJA2III9/e2DWVabCESdW7hBAEzHRqUn9OUVvQ=="],
+
+    "@dayweave/contracts": ["@dayweave/contracts@workspace:packages/contracts"],
 
     "@dayweave/mobile": ["@dayweave/mobile@workspace:apps/mobile"],
 
