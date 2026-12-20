@@ -23,7 +23,7 @@ DayWeave.ai 是一个正在开发的家庭协作空间。我们希望家人打�
 | --- | --- |
 | Web 与移动端 | 两端均可显示启动页，尚未连接 API。 |
 | HTTP API | 仅开放健康检查 `GET /api/health`。登录和家庭业务接口尚未开放。 |
-| 服务端内部逻辑 | 服务端在同一事务中创建家庭和所有者记录。启用的账号可以查询自己已加入的家庭及成员名单。家庭所有者还可以添加无账号成员。 |
+| 服务端内部逻辑 | 服务端在同一事务中创建家庭和所有者记录。启用的账号可以查询自己已加入的家庭及成员名单，修改自己的家庭称呼。家庭所有者还可以添加无账号成员并修改其称呼。 |
 | 数据与契约 | PostgreSQL 存储用户、家庭和成员关系。三个应用共享家庭角色和响应的 TypeScript 类型。 |
 
 共享日历、任务分工和 AI 建议仍处于规划阶段。
@@ -116,6 +116,8 @@ bun run --filter @dayweave/server db:migrate
 每条 `FamilyMemberSummary` 仅包含成员 ID（`memberId`）、家庭称呼（`displayName`）、角色（`role`）和账号关联标志（`hasAccount`）。只要成员仍关联账号，即使账号已停用，`hasAccount` 也为 `true`。
 
 只有账号已启用的家庭所有者可通过 `FamilyMembersService.addUnlinkedMember` 为本家庭添加无账号成员。请求体只接受 `displayName`。允许同名，每次调用都会创建一条独立的成员记录，角色为 `member`，`hasAccount` 为 `false`，不创建用户账号。
+
+账号已启用的成员可通过 `FamilyMembersService.updateDisplayName` 修改自己在本家庭的称呼，所有者还可修改无账号成员的称呼。其他已关联账号的成员只能自行修改，账号停用后也不能由他人代改。请求只接受 `displayName`，不影响账号昵称或其他家庭的称呼。
 
 创建家庭时的所有者称呼和新增成员的称呼在去除首尾空白后均须保留 1～50 个 Unicode 码点。[共用校验规则](apps/server/src/modules/families/member-display-name.ts) 会拒绝 NUL 字符和孤立代理项。
 
