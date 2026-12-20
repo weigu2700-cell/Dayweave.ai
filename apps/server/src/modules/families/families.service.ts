@@ -5,12 +5,8 @@ import {
 } from '@nestjs/common';
 import { z } from 'zod';
 import { Database } from '../../database/database.provider.js';
-import {
-  families,
-  familyMembers,
-  users,
-} from '../../database/schema/families.js';
-import { activeUser } from '../users/account-access.js';
+import { UsersRepository } from '../users/users.repository.js';
+import { FamiliesRepository } from './families.repository.js';
 
 const familyInput = z.strictObject({
   name: z.string().trim().min(1),
@@ -19,7 +15,11 @@ const familyInput = z.strictObject({
 
 @Injectable()
 export class FamiliesService {
-  constructor(private readonly database: Database) {}
+  constructor(
+    private readonly database: Database,
+    private readonly users: UsersRepository,
+    private readonly families: FamiliesRepository,
+  ) {}
 
   async createFamily(userId: string, input: unknown) {
     const parsed = familyInput.safeParse(input);
@@ -27,26 +27,15 @@ export class FamiliesService {
     const { name, displayName } = parsed.data;
 
     return this.database.db.transaction(async (tx) => {
-      const [creator] = await tx
-        .select({ id: users.id })
-        .from(users)
-        .where(activeUser(userId))
-        .for('share');
+      const creator = await this.users.findActiveForShare(tx, userId);
       if (!creator) throw new ForbiddenException();
 
-      const [family] = await tx
-        .insert(families)
-        .values({ name })
-        .returning({ id: families.id });
-      const [owner] = await tx
-        .insert(familyMembers)
-        .values({
-          familyId: family.id,
-          userId: creator.id,
-          role: 'owner',
-          displayName,
-        })
-        .returning({ id: familyMembers.id });
+      const family = await this.families.create(tx, name);
+      const owner = await this.families.addOwner(tx, {
+        familyId: family.id,
+        userId: creator.id,
+        displayName,
+      });
       return { familyId: family.id, memberId: owner.id };
     });
   }
