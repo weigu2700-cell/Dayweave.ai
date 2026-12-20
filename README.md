@@ -105,11 +105,13 @@ Database triggers maintain `updated_at` for users and families. The server never
 | [apps/web](apps/web) | Next.js 16.5.1 App Router · React 19.3.1 · Tailwind CSS 4.3.3 · TypeScript 5.9.3 |
 | [apps/mobile](apps/mobile) | Expo 58.1.4 · Expo Router 58.1.1 · React Native 0.88.2 · React 19.3.0 · TypeScript 6.0.3 |
 | [apps/server](apps/server) | NestJS 12.6.3 · Fastify 5.12.8 · TypeScript 6.0.3 |
-| [packages](packages) | Reserved for shared packages |
+| [packages/contracts](packages/contracts) | Shared TypeScript contracts for Server, Web and Mobile |
 | [infra](infra) | Local PostgreSQL development and test environments |
 | [docs/architecture](docs/architecture) · [docs/product](docs/product) | Reserved for architecture and product documentation |
 
 Bun Workspaces covers `apps/*` and `packages/*`. After changing dependency declarations, run `bun install` at the root and keep a single [bun.lock](bun.lock). The [hoisted layout](bunfig.toml) avoids duplicate Expo native modules in this setup. Each app declares its own dependencies and keeps its own strict TypeScript configuration. Keep Mobile aligned with the Expo SDK and avoid importing another app’s internals.
+
+Use `import type` from `@dayweave/contracts` for `FamilyRole`, `FamilySummary` and `CreateFamilyResponse`. The package has no runtime exports. Database types and input validation stay in Server.
 
 ## Local verification
 

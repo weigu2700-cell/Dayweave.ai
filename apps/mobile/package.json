@@ -19,6 +19,7 @@
     "react-native-web": "~0.21.4"
   },
   "devDependencies": {
+    "@dayweave/contracts": "workspace:*",
     "@types/react": "~19.3.0",
     "typescript": "~6.0.3",
     "eslint": "^9.0.0",
