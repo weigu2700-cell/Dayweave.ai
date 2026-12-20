@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="360" viewBox="0 0 1440 360" role="img" aria-labelledby="title">
+  <title id="title">DayWeave.ai</title>
+  <defs>
+    <clipPath id="frame"><rect width="1440" height="360" rx="28"/></clipPath>
+    <radialGradient id="sky" cx="80%" cy="67%" r="55%" gradientTransform="translate(0 -1.34) scale(1 3)">
+      <stop stop-color="#ffca87"/>
+      <stop offset=".19" stop-color="#f4957c"/>
+      <stop offset=".4" stop-color="#805e83"/>
+      <stop offset=".69" stop-color="#29415f"/>
+      <stop offset="1" stop-color="#10233b"/>
+    </radialGradient>
+    <linearGradient id="meadow" x2="1" y2=".15">
+      <stop stop-color="#153753"/>
+      <stop offset=".76" stop-color="#38a89a"/>
+      <stop offset="1" stop-color="#50c4a2"/>
+    </linearGradient>
+    <linearGradient id="shade">
+      <stop stop-color="#10233b"/>
+      <stop offset=".56" stop-color="#10233b" stop-opacity=".87"/>
+      <stop offset=".78" stop-color="#10233b" stop-opacity="0"/>
+    </linearGradient>
+    <path id="star" d="M0-9Q1-1 8 0Q1 1 0 9Q-1 1-8 0Q-1-1 0-9Z"/>
+    <path id="pine" d="M0 0Q-8-1-12 1l8-19-6 3 7-18-5 2 8-25 8 25-5-2 7 18-6-3 8 19Z"/>
+    <g id="grove">
+      <use xlink:href="#pine" transform="translate(-16 0) scale(.75)"/>
+      <use xlink:href="#pine" transform="scale(1.15)"/>
+      <use xlink:href="#pine" transform="translate(16 0) scale(.6)"/>
+    </g>
+    <path id="a" d="M48 56a24 25 0 1 1-48 0 24 25 0 1 1 48 0M48 26v59"/>
+    <path id="e" d="M46 72C33 89 0 82 0 56s31-33 43-16q5 7 5 15H1"/>
+  </defs>
+  <g clip-path="url(#frame)">
+    <path fill="url(#sky)" d="M0 0h1440v360H0Z"/>
+    <g fill="#fff3cf">
+      <use xlink:href="#star" x="902" y="73"/>
+      <use xlink:href="#star" transform="translate(1325 66) scale(.7)"/>
+      <use xlink:href="#star" transform="translate(729 53) scale(.55)"/>
+      <circle cx="844" cy="35" r="1.8"/><circle cx="1014" cy="57" r="2"/>
+      <circle cx="1212" cy="46" r="1.6"/><circle cx="1386" cy="91" r="1.8"/>
+      <circle cx="1278" cy="108" r="2"/><circle cx="953" cy="116" r="1.5"/>
+    </g>
+    <g fill="none" stroke="#ffe2b8" stroke-opacity=".32">
+      <circle cx="1126" cy="201" r="100"/>
+      <circle cx="1126" cy="201" r="123" stroke-dasharray="2 7"/>
+    </g>
+    <circle cx="1126" cy="201" r="73" fill="#fff0bb"/>
+    <path fill="#ffddae" opacity=".6" d="M940 162q32-3 46-9 11-6 22-2 23-14 44-3 22 8 54 10ZM1183 128q44-7 62-14 18-6 31 1 21 8 59 9Z"/>
+    <path fill="#68587b" d="M680 254Q860 100 1012 188T1260 188Q1340 138 1440 118V360H680Z"/>
+    <path fill="#383e62" d="M810 269C1010 165 1100 285 1274 196Q1350 156 1440 162V360H810Z"/>
+    <path fill="#225673" d="M1440 360H0V224Q254 281 566 221C918 157 1020 257 1220 275Q1322 284 1440 222Z"/>
+    <g fill="#143955">
+      <use xlink:href="#grove" transform="translate(1366 233) scale(1.2)"/>
+      <use xlink:href="#grove" transform="translate(1423 219) scale(1.9)"/>
+      <use xlink:href="#grove" transform="translate(1170 246) scale(.6)"/>
+    </g>
+    <!-- A light in the window -->
+    <g transform="translate(1216 168)">
+      <path fill="#183048" d="M56 7h11v22H56Z"/>
+      <path fill="#cf7864" d="M24 6H68L92 34H48Z"/>
+      <path fill="#ffc386" d="M48 34h39v34H48Z"/>
+      <path fill="#fff0cd" d="M1 69V32L24 7l24 25v37Z"/>
+      <path fill="none" stroke="#142f4c" stroke-linejoin="round" stroke-width="6" d="M-5 36 24 5l27 29h42"/>
+      <path fill="#1c3a50" d="M17 43h14v25H17ZM59 43h17v15H59Z"/>
+      <path fill="#fff2a6" d="M62 46h4v9h-4ZM69 46h4v9h-4Z"/>
+      <circle fill="#ff985e" cx="24" cy="28" r="5"/>
+    </g>
+    <path fill="url(#meadow)" d="M0 242C320 204 563 408 947 294S1256 272 1440 209V360H0Z"/>
+    <path fill="#ffda99" d="M1245 233C1146 255 1300 299 1021 360H879C1268 282 1092 257 1235 233Z"/>
+    <path fill="#126b71" d="M0 226C564 403 713 69 1210 360H0Z"/>
+    <g fill="none" stroke="#67d8ac" opacity=".55" stroke-width="2">
+      <path d="M341 305C759 279 783 160 1154 360"/>
+      <path d="M420 318C738 288 807 190 1096 360"/>
+      <path d="M510 330C766 299 807 218 1042 360"/>
+    </g>
+    <path fill="#155466" d="M1440 245Q1268 247 1038 360H1440Z"/>
+    <use xlink:href="#grove" transform="translate(1329 302) scale(1.15)" fill="#102e45"/>
+    <path fill="#102e45" d="M1440 258Q1290 276 1179 360H1440ZM0 360V270C398 380 681 216 934 360Z"/>
+    <path fill="url(#shade)" d="M0 0h1440v360H0Z"/>
+    <g transform="translate(63 80) scale(1.25)">
+      <path fill="#fff9ed" d="M24 96V36a12 12 0 0 1 12-12h42c24 0 44 13 53 34-9-1-17 0-24 2-7-9-16-15-29-15H45v46c-7 3-14 5-21 5Z"/>
+      <circle cx="69" cy="68" r="13" fill="#ffbf73"/>
+      <path fill="#24ac9e" d="M47 136c31-9 45-36 74-42l8 11c-9 19-28 31-51 31Z"/>
+      <path fill="#fff9ed" d="M76 96l18-13c15-6 27-7 40 0-1 10-3 18-6 24-19 3-35-2-52-11Z"/>
+      <path fill="#60e6bb" d="M24 104c45-1 61-42 109-39 2 7 2 14 1 21-45-2-64 40-103 42-4 0-7-3-7-7Z"/>
+    </g>
+    <!-- Vector wordmark keeps the lettering independent of installed fonts. -->
+    <g transform="translate(266 137) scale(.87)" fill="none" stroke="#fff9ed" stroke-width="13" stroke-linejoin="round">
+      <path d="M7 5h23a38 38 0 0 1 0 76H7Z"/>
+      <use xlink:href="#a" x="90"/>
+      <path d="m157 26 24 57m24-57-27 67q-6 15-21 13M224 1l21 80 23-73 23 73 21-80"/>
+      <use xlink:href="#e" x="327"/>
+      <use xlink:href="#a" x="400"/>
+      <path d="m467 26 23 55 23-55"/>
+      <use xlink:href="#e" x="526"/>
+      <g stroke="#60e6bb">
+        <use xlink:href="#a" x="624"/>
+        <path d="M699 26v59"/>
+        <path stroke-linecap="round" stroke-width="16" d="M599 79h0M699 6h0"/>
+      </g>
+    </g>
+  </g>
+</svg>
