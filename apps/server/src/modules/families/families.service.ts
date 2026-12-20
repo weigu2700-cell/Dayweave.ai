@@ -2,11 +2,13 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 import { z } from 'zod';
 import { Database } from '../../database/database.provider.js';
 import { UsersRepository } from '../users/users.repository.js';
 import { FamiliesRepository } from './families.repository.js';
+import type { FamilySummary } from './family.types.js';
 
 const familyInput = z.strictObject({
   name: z.string().trim().min(1),
@@ -21,7 +23,36 @@ export class FamiliesService {
     private readonly families: FamiliesRepository,
   ) {}
 
-  async createFamily(userId: string, input: unknown) {
+  listMyFamilies(userId: string): Promise<FamilySummary[]> {
+    return this.queryFamilies(userId);
+  }
+
+  async getFamily(userId: string, familyId: unknown): Promise<FamilySummary> {
+    const parsed = z.uuid().safeParse(familyId);
+    if (!parsed.success) throw new BadRequestException();
+
+    const [family] = await this.queryFamilies(userId, parsed.data);
+    if (!family) throw new NotFoundException();
+    return family;
+  }
+
+  private async queryFamilies(
+    userId: string,
+    familyId?: string,
+  ): Promise<FamilySummary[]> {
+    const result = await this.families.findForActiveUser(
+      this.database.db,
+      userId,
+      familyId,
+    );
+    if (result === null) throw new ForbiddenException();
+    return result;
+  }
+
+  async createFamily(
+    userId: string,
+    input: unknown,
+  ): Promise<{ familyId: string; memberId: string }> {
     const parsed = familyInput.safeParse(input);
     if (!parsed.success) throw new BadRequestException();
     const { name, displayName } = parsed.data;

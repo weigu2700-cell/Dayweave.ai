@@ -88,6 +88,8 @@ Server E2E 和 `bun run check` 需要测试实例。测试忽略外部传入的 
 
 服务端内部的 `FamiliesService.createFamily` 使用可信用户 ID，要求家庭名称和创建者的家庭称呼去除首尾空白后均非空。服务在同一事务内锁定并检查启用账号、创建家庭和所有者，返回家庭 ID 和成员 ID。任一写入失败都会回滚。
 
+`FamiliesService.listMyFamilies` 和 `getFamily` 使用可信用户 ID，仅返回启用账号已加入的家庭。摘要包含家庭 ID、家庭名称及调用者在该家庭的成员 ID、称呼和角色。列表按加入时间倒序排列，同一时间按家庭 ID 升序排列。家庭不存在和无权访问均抛出相同的 404 异常。
+
 数据库触发器维护用户和家庭的 `updated_at`。服务启动时不执行迁移。应用已有迁移直接执行第 3 步，修改 `apps/server/src/database/schema/*.ts` 后从第 1 步开始。
 
 1. 在仓库根目录运行 `bun run --filter @dayweave/server db:generate`。

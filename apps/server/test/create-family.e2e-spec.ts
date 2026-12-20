@@ -1,36 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import { sql } from 'drizzle-orm';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { Database } from '../src/database/database.provider.js';
 import { withMigrationDatabase } from '../src/database/migrate.js';
 import {
   families,
   familyMembers,
   users,
 } from '../src/database/schema/families.js';
-import { FamiliesModule } from '../src/modules/families/families.module.js';
-import { FamiliesService } from '../src/modules/families/families.service.js';
-import { withFamilySchema } from './fixtures/family-schema.js';
+import { withService } from './fixtures/family-service.js';
 
 const input = { name: ' 家庭 A ', displayName: ' 爸爸 ' };
-
-function withService(
-  run: (db: NodePgDatabase, service: FamiliesService) => Promise<void>,
-) {
-  return withFamilySchema(async (db) => {
-    const module = await Test.createTestingModule({ imports: [FamiliesModule] })
-      .overrideProvider(Database)
-      .useValue({ db })
-      .compile();
-    try {
-      await run(db, module.get(FamiliesService));
-    } finally {
-      await module.close();
-    }
-  });
-}
 
 it('creates a family and its linked owner with trimmed names', () =>
   withService(async (db, service) => {

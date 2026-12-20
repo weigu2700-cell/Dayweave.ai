@@ -88,6 +88,8 @@ The initial migration creates tables for internal users, families and family mem
 
 The internal `FamiliesService.createFamily` method takes a trusted user ID and requires a nonblank family name and owner display name after trimming. It locks and checks the active account, creates the family and owner in one transaction, and returns the family and member IDs. If either write fails, both roll back.
 
+`FamiliesService.listMyFamilies` and `getFamily` use a trusted user ID to return only families the active account belongs to. Each summary includes the family ID and name plus the caller's member ID, display name and role. The list shows the most recently joined families first, breaking ties by ascending family ID. A missing family and an inaccessible family both produce the same 404 exception.
+
 Database triggers maintain `updated_at` for users and families. The server never runs migrations on startup. Go directly to step 3 to apply existing migrations. Start at step 1 after changing `apps/server/src/database/schema/*.ts`.
 
 1. From the repository root, run `bun run --filter @dayweave/server db:generate`.
