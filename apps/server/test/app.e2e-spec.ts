@@ -4,7 +4,9 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { sql } from 'drizzle-orm';
 import { createApp } from '../src/bootstrap.js';
+import { Database } from '../src/database/database.provider.js';
 
 describe('Server (e2e)', () => {
   let app: NestFastifyApplication;
@@ -37,8 +39,19 @@ describe('Server (e2e)', () => {
   });
 
   afterAll(async () => {
+    const pool = app.get(Database).db.$client;
     await app.close();
+    expect(pool.ended).toBe(true);
     expect(process.listenerCount('SIGTERM')).toBe(initialSigtermListeners);
+  });
+
+  it('shares one pool and queries the isolated test database through Drizzle', async () => {
+    const { db } = app.get(Database);
+    expect(app.get(Database).db.$client).toBe(db.$client);
+    const result = await db.execute(
+      sql`SELECT 1 AS ok, current_database() AS name`,
+    );
+    expect(result.rows).toEqual([{ ok: 1, name: 'dayweave_test' }]);
   });
 
   it('registers a shutdown handler for SIGTERM', () => {

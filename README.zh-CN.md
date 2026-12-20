@@ -22,7 +22,7 @@ HTTP 错误响应采用 [RFC 9457 Problem Details](https://www.rfc-editor.org/rf
 
 ## 本地启动
 
-已验证的运行环境为 Node.js 26.15.0（[.node-version](.node-version)）和 Bun 1.4.5（[package.json](package.json)）。Bun 管理依赖和脚本，Node.js 运行 API。当前无需数据库或 API 密钥。
+已验证的运行环境为 Node.js 26.15.0（[.node-version](.node-version)）和 Bun 1.4.5（[package.json](package.json)）。Bun 管理依赖和脚本，Node.js 运行 API。启动服务端前，先[启动 PostgreSQL](#本地-postgresql) 并[配置 DATABASE_URL](#服务端配置)。
 
 在仓库根目录安装依赖并启动三个应用。
 
@@ -43,12 +43,13 @@ bun run dev
 
 ### 服务端配置
 
-服务端可直接用默认值启动。如需本地配置，将 [apps/server/.env.example](apps/server/.env.example) 复制为 `apps/server/.env`。Nest 从进程工作目录读取 `.env`，使用工作区脚本启动时该目录为 `apps/server`。Git 会忽略本地配置文件。
+将 [apps/server/.env.example](apps/server/.env.example) 复制为 `apps/server/.env`，用经过 URL 编码的 `POSTGRES_DEV_PASSWORD` 替换 `DATABASE_URL` 中的密码占位符。Nest 从进程工作目录读取 `.env`，使用工作区脚本启动时该目录为 `apps/server`。Git 会忽略本地配置文件。
 
 进程环境变量优先于 `.env`，只有缺失的字段才使用默认值。配置非法时，服务端会在监听端口前退出。
 
 | 变量 | 取值范围 | 默认值 |
 | --- | --- | --- |
+| `DATABASE_URL` | 含主机和数据库名的 `postgres://` 或 `postgresql://` 地址 | 必填 |
 | `NODE_ENV` | `development`、`test`、`production` | `development` |
 | `PORT` | 仅含十进制数字，整数范围为 1～65535 | `4000` |
 | `HOST` | 去掉首尾空白后非空的字符串 | `0.0.0.0` |
@@ -59,15 +60,15 @@ bun run dev
 
 服务端为每个请求生成独立 UUID，通过 `X-Request-ID` 返回。Fastify 用同一个 `reqId` 记录请求方法、路由模板、状态码和毫秒耗时。请求完成日志使用 `info`，服务端异常使用 `error`。Nest 生命周期日志独立保留。
 
-### 本地 PostgreSQL（可选）
+### 本地 PostgreSQL
 
-服务端尚未连接 PostgreSQL。请使用本机 Docker 引擎和 Docker Compose。首次使用时，在 [infra/postgres](infra/postgres) 中将 `.env.example` 复制为 `.env`，填入两个不同的随机密码并妥善保管。镜像仅在初始化空卷时使用这些密码。
+首次使用时，在 [infra/postgres](infra/postgres) 中将 `.env.example` 复制为 `.env`，填入两个不同的随机密码并妥善保管。镜像仅在初始化空卷时使用这些密码。
 
 ```sh
 cd infra/postgres
 docker compose up -d --wait
 docker compose ps
-docker compose stop
+# 使用完毕后执行 docker compose stop
 ```
 
 | 实例 | 本地地址 | 数据库名和用户名 |
@@ -76,6 +77,10 @@ docker compose stop
 | 测试 | `127.0.0.1:55433` | `dayweave_test` |
 
 两个实例各自使用独立网络和命名卷。停止容器后，两边的数据都会保留。
+
+每个服务进程使用一个 pg 连接池，供 Drizzle 复用。监听端口前执行 `SELECT 1`，失败即退出，应用关闭时释放连接池。`GET /api/health` 仅检查 HTTP 服务是否存活。
+
+Server E2E 和 `bun run check` 需要测试实例。测试忽略外部传入的 `DATABASE_URL`，固定连接上表中的测试地址，从环境变量或 `infra/postgres/.env` 读取 `POSTGRES_TEST_PASSWORD`。CI 仅在 Server 任务中启动临时 PostgreSQL 服务。
 
 ## 仓库结构
 

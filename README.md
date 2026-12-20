@@ -22,7 +22,7 @@ The following capabilities are planned. None are available in this build.
 
 ## Run locally
 
-The verified environment uses Node.js 26.15.0 ([.node-version](.node-version)) and Bun 1.4.5 ([package.json](package.json)). Bun manages dependencies and scripts. Node.js runs the API. No database or API key is required.
+The verified environment uses Node.js 26.15.0 ([.node-version](.node-version)) and Bun 1.4.5 ([package.json](package.json)). Bun manages dependencies and scripts. Node.js runs the API. Before starting the server, [start PostgreSQL](#local-postgresql) and [configure DATABASE_URL](#server-configuration).
 
 From the repository root, install dependencies and start all three apps.
 
@@ -43,12 +43,13 @@ Open the mobile project in Expo Go for SDK 58. The Metro status link only checks
 
 ### Server configuration
 
-The server runs with defaults. To override them locally, copy [apps/server/.env.example](apps/server/.env.example) to `apps/server/.env`. Nest reads `.env` from the working directory (`apps/server` for the workspace scripts). Git ignores the local file.
+Copy [apps/server/.env.example](apps/server/.env.example) to `apps/server/.env`. Replace the password placeholder in `DATABASE_URL` with the URL-encoded value of `POSTGRES_DEV_PASSWORD`. Nest reads `.env` from the working directory (`apps/server` for workspace scripts). Git ignores the local file.
 
 Process variables take precedence over `.env`. Only missing values use defaults. Invalid values stop startup before the server listens.
 
 | Variable | Accepted values | Default |
 | --- | --- | --- |
+| `DATABASE_URL` | `postgres://` or `postgresql://` URL with host and database name | Required |
 | `NODE_ENV` | `development`, `test`, `production` | `development` |
 | `PORT` | Decimal digits representing an integer from 1 to 65535 | `4000` |
 | `HOST` | Non-empty string after trimming whitespace | `0.0.0.0` |
@@ -59,15 +60,15 @@ Allowed origins can use GET and HEAD with Content-Type and read X-Request-ID. Cr
 
 The server generates a new UUID for each request and returns it in `X-Request-ID`. Fastify logs the same `reqId` with the method, route template, status and duration in milliseconds. Completion logs use `info`, and server errors use `error`. Nest lifecycle logs are independent.
 
-### Local PostgreSQL (optional)
+### Local PostgreSQL
 
-The server does not connect to PostgreSQL yet. For local development, use Docker Compose with a local Docker engine. In [infra/postgres](infra/postgres), copy `.env.example` to `.env` once and fill in two different random passwords. Keep this file private. The image applies these passwords only when initializing empty volumes.
+In [infra/postgres](infra/postgres), copy `.env.example` to `.env` once and fill in two different random passwords. Keep this file private. The image applies these passwords only when initializing empty volumes.
 
 ```sh
 cd infra/postgres
 docker compose up -d --wait
 docker compose ps
-docker compose stop
+# When finished, run docker compose stop
 ```
 
 | Cluster | Local endpoint | Database and user |
@@ -76,6 +77,10 @@ docker compose stop
 | Test | `127.0.0.1:55433` | `dayweave_test` |
 
 Each cluster uses a separate network and named volume. Stopping the containers preserves both datasets.
+
+Drizzle uses one pg pool per server process. Startup checks the connection with `SELECT 1` before listening. If the check fails the process exits. Shutdown closes the pool. `GET /api/health` checks HTTP liveness only.
+
+Server E2E tests and `bun run check` require the test cluster. They ignore the inherited `DATABASE_URL` and use the fixed test endpoint above with `POSTGRES_TEST_PASSWORD` from the environment or `infra/postgres/.env`. The Server CI job provides a temporary PostgreSQL service.
 
 ## Repository layout
 
