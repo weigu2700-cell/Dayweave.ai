@@ -5,11 +5,12 @@ import {
   familyMembers,
   users,
 } from '../src/database/schema/families.js';
-import {
-  canSignIn,
-  getFamilyRole,
-} from '../src/modules/users/account-access.js';
+import { FamiliesRepository } from '../src/modules/families/families.repository.js';
+import { UsersRepository } from '../src/modules/users/users.repository.js';
 import { withFamilySchema } from './fixtures/family-schema.js';
+
+const accounts = new UsersRepository();
+const memberships = new FamiliesRepository();
 
 it('denies access across families after disabling an account but retains memberships', () =>
   withFamilySchema(async (db) => {
@@ -40,10 +41,16 @@ it('denies access across families after disabling an account but retains members
     expect(rows).toHaveLength(5);
     expect(rows.filter((row) => row.userId === null)).toHaveLength(2);
     expect(rows[0].joinedAt).toBeInstanceOf(Date);
-    expect(await canSignIn(db, user.id)).toBe(true);
-    expect(await getFamilyRole(db, user.id, a.id)).toBe('owner');
-    expect(await getFamilyRole(db, user.id, b.id)).toBe('member');
-    expect(await getFamilyRole(db, other.id, a.id)).toBeUndefined();
+    expect(await accounts.isActive(db, user.id)).toBe(true);
+    expect(await memberships.findRoleForActiveUser(db, user.id, a.id)).toBe(
+      'owner',
+    );
+    expect(await memberships.findRoleForActiveUser(db, user.id, b.id)).toBe(
+      'member',
+    );
+    expect(
+      await memberships.findRoleForActiveUser(db, other.id, a.id),
+    ).toBeUndefined();
 
     const [disabled] = await db
       .update(users)
@@ -52,10 +59,16 @@ it('denies access across families after disabling an account but retains members
       .returning();
     expect(disabled).toMatchObject({ ...profile, createdAt: user.createdAt });
     expect(disabled.updatedAt.getTime()).toBeGreaterThan(0);
-    expect(await canSignIn(db, user.id)).toBe(false);
-    expect(await getFamilyRole(db, user.id, a.id)).toBeUndefined();
-    expect(await getFamilyRole(db, user.id, b.id)).toBeUndefined();
-    expect(await getFamilyRole(db, other.id, b.id)).toBe('owner');
+    expect(await accounts.isActive(db, user.id)).toBe(false);
+    expect(
+      await memberships.findRoleForActiveUser(db, user.id, a.id),
+    ).toBeUndefined();
+    expect(
+      await memberships.findRoleForActiveUser(db, user.id, b.id),
+    ).toBeUndefined();
+    expect(await memberships.findRoleForActiveUser(db, other.id, b.id)).toBe(
+      'owner',
+    );
     expect(await db.select().from(familyMembers)).toEqual(
       expect.arrayContaining(rows),
     );
@@ -72,7 +85,7 @@ it('checks profile constraints and updates family timestamps on direct SQL write
     await expect(
       db.insert(users).values({ nickname: '家'.repeat(51) }),
     ).rejects.toMatchObject({ cause: { code: '22001' } });
-    expect(await canSignIn(db, randomUUID())).toBe(false);
+    expect(await accounts.isActive(db, randomUUID())).toBe(false);
     const [family] = await db
       .insert(families)
       .values({ name: '甲', updatedAt: new Date(0) })
