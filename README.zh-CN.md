@@ -82,7 +82,7 @@ docker compose stop
 | 路径 | 用途及已验证版本 |
 | --- | --- |
 | [apps/web](apps/web) | Next.js 16.5.1 App Router · React 19.3.1 · Tailwind CSS 4.3.3 · TypeScript 5.9.3 |
-| [apps/mobile](apps/mobile) | Expo 58.1.3 · Expo Router 58.1.0 · React Native 0.88.2 · React 19.3.0 · TypeScript 6.0.3 |
+| [apps/mobile](apps/mobile) | Expo 58.1.4 · Expo Router 58.1.1 · React Native 0.88.2 · React 19.3.0 · TypeScript 6.0.3 |
 | [apps/server](apps/server) | NestJS 12.6.3 · Fastify 5.12.8 · TypeScript 6.0.3 |
 | [packages](packages) | 预留共享包目录 |
 | [infra](infra) | 本地 PostgreSQL 开发和测试环境 |
