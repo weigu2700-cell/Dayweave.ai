@@ -1,5 +1,12 @@
 export type FamilyRole = 'owner' | 'member';
 
+export interface FamilyMemberSummary {
+  memberId: string;
+  displayName: string;
+  role: FamilyRole;
+  hasAccount: boolean;
+}
+
 export interface FamilySummary {
   familyId: string;
   name: string;

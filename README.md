@@ -90,6 +90,8 @@ The internal `FamiliesService.createFamily` method takes a trusted user ID and r
 
 `FamiliesService.listMyFamilies` and `getFamily` use a trusted user ID to return only families the active account belongs to. Each summary includes the family ID and name plus the caller's member ID, display name and role. The list shows the most recently joined families first, breaking ties by ascending family ID. A missing family and an inaccessible family both produce the same 404 exception.
 
+The internal `FamilyMembersService.listMembers` lets active owners and members view their own family's roster. It lists the owner first, then members by join time and member ID in ascending order. Each entry contains only the member ID, family display name, role and `hasAccount`. This flag stays true when a linked account is disabled.
+
 Database triggers maintain `updated_at` for users and families. The server never runs migrations on startup. Go directly to step 3 to apply existing migrations. Start at step 1 after changing `apps/server/src/database/schema/*.ts`.
 
 1. From the repository root, run `bun run --filter @dayweave/server db:generate`.
@@ -111,7 +113,7 @@ Database triggers maintain `updated_at` for users and families. The server never
 
 Bun Workspaces covers `apps/*` and `packages/*`. After changing dependency declarations, run `bun install` at the root and keep a single [bun.lock](bun.lock). The [hoisted layout](bunfig.toml) avoids duplicate Expo native modules in this setup. Each app declares its own dependencies and keeps its own strict TypeScript configuration. Keep Mobile aligned with the Expo SDK and avoid importing another app’s internals.
 
-Use `import type` from `@dayweave/contracts` for `FamilyRole`, `FamilySummary` and `CreateFamilyResponse`. The package has no runtime exports. Database types and input validation stay in Server.
+Use `import type` from `@dayweave/contracts` for `FamilyRole`, `FamilySummary`, `FamilyMemberSummary` and `CreateFamilyResponse`. The package has no runtime exports. Database types and input validation stay in Server.
 
 ## Local verification
 
