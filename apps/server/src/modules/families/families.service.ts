@@ -9,10 +9,11 @@ import { z } from 'zod';
 import { Database } from '../../database/database.provider.js';
 import { UsersRepository } from '../users/users.repository.js';
 import { FamiliesRepository } from './families.repository.js';
+import { memberDisplayName } from './member-display-name.js';
 
 const familyInput = z.strictObject({
   name: z.string().trim().min(1),
-  displayName: z.string().trim().min(1),
+  displayName: memberDisplayName,
 });
 
 @Injectable()

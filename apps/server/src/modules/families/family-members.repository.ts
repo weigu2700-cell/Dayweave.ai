@@ -1,29 +1,59 @@
-import type { FamilyMemberSummary } from '@dayweave/contracts';
+import type { FamilyMemberSummary, FamilyRole } from '@dayweave/contracts';
 import { Injectable } from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { alias } from 'drizzle-orm/pg-core';
+import type { DatabaseTransaction } from '../../database/database.provider.js';
 import { familyMembers, users } from '../../database/schema/families.js';
 import { activeUser } from '../users/users.repository.js';
 
 const viewer = alias(familyMembers, 'viewer');
+const memberSummary = {
+  memberId: familyMembers.id,
+  displayName: familyMembers.displayName,
+  role: familyMembers.role,
+  hasAccount: sql<boolean>`${familyMembers.userId} is not null`,
+};
 
 @Injectable()
 export class FamilyMembersRepository {
+  async findRoleForShare(
+    tx: DatabaseTransaction,
+    userId: string,
+    familyId: string,
+  ): Promise<FamilyRole | undefined> {
+    const rows = await tx
+      .select({ role: familyMembers.role })
+      .from(familyMembers)
+      .where(
+        and(
+          eq(familyMembers.userId, userId),
+          eq(familyMembers.familyId, familyId),
+        ),
+      )
+      .for('share');
+    return rows.at(0)?.role;
+  }
+
+  async addUnlinkedMember(
+    tx: DatabaseTransaction,
+    familyId: string,
+    displayName: string,
+  ): Promise<FamilyMemberSummary> {
+    const [member] = await tx
+      .insert(familyMembers)
+      .values({ familyId, displayName, userId: null, role: 'member' })
+      .returning(memberSummary);
+    return member;
+  }
+
   async listForActiveUser(
     db: NodePgDatabase,
     userId: string,
     familyId: string,
   ): Promise<FamilyMemberSummary[] | null> {
     const rows = await db
-      .select({
-        member: {
-          memberId: familyMembers.id,
-          displayName: familyMembers.displayName,
-          role: familyMembers.role,
-          hasAccount: sql<boolean>`${familyMembers.userId} is not null`,
-        },
-      })
+      .select({ member: memberSummary })
       .from(users)
       .leftJoin(
         viewer,
