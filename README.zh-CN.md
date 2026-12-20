@@ -82,6 +82,16 @@ docker compose ps
 
 Server E2E 和 `bun run check` 需要测试实例。测试忽略外部传入的 `DATABASE_URL`，固定连接上表中的测试地址，从环境变量或 `infra/postgres/.env` 读取 `POSTGRES_TEST_PASSWORD`。CI 仅在 Server 任务中启动临时 PostgreSQL 服务。
 
+### 本地数据库迁移
+
+服务启动时不执行迁移。目前没有业务 Schema 或初始迁移。以下命令供首个业务模型获批并写入 `apps/server/src/database/schema/*.ts` 后使用。缺少 Schema 或迁移记录时，对应命令会报错退出。
+
+1. 在仓库根目录运行 `bun run --filter @dayweave/server db:generate`。
+2. 审查 `apps/server/drizzle/` 下的 SQL、快照和迁移记录，与 Schema 一同纳入版本控制。已应用的迁移不得改写或删除。
+3. 运行 `bun run --filter @dayweave/server db:migrate`，仅连接上表中的本地开发库。密码必须经过 URL 编码，地址不带查询参数。一次只运行一个迁移进程。
+
+`bun run test:server:e2e` 在临时目录生成夹具，在独立测试 Schema 中验证回滚、重试和重复执行，结束后清理。本项目未提供生产迁移命令。详见[迁移与恢复](apps/server/README.md#迁移与恢复)。
+
 ## 仓库结构
 
 | 路径 | 用途及已验证版本 |

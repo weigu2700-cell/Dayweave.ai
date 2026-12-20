@@ -82,6 +82,16 @@ Drizzle uses one pg pool per server process. Startup checks the connection with 
 
 Server E2E tests and `bun run check` require the test cluster. They ignore the inherited `DATABASE_URL` and use the fixed test endpoint above with `POSTGRES_TEST_PASSWORD` from the environment or `infra/postgres/.env`. The Server CI job provides a temporary PostgreSQL service.
 
+### Local database migrations
+
+The server never runs migrations on startup. No business schema or initial migration exists yet. The following commands require an approved schema under `apps/server/src/database/schema/*.ts`. With no schema or migration journal, the corresponding command exits with an error.
+
+1. From the repository root, run `bun run --filter @dayweave/server db:generate`.
+2. Review the SQL, snapshots and journal in `apps/server/drizzle/` and version them with the schema. Never edit or delete applied migrations.
+3. Run `bun run --filter @dayweave/server db:migrate` once against the local development database. Use the exact host, port, user and database above with a URL-encoded password and no URL parameters. Do not run multiple migrations concurrently.
+
+`bun run test:server:e2e` generates a disposable fixture in a temporary directory, verifies rollback, retry and replay in a unique test schema, and removes it. No production migration command is provided. See the [migration recovery notes](apps/server/README.md#迁移与恢复).
+
 ## Repository layout
 
 | Path | Purpose and verified stack |
