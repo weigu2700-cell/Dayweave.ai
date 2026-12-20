@@ -2,6 +2,11 @@
 
 仅记录真实发生且具有复用价值的问题。按 `ai-workflow.md` 中的经验记录模板增量维护；相同根因合并，区分已修复与预防已验证。不要记录敏感数据或未经验证的结论。
 
+## 2026-12-20 · DEV-02.1 · 迁移外键跨越测试 Schema
+
+- **复现与根因**　Drizzle Kit 0.31.11 生成的建表语句跟随 `search_path`，外键却显式引用 `public.families` 和 `public.users`。在空白测试库的随机 Schema 中执行时遇到 `relation "public.families" does not exist`。若 public 中已有同名表，外键还可能关联错误的对象。
+- **修复与验证**　首次应用前去掉这两处固定的 Schema 前缀，保留外键约束。已在 PostgreSQL 18.7 核实两条外键均指向本次测试表。后续生成迁移时需核对引用目标，已应用的迁移保持不变。`apps/server/test/family-schema.e2e-spec.ts` 在独立 Schema 中运行正式迁移，覆盖有效关联和无效引用。
+
 ## 2026-12-20 · DEV-01.6.2 · 数据库启动失败后重复关闭连接池
 
 - **复现与根因**　让 PostgreSQL 连接指向不可用的本地端口，等待 `app.init()` 失败，再调用 `app.close()`。初始化失败路径和 Nest 销毁钩子先后调用 `pool.end()`，第二次调用被 pg 拒绝。仅检查进程退出码会漏掉这个错误。
