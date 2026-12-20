@@ -1,4 +1,7 @@
-import type { FamilyMemberSummary } from '@dayweave/contracts';
+import type {
+  AddUnlinkedMemberRequest,
+  FamilyMemberSummary,
+} from '@dayweave/contracts';
 import {
   BadRequestException,
   ForbiddenException,
@@ -7,14 +10,50 @@ import {
 } from '@nestjs/common';
 import { z } from 'zod';
 import { Database } from '../../database/database.provider.js';
+import { UsersRepository } from '../users/users.repository.js';
 import { FamilyMembersRepository } from './family-members.repository.js';
+import { memberDisplayName } from './member-display-name.js';
+
+const memberInput = z.strictObject({
+  displayName: memberDisplayName,
+}) satisfies z.ZodType<AddUnlinkedMemberRequest>;
 
 @Injectable()
 export class FamilyMembersService {
   constructor(
     private readonly database: Database,
+    private readonly users: UsersRepository,
     private readonly members: FamilyMembersRepository,
   ) {}
+
+  async addUnlinkedMember(
+    userId: string,
+    familyId: unknown,
+    input: unknown,
+  ): Promise<FamilyMemberSummary> {
+    const target = z.uuid().safeParse(familyId);
+    const parsed = memberInput.safeParse(input);
+    if (!target.success || !parsed.success) throw new BadRequestException();
+
+    return this.database.db.transaction(async (tx) => {
+      const actor = await this.users.findActiveForShare(tx, userId);
+      if (!actor) throw new ForbiddenException();
+
+      const role = await this.members.findRoleForShare(
+        tx,
+        actor.id,
+        target.data,
+      );
+      if (!role) throw new NotFoundException();
+      if (role !== 'owner') throw new ForbiddenException();
+
+      return this.members.addUnlinkedMember(
+        tx,
+        target.data,
+        parsed.data.displayName,
+      );
+    });
+  }
 
   async listMembers(
     userId: string,

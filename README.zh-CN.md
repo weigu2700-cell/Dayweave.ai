@@ -23,7 +23,7 @@ DayWeave.ai 是一个正在开发的家庭协作空间。我们希望家人打�
 | --- | --- |
 | Web 与移动端 | 两端均可显示启动页，尚未连接 API。 |
 | HTTP API | 仅开放健康检查 `GET /api/health`。登录和家庭业务接口尚未开放。 |
-| 服务端内部逻辑 | 服务端在同一事务中创建家庭和所有者记录。启用的账号可以查询自己已加入的家庭及各家庭的成员名单。 |
+| 服务端内部逻辑 | 服务端在同一事务中创建家庭和所有者记录。启用的账号可以查询自己已加入的家庭及成员名单。家庭所有者还可以添加无账号成员。 |
 | 数据与契约 | PostgreSQL 存储用户、家庭和成员关系。三个应用共享家庭角色和响应的 TypeScript 类型。 |
 
 共享日历、任务分工和 AI 建议仍处于规划阶段。
@@ -80,7 +80,7 @@ bun run --filter @dayweave/server db:migrate
 | [apps/web](apps/web) | 使用 Next.js App Router、React 和 Tailwind CSS 构建浏览器界面 |
 | [apps/mobile](apps/mobile) | 使用 React Native 和 Expo Router 构建移动端界面与导航 |
 | [apps/server](apps/server) | 基于 NestJS 和 Fastify 处理输入校验、权限控制和 Drizzle 事务 |
-| [packages/contracts](packages/contracts) | 仅导出 `FamilyRole`、`FamilySummary`、`FamilyMemberSummary` 和 `CreateFamilyResponse` 类型 |
+| [packages/contracts](packages/contracts) | 仅导出 `FamilyRole`、`FamilySummary`、`FamilyMemberSummary`、`AddUnlinkedMemberRequest` 和 `CreateFamilyResponse` 类型 |
 | [infra/postgres](infra/postgres) | 分别提供开发和测试用的 PostgreSQL 实例 |
 
 各应用独立声明依赖，保留各自的严格 TypeScript 配置。共享类型通过 `import type` 从 `@dayweave/contracts` 引入，数据库模型和运行时校验保留在服务端。修改依赖后，在根目录运行 `bun install`，只更新一份 [bun.lock](bun.lock)。
@@ -114,6 +114,10 @@ bun run --filter @dayweave/server db:migrate
 账号已启用的所有者和普通成员都可通过 [FamilyMembersService.listMembers](apps/server/src/modules/families/family-members.service.ts) 查看本家庭的成员名单。所有者排在首位，其余成员按加入时间升序排列，时间相同时按成员 ID 升序排列。
 
 每条 `FamilyMemberSummary` 仅包含成员 ID（`memberId`）、家庭称呼（`displayName`）、角色（`role`）和账号关联标志（`hasAccount`）。只要成员仍关联账号，即使账号已停用，`hasAccount` 也为 `true`。
+
+只有账号已启用的家庭所有者可通过 `FamilyMembersService.addUnlinkedMember` 为本家庭添加无账号成员。请求体只接受 `displayName`。允许同名，每次调用都会创建一条独立的成员记录，角色为 `member`，`hasAccount` 为 `false`，不创建用户账号。
+
+创建家庭时的所有者称呼和新增成员的称呼在去除首尾空白后均须保留 1～50 个 Unicode 码点。[共用校验规则](apps/server/src/modules/families/member-display-name.ts) 会拒绝 NUL 字符和孤立代理项。
 
 </details>
 

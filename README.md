@@ -23,7 +23,7 @@ Consider a message like “Piano lesson on Friday at four. Dad will pick me up.�
 | --- | --- |
 | Web and mobile | Both apps display a startup screen. Neither connects to the API yet. |
 | HTTP API | Only `GET /api/health` is exposed. Sign-in and family endpoints are pending. |
-| Server internals | The server creates a family and its owner in one transaction. Active accounts can view their own families and each family’s member list. |
+| Server internals | The server creates a family and its owner in one transaction. Active accounts can view their own families and member lists. Owners can add members without accounts. |
 | Data and contracts | PostgreSQL stores users, families and memberships. All three apps share TypeScript types for family roles and responses. |
 
 Shared calendars, task assignment and AI suggestions are still in planning.
@@ -80,7 +80,7 @@ Run `bun run dev` for all three apps, or choose one command below.
 | [apps/web](apps/web) | Browser UI with Next.js App Router, React and Tailwind CSS |
 | [apps/mobile](apps/mobile) | Native screens and navigation with React Native and Expo Router |
 | [apps/server](apps/server) | NestJS on Fastify, input validation, access control and Drizzle transactions |
-| [packages/contracts](packages/contracts) | Type-only exports for `FamilyRole`, `FamilySummary`, `FamilyMemberSummary` and `CreateFamilyResponse` |
+| [packages/contracts](packages/contracts) | Type-only exports for `FamilyRole`, `FamilySummary`, `FamilyMemberSummary`, `AddUnlinkedMemberRequest` and `CreateFamilyResponse` |
 | [infra/postgres](infra/postgres) | Separate PostgreSQL instances for development and tests |
 
 Each app declares its own dependencies and keeps its own strict TypeScript configuration. Import shared types with `import type` from `@dayweave/contracts`. Keep database models and runtime validation in Server. After changing dependencies, run `bun install` at the root and update the single [bun.lock](bun.lock).
@@ -114,6 +114,10 @@ The [server guide](apps/server/README.md) covers module structure, builds and mi
 [FamilyMembersService.listMembers](apps/server/src/modules/families/family-members.service.ts) lets owners and members with active accounts view their own family’s roster. The owner appears first. Other members follow in ascending order of join time, then member ID.
 
 Each `FamilyMemberSummary` contains only `memberId`, `displayName`, `role` and `hasAccount`. A linked account keeps `hasAccount` set to `true` even when disabled.
+
+Only the family’s owner with an active account can call `FamilyMembersService.addUnlinkedMember`. The request body accepts only `displayName`. Each call creates a separate member with role `member` and `hasAccount: false`, without creating a user account. Duplicate names are allowed.
+
+Owner and member display names must contain 1–50 Unicode code points after trimming. The [shared validator](apps/server/src/modules/families/member-display-name.ts) rejects NUL characters and unpaired surrogates.
 
 </details>
 

@@ -29,12 +29,15 @@ it('creates a family and its linked owner with trimmed names', () =>
     ]);
   }));
 
-it('rejects blank names and client-supplied identity or role', () =>
+it('rejects invalid names and client-supplied identity or role', () =>
   withService(async (db, service) => {
     const [user] = await db.insert(users).values({}).returning();
     for (const invalid of [
       { name: '  ' },
       { displayName: '\t' },
+      { displayName: '家'.repeat(51) },
+      { displayName: '甲\0乙' },
+      { displayName: '\ud800' },
       { userId: randomUUID() },
       { role: 'member' },
     ]) {
