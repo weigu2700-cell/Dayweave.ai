@@ -10,7 +10,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { z } from 'zod';
-import { Database } from '../../database/database.provider.js';
+import {
+  Database,
+  type DatabaseTransaction,
+} from '../../database/database.provider.js';
 import { UsersRepository } from '../users/users.repository.js';
 import { FamilyMembersRepository } from './family-members.repository.js';
 import { memberDisplayName } from './member-display-name.js';
@@ -19,9 +22,11 @@ const memberInput = z.strictObject({
   displayName: memberDisplayName,
 }) satisfies z.ZodType<AddUnlinkedMemberRequest>;
 
-const updateParams = z.object({
+const memberParams = z.object({
   familyId: z.uuid(),
   memberId: z.uuid().toLowerCase(),
+});
+const updateParams = memberParams.extend({
   input: memberInput satisfies z.ZodType<UpdateMemberDisplayNameRequest>,
 });
 
@@ -77,16 +82,7 @@ export class FamilyMembersService {
     } = parsed.data;
 
     return this.database.db.transaction(async (tx) => {
-      const user = await this.users.findActiveForShare(tx, userId);
-      if (!user) throw new ForbiddenException();
-
-      const { actor, target } = await this.members.lockForRename(
-        tx,
-        user.id,
-        family,
-        id,
-      );
-      if (!actor || !target) throw new NotFoundException();
+      const { actor, target } = await this.lockMembers(tx, userId, parsed.data);
       const self = actor.memberId === target.memberId;
       if (!self && (actor.role !== 'owner' || target.hasAccount)) {
         throw new ForbiddenException();
@@ -95,6 +91,40 @@ export class FamilyMembersService {
       if (target.displayName === displayName) return target;
       return this.members.updateDisplayName(tx, family, id, displayName);
     });
+  }
+
+  async removeMember(
+    userId: string,
+    familyId: unknown,
+    memberId: unknown,
+  ): Promise<void> {
+    const parsed = memberParams.safeParse({ familyId, memberId });
+    if (!parsed.success) throw new BadRequestException();
+
+    await this.database.db.transaction(async (tx) => {
+      const { actor, target } = await this.lockMembers(tx, userId, parsed.data);
+      if (actor.role !== 'owner' || target.role !== 'member') {
+        throw new ForbiddenException();
+      }
+      await this.members.markRemoved(tx, parsed.data.familyId, target.memberId);
+    });
+  }
+
+  private async lockMembers(
+    tx: DatabaseTransaction,
+    userId: string,
+    { familyId, memberId }: z.infer<typeof memberParams>,
+  ): Promise<{ actor: FamilyMemberSummary; target: FamilyMemberSummary }> {
+    const user = await this.users.findActiveForShare(tx, userId);
+    if (!user) throw new ForbiddenException();
+    const { actor, target } = await this.members.lockForUpdate(
+      tx,
+      user.id,
+      familyId,
+      memberId,
+    );
+    if (!actor || !target) throw new NotFoundException();
+    return { actor, target };
   }
 
   async listMembers(

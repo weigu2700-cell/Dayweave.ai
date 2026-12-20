@@ -4,7 +4,6 @@ import {
   pgTable,
   text,
   timestamp,
-  unique,
   uniqueIndex,
   uuid,
   varchar,
@@ -55,6 +54,7 @@ export const familyMembers = pgTable(
     displayName: text('display_name').notNull(),
     role: text({ enum: ['owner', 'member'] }).notNull(),
     joinedAt: recordedAt('joined_at'),
+    removedAt: timestamp('removed_at', { withTimezone: true }),
   },
   (t) => [
     check('member_name_not_blank', sql`${t.displayName} ~ '[^[:space:]]'`),
@@ -62,7 +62,13 @@ export const familyMembers = pgTable(
       'valid_member_role',
       sql`${t.role} = 'member' OR (${t.role} = 'owner' AND ${t.userId} IS NOT NULL)`,
     ),
-    unique('family_user_unique').on(t.familyId, t.userId),
+    check(
+      'owner_not_removed',
+      sql`${t.role} <> 'owner' OR ${t.removedAt} IS NULL`,
+    ),
+    uniqueIndex('family_user_unique')
+      .on(t.familyId, t.userId)
+      .where(sql`${t.removedAt} IS NULL`),
     uniqueIndex('family_one_owner')
       .on(t.familyId)
       .where(sql`${t.role} = 'owner'`),

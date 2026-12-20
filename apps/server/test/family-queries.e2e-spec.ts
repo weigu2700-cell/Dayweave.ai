@@ -12,7 +12,7 @@ const home = { name: '甲', displayName: '爸爸' };
 const otherHome = { name: '乙', displayName: '妈妈' };
 
 it('returns only the caller’s summaries with family-specific roles and names', () =>
-  withService(async (db, service) => {
+  withService(async (db, service, members) => {
     const [user, other] = await db
       .insert(users)
       .values([{ nickname: '小李' }, {}])
@@ -52,7 +52,7 @@ it('returns only the caller’s summaries with family-specific roles and names',
       await expect(denied).rejects.toHaveProperty('status', 404);
       await expect(denied).rejects.toHaveProperty('response', notFound);
     }
-    await db.delete(familyMembers).where(eq(familyMembers.id, member.id));
+    await members.removeMember(other.id, b.familyId, member.id);
     expect(await service.listMyFamilies(user.id)).toStrictEqual([owner]);
     await expect(service.getFamily(user.id, b.familyId)).rejects.toThrow(
       NotFoundException,

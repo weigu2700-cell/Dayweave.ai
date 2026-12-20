@@ -153,9 +153,19 @@ it('skips unchanged names and rolls back failed updates', () =>
     await expect(rename(' 丙 ')).resolves.toMatchObject({ displayName: '丙' });
   }));
 
-it.each(['disable', 'demote', 'link'] as const)(
-  'rechecks permission after concurrent %s',
-  (change) =>
+const races = [
+  ['rename', 'disable'],
+  ['rename', 'demote'],
+  ['rename', 'link'],
+  ['rename', 'remove'],
+  ['remove', 'disable'],
+  ['remove', 'demote'],
+  ['remove', 'remove'],
+] as const;
+
+it.each(races)(
+  '%s rechecks permission after concurrent %s',
+  (operation, change) =>
     withService(async (db, _, members) => {
       const { owner, outsider, familyId, parent, child } = await seed(db);
       const {
@@ -172,12 +182,15 @@ it.each(['disable', 'demote', 'link'] as const)(
             disable: sql`UPDATE users SET status = 'disabled' WHERE id = ${owner.id}`,
             demote: sql`UPDATE family_members SET role = 'member' WHERE id = ${parent.id}`,
             link: sql`UPDATE family_members SET user_id = ${outsider.id} WHERE id = ${child.id}`,
+            remove: sql`UPDATE family_members SET removed_at = to_timestamp(1) WHERE id = ${child.id}`,
           };
           await tx.execute(updates[change]);
           const pending = Promise.allSettled([
-            members.updateDisplayName(owner.id, familyId, child.id, {
-              displayName: '新',
-            }),
+            operation === 'remove'
+              ? members.removeMember(owner.id, familyId, child.id)
+              : members.updateDisplayName(owner.id, familyId, child.id, {
+                  displayName: '新',
+                }),
           ]);
           await vi.waitFor(async () => {
             const waiting = await tx.execute(sql`SELECT 1
@@ -186,12 +199,19 @@ it.each(['disable', 'demote', 'link'] as const)(
           });
           return { pending };
         });
+        const error =
+          change === 'remove' ? NotFoundException : ForbiddenException;
         expect(await pending).toMatchObject([
-          { status: 'rejected', reason: expect.any(ForbiddenException) },
+          { status: 'rejected', reason: expect.any(error) },
         ]);
       });
-      expect(
-        await db.$count(familyMembers, eq(familyMembers.displayName, '丙')),
-      ).toBe(1);
+      const [saved] = await db
+        .select()
+        .from(familyMembers)
+        .where(eq(familyMembers.id, child.id));
+      expect(saved.displayName).toBe(child.displayName);
+      expect(saved.removedAt).toEqual(
+        change === 'remove' ? new Date(1000) : null,
+      );
     }),
 );

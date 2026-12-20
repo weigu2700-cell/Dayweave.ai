@@ -1,6 +1,6 @@
 import type { FamilyMemberSummary, FamilyRole } from '@dayweave/contracts';
 import { Injectable } from '@nestjs/common';
-import { and, desc, eq, or, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { alias } from 'drizzle-orm/pg-core';
 import type { DatabaseTransaction } from '../../database/database.provider.js';
@@ -8,6 +8,13 @@ import { familyMembers, users } from '../../database/schema/families.js';
 import { activeUser } from '../users/users.repository.js';
 
 const viewer = alias(familyMembers, 'viewer');
+const currentMember = (familyId: string, memberId: string) =>
+  and(
+    eq(familyMembers.familyId, familyId),
+    eq(familyMembers.id, memberId),
+    isNull(familyMembers.removedAt),
+  );
+
 const memberSummary = {
   memberId: familyMembers.id,
   displayName: familyMembers.displayName,
@@ -29,6 +36,7 @@ export class FamilyMembersRepository {
         and(
           eq(familyMembers.userId, userId),
           eq(familyMembers.familyId, familyId),
+          isNull(familyMembers.removedAt),
         ),
       )
       .for('share');
@@ -47,7 +55,7 @@ export class FamilyMembersRepository {
     return member;
   }
 
-  async lockForRename(
+  async lockForUpdate(
     tx: DatabaseTransaction,
     userId: string,
     familyId: string,
@@ -56,13 +64,14 @@ export class FamilyMembersRepository {
     actor: FamilyMemberSummary | undefined;
     target: FamilyMemberSummary | undefined;
   }> {
-    // 按成员 ID 加锁，互相修改时保持相同顺序，修改本人时仅锁一行。
+    // 改名和移除按相同顺序加锁，修改本人时仅锁一行。
     const rows = await tx
       .select({ member: memberSummary, userId: familyMembers.userId })
       .from(familyMembers)
       .where(
         and(
           eq(familyMembers.familyId, familyId),
+          isNull(familyMembers.removedAt),
           or(eq(familyMembers.userId, userId), eq(familyMembers.id, memberId)),
         ),
       )
@@ -83,14 +92,20 @@ export class FamilyMembersRepository {
     const [member] = await tx
       .update(familyMembers)
       .set({ displayName })
-      .where(
-        and(
-          eq(familyMembers.familyId, familyId),
-          eq(familyMembers.id, memberId),
-        ),
-      )
+      .where(currentMember(familyId, memberId))
       .returning(memberSummary);
     return member;
+  }
+
+  async markRemoved(
+    tx: DatabaseTransaction,
+    familyId: string,
+    memberId: string,
+  ): Promise<void> {
+    await tx
+      .update(familyMembers)
+      .set({ removedAt: sql`statement_timestamp()` })
+      .where(currentMember(familyId, memberId));
   }
 
   async listForActiveUser(
@@ -103,9 +118,19 @@ export class FamilyMembersRepository {
       .from(users)
       .leftJoin(
         viewer,
-        and(eq(viewer.userId, users.id), eq(viewer.familyId, familyId)),
+        and(
+          eq(viewer.userId, users.id),
+          eq(viewer.familyId, familyId),
+          isNull(viewer.removedAt),
+        ),
       )
-      .leftJoin(familyMembers, eq(familyMembers.familyId, viewer.familyId))
+      .leftJoin(
+        familyMembers,
+        and(
+          eq(familyMembers.familyId, viewer.familyId),
+          isNull(familyMembers.removedAt),
+        ),
+      )
       .where(activeUser(userId))
       .orderBy(
         desc(eq(familyMembers.role, 'owner')),
