@@ -90,6 +90,9 @@
     "packages/contracts": {
       "name": "@dayweave/contracts",
       "version": "0.0.1",
+      "devDependencies": {
+        "typescript": "~6.0.3",
+      },
     },
   },
   "trustedDependencies": [

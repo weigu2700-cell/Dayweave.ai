@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
@@ -14,6 +15,7 @@ const home = { name: '甲', displayName: '家长' };
 it('lists only the requested household, owner first, then by join time and ID', () =>
   withService(async (db, families, members) => {
     const [parent, child] = await db.insert(users).values([{}, {}]).returning();
+    assert(parent && child);
     const { familyId, memberId } = await families.createFamily(parent.id, home);
     const other = await families.createFamily(child.id, {
       name: '乙',
@@ -22,6 +24,7 @@ it('lists only the requested household, owner first, then by join time and ID', 
     // 最晚加入的普通成员使用最小 ID，验证加入时间优先于 ID。
     const ids = Array.from({ length: 3 }, () => randomUUID());
     const [linked, first, second] = ids.sort();
+    assert(linked && first && second);
     const offline = {
       familyId,
       displayName: '孩子',
@@ -68,6 +71,7 @@ it('lists only the requested household, owner first, then by join time and ID', 
 it('denies access after removal and hides whether another family exists', () =>
   withService(async (db, families, members) => {
     const [owner, user] = await db.insert(users).values([{}, {}]).returning();
+    assert(owner && user);
     const { familyId } = await families.createFamily(owner.id, home);
     await families.createFamily(user.id, home);
     const [link] = await db
@@ -79,6 +83,7 @@ it('denies access after removal and hides whether another family exists', () =>
         role: 'member',
       })
       .returning();
+    assert(link);
     expect(await members.listMembers(user.id, familyId)).toHaveLength(2);
     await members.removeMember(owner.id, familyId, link.id);
     const roles = new FamiliesRepository();
@@ -118,6 +123,7 @@ it('denies access after removal and hides whether another family exists', () =>
         role: 'member',
       })
       .returning();
+    assert(fresh);
     expect(fresh.id).not.toBe(link.id);
     expect(await members.listMembers(user.id, familyId)).toHaveLength(2);
     await expect(

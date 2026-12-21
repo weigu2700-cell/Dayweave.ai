@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
@@ -17,6 +18,7 @@ it('returns only the caller’s summaries with family-specific roles and names',
       .insert(users)
       .values([{ nickname: '小李' }, {}])
       .returning();
+    assert(user && other);
     const a = await service.createFamily(user.id, home);
     const b = await service.createFamily(other.id, otherHome);
     const [member] = await db
@@ -32,6 +34,7 @@ it('returns only the caller’s summaries with family-specific roles and names',
         { familyId: a.familyId, displayName: '孩子', role: 'member' },
       ])
       .returning();
+    assert(member);
     const owner = { ...a, ...home, role: 'owner' };
     const child = {
       familyId: b.familyId,
@@ -62,6 +65,7 @@ it('returns only the caller’s summaries with family-specific roles and names',
 it('distinguishes an empty list from a disabled or missing account', () =>
   withService(async (db, service) => {
     const [user] = await db.insert(users).values({}).returning();
+    assert(user);
     expect(await service.listMyFamilies(user.id)).toStrictEqual([]);
     const { familyId } = await service.createFamily(user.id, home);
     for (const invalid of [undefined, 'invalid']) {
@@ -86,6 +90,7 @@ it('distinguishes an empty list from a disabled or missing account', () =>
 it('breaks joined-at ties by ascending family ID', () =>
   withService(async (db, service) => {
     const [user] = await db.insert(users).values({}).returning();
+    assert(user);
     const a = await service.createFamily(user.id, home);
     const b = await service.createFamily(user.id, otherHome);
     await db.update(familyMembers).set({ joinedAt: new Date(0) });

@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import type { FamilyRole } from '@dayweave/contracts';
 import { eq, sql } from 'drizzle-orm';
@@ -23,12 +24,14 @@ it('denies access across families after disabling an account but retains members
       .insert(users)
       .values([{ ...profile, updatedAt: new Date(0) }, {}])
       .returning();
+    assert(user && other);
     expect(user.status).toBe('active');
     expect(other.createdAt).toEqual(other.updatedAt);
     const [a, b] = await db
       .insert(families)
       .values([{ name: '甲' }, { name: '乙' }])
       .returning();
+    assert(a && b);
     const rows = await db
       .insert(familyMembers)
       .values([
@@ -40,6 +43,7 @@ it('denies access across families after disabling an account but retains members
       ])
       .returning();
     expect(rows).toHaveLength(5);
+    assert(rows[0]);
     expectTypeOf(rows[0].role).toEqualTypeOf<FamilyRole>();
     expect(rows.filter((row) => row.userId === null)).toHaveLength(2);
     expect(rows[0].joinedAt).toBeInstanceOf(Date);
@@ -59,6 +63,7 @@ it('denies access across families after disabling an account but retains members
       .set({ status: 'disabled' })
       .where(eq(users.id, user.id))
       .returning();
+    assert(disabled);
     expect(disabled).toMatchObject({ ...profile, createdAt: user.createdAt });
     expect(disabled.updatedAt.getTime()).toBeGreaterThan(0);
     expect(await accounts.isActive(db, user.id)).toBe(false);
@@ -92,10 +97,12 @@ it('checks profile constraints and updates family timestamps on direct SQL write
       .insert(families)
       .values({ name: '甲', updatedAt: new Date(0) })
       .returning();
+    assert(family);
     await db.execute(
       sql`UPDATE families SET name = '乙' WHERE id = ${family.id}`,
     );
     const [renamed] = await db.select().from(families);
+    assert(renamed);
     expect(renamed.createdAt).toEqual(family.createdAt);
     expect(renamed.updatedAt.getTime()).toBeGreaterThan(0);
   }));
@@ -103,10 +110,12 @@ it('checks profile constraints and updates family timestamps on direct SQL write
 it('enforces membership uniqueness, roles, names and foreign keys', () =>
   withFamilySchema(async (db) => {
     const [a, b] = await db.insert(users).values([{}, {}]).returning();
+    assert(a && b);
     const [family] = await db
       .insert(families)
       .values({ name: '家庭' })
       .returning();
+    assert(family);
     await expect(
       db.insert(families).values({ name: ' \t' }),
     ).rejects.toMatchObject({

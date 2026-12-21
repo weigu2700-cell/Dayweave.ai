@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import {
   BadRequestException,
   ServiceUnavailableException,
@@ -162,6 +163,7 @@ describe('Server (e2e)', () => {
     });
     expect(response.statusCode).toBe(200);
     expect(logs).toHaveLength(1);
+    assert(logs[0]);
     expect(logs[0]).not.toContain('private-');
     expect(JSON.parse(logs[0])).toMatchObject({
       method: 'POST',

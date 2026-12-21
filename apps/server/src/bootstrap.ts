@@ -17,7 +17,7 @@ export async function createApp(stream?: FastifyLoggerOptions['stream']) {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     new FastifyAdapter({
-      logger: { stream, base: null },
+      logger: { base: null, ...(stream && { stream }) },
       logController: new LogController({ disableRequestLogging: true }),
       requestIdHeader: false,
       genReqId: () => randomUUID(),

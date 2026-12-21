@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import type { FamilyRole, FamilySummary } from '@dayweave/contracts';
 import { Injectable } from '@nestjs/common';
 import { and, desc, eq, isNull } from 'drizzle-orm';
@@ -17,6 +18,7 @@ export class FamiliesRepository {
       .insert(families)
       .values({ name })
       .returning({ id: families.id });
+    assert(family, '数据库写入未返回记录');
     return family;
   }
 
@@ -28,6 +30,7 @@ export class FamiliesRepository {
       .insert(familyMembers)
       .values({ ...owner, role: 'owner' })
       .returning({ id: familyMembers.id });
+    assert(member, '数据库写入未返回记录');
     return member;
   }
 

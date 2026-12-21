@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import {
@@ -12,6 +13,7 @@ const home = { name: '甲', displayName: '家长' };
 it('returns the secret once and scopes active invitations to their family', () =>
   withService(async (db, families, _, service) => {
     const [owner] = await db.insert(users).values({}).returning();
+    assert(owner);
     const { familyId, memberId } = await families.createFamily(owner.id, home);
     const other = await families.createFamily(owner.id, home);
     const create = () => service.createInvitation(owner.id, familyId);
@@ -20,6 +22,7 @@ it('returns the secret once and scopes active invitations to their family', () =
     expect(token).toMatch(/^[\w-]{43}$/);
     expect(Date.parse(expiresAt) - Date.parse(createdAt)).toBe(86_400_000);
     const [row] = await db.select().from(invites);
+    assert(row);
     expect(row.createdByMemberId).toBe(memberId);
     const digest = createHash('sha256').update(token).digest('hex');
     expect(row.tokenHash).toBe(digest);
@@ -51,6 +54,7 @@ it('returns the secret once and scopes active invitations to their family', () =
 it('requires an active owner for all invitation operations', () =>
   withService(async (db, families, members, service) => {
     const [owner, user] = await db.insert(users).values([{}, {}]).returning();
+    assert(owner && user);
     const { familyId } = await families.createFamily(owner.id, home);
     const { invitationId } = await service.createInvitation(owner.id, familyId);
     const denied = async (id: string, status: number) => {
@@ -65,6 +69,7 @@ it('requires an active owner for all invitation operations', () =>
       .insert(familyMembers)
       .values({ familyId, userId: user.id, role: 'member', displayName: '乙' })
       .returning();
+    assert(link);
     await denied(user.id, 403);
     await members.removeMember(owner.id, familyId, link.id);
     await denied(user.id, 404);
@@ -80,6 +85,7 @@ const input = (token: string) => ({ token, displayName: ' 小李 ' });
 it('joins once without claiming a namesake and needs a new invitation after removal', () =>
   withService(async (db, families, members, service) => {
     const [owner, user] = await db.insert(users).values([{}, {}]).returning();
+    assert(owner && user);
     const { familyId } = await families.createFamily(owner.id, home);
     await families.createFamily(user.id, home);
     await members.addUnlinkedMember(owner.id, familyId, {
@@ -96,6 +102,7 @@ it('joins once without claiming a namesake and needs a new invitation after remo
       displayName: '小李',
     });
     const [used] = await db.select().from(invites);
+    assert(used);
     expect(first).toEqual({ familyId, memberId: used.acceptedByMemberId });
     await expect(join(token)).rejects.toMatchObject({ status: 404 });
     const old = await create();
@@ -120,6 +127,7 @@ it('joins once without claiming a namesake and needs a new invitation after remo
 it('rechecks both accounts and the original owner before consuming an invitation', () =>
   withService(async (db, families, _, service) => {
     const [owner, user] = await db.insert(users).values([{}, {}]).returning();
+    assert(owner && user);
     const { familyId } = await families.createFamily(owner.id, home);
     const issue = () => service.createInvitation(owner.id, familyId);
     const invite = await issue();
@@ -163,6 +171,7 @@ it('serializes competing accepts and revocation across two connections', () =>
       .insert(users)
       .values([{}, {}, {}, {}, {}])
       .returning();
+    assert(owner && one && two && three && four);
     const { familyId } = await families.createFamily(owner.id, home);
     const issue = () => a.createInvitation(owner.id, familyId);
     const race = async (
@@ -179,6 +188,7 @@ it('serializes competing accepts and revocation across two connections', () =>
       const { rows } = await db.execute<{ name: string }>(
         sql`select current_schema() as name`,
       );
+      assert(rows[0]);
       await other.execute(
         sql`set search_path to ${sql.identifier(rows[0].name)}`,
       );

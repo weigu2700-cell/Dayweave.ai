@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import type { FamilyInvitationSummary } from '@dayweave/contracts';
 import { Injectable } from '@nestjs/common';
 import {
@@ -40,6 +41,7 @@ export class FamilyInvitationsRepository {
     values: { familyId: string; createdByMemberId: string; tokenHash: string },
   ): Promise<FamilyInvitationSummary> {
     const [row] = await tx.insert(invites).values(values).returning(fields);
+    assert(row, '数据库写入未返回记录');
     return row;
   }
 
