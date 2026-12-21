@@ -3,11 +3,11 @@ import {
   invitationIdSchema,
   type UserId,
 } from '@dayweave/contracts/identifiers';
-import type {
-  AcceptFamilyInvitationRequest,
-  AcceptFamilyInvitationResponse,
-  CreateFamilyInvitationResponse,
-  FamilyInvitationSummary,
+import {
+  acceptFamilyInvitationRequestSchema,
+  type AcceptFamilyInvitationResponse,
+  type CreateFamilyInvitationResponse,
+  type FamilyInvitationSummary,
 } from '@dayweave/contracts';
 import {
   BadRequestException,
@@ -16,15 +16,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { z } from 'zod';
 import { FamilyUnitOfWork } from './family-unit-of-work.js';
 import { FamilyMembersService } from './family-members.service.js';
-import { memberDisplayName } from './family-validation.js';
-
-const acceptance = z.strictObject({
-  token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
-  displayName: memberDisplayName,
-}) satisfies z.ZodType<AcceptFamilyInvitationRequest>;
 
 const hashToken = (token: string): string =>
   createHash('sha256').update(token).digest('hex');
@@ -59,7 +52,7 @@ export class FamilyInvitationsService {
     userId: UserId,
     input: unknown,
   ): Promise<AcceptFamilyInvitationResponse> {
-    const parsed = acceptance.safeParse(input);
+    const parsed = acceptFamilyInvitationRequestSchema.safeParse(input);
     if (!parsed.success) throw new BadRequestException();
     const { token, displayName } = parsed.data;
 

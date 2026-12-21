@@ -14,8 +14,6 @@
   },
   "exports": {
     "./identifiers": "./src/identifiers.ts",
-    ".": {
-      "types": "./src/index.ts"
-    }
+    ".": "./src/families.ts"
   }
 }

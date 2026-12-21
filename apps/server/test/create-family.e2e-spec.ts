@@ -36,7 +36,7 @@ it('preserves 100 Unicode code points after trimming the family name', () =>
   withService(async (db, service) => {
     const [user] = await db.insert(users).values({}).returning();
     assert(user);
-    const name = '家A' + '😀'.repeat(98);
+    const name = '家\nA' + '😀'.repeat(97);
     const { familyId } = await service.createFamily(user.id, {
       ...input,
       name: `  ${name}  `,

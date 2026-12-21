@@ -3,21 +3,18 @@ import {
   type UserId,
   type FamilyId,
 } from '@dayweave/contracts/identifiers';
-import type { CreateFamilyResponse, FamilySummary } from '@dayweave/contracts';
+import {
+  createFamilyRequestSchema,
+  type CreateFamilyResponse,
+  type FamilySummary,
+} from '@dayweave/contracts';
 import {
   BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { z } from 'zod';
 import { FamilyUnitOfWork } from './family-unit-of-work.js';
-import { familyName, memberDisplayName } from './family-validation.js';
-
-const familyInput = z.strictObject({
-  name: familyName,
-  displayName: memberDisplayName,
-});
 
 @Injectable()
 export class FamiliesService {
@@ -52,7 +49,7 @@ export class FamiliesService {
     userId: UserId,
     input: unknown,
   ): Promise<CreateFamilyResponse> {
-    const parsed = familyInput.safeParse(input);
+    const parsed = createFamilyRequestSchema.safeParse(input);
     if (!parsed.success) throw new BadRequestException();
     const { name, displayName } = parsed.data;
 

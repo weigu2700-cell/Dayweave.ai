@@ -44,6 +44,7 @@ it('returns the secret once and scopes active invitations to their family', () =
 
     const revoke = (id: string, family = familyId) =>
       service.revokeInvitation(owner.id, family, id);
+    await expect(revoke('bad')).rejects.toMatchObject({ status: 400 });
     const crossFamily = revoke(invitationId, other.familyId);
     await expect(crossFamily).rejects.toMatchObject({ status: 404 });
     await revoke(invitationId);

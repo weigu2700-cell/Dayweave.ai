@@ -5,10 +5,10 @@ import {
   type FamilyId,
   type MemberId,
 } from '@dayweave/contracts/identifiers';
-import type {
-  AddUnlinkedMemberRequest,
-  FamilyMemberSummary,
-  UpdateMemberDisplayNameRequest,
+import {
+  addUnlinkedMemberRequestSchema,
+  type FamilyMemberSummary,
+  updateMemberDisplayNameRequestSchema,
 } from '@dayweave/contracts';
 import {
   BadRequestException,
@@ -21,18 +21,13 @@ import {
   FamilyUnitOfWork,
   type FamilyTransaction,
 } from './family-unit-of-work.js';
-import { memberDisplayName } from './family-validation.js';
-
-const memberInput = z.strictObject({
-  displayName: memberDisplayName,
-}) satisfies z.ZodType<AddUnlinkedMemberRequest>;
 
 const memberParams = z.object({
   familyId: familyIdSchema,
   memberId: memberIdSchema,
 });
 const updateParams = memberParams.extend({
-  input: memberInput satisfies z.ZodType<UpdateMemberDisplayNameRequest>,
+  input: updateMemberDisplayNameRequestSchema,
 });
 
 @Injectable()
@@ -44,7 +39,7 @@ export class FamilyMembersService {
     familyId: unknown,
     input: unknown,
   ): Promise<FamilyMemberSummary> {
-    const parsed = memberInput.safeParse(input);
+    const parsed = addUnlinkedMemberRequestSchema.safeParse(input);
     if (!parsed.success) throw new BadRequestException();
 
     return this.withOwner(userId, familyId, (tx, id) =>

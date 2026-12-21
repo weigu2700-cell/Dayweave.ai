@@ -1,51 +1,83 @@
-import type { FamilyId, MemberId, InvitationId } from './identifiers.js';
+import { z } from 'zod';
+import {
+  familyIdSchema,
+  invitationIdSchema,
+  memberIdSchema,
+} from '@dayweave/contracts/identifiers';
 
-export type FamilyRole = 'owner' | 'member';
+// PostgreSQL text 不接受 NUL，孤立代理项在 UTF-8 编码时会被替换。
+const validName = z
+  .string()
+  .trim()
+  .refine((name) => !name.includes('\0') && !/[\uD800-\uDFFF]/u.test(name));
 
-export interface AddUnlinkedMemberRequest {
-  displayName: string;
-}
+// u 按 Unicode 码点计数，[\s\S] 包含换行并兼容 Web 的 ES2017 编译目标。
+const familyName = validName.regex(/^[\s\S]{1,100}$/u);
+const memberDisplayName = validName.regex(/^[\s\S]{1,50}$/u);
 
-export interface UpdateMemberDisplayNameRequest {
-  displayName: string;
-}
+const token = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 
-export interface FamilyMemberSummary {
-  memberId: MemberId;
-  displayName: string;
-  role: FamilyRole;
-  hasAccount: boolean;
-}
+export const createFamilyRequestSchema = z.strictObject({
+  name: familyName,
+  displayName: memberDisplayName,
+});
+export const addUnlinkedMemberRequestSchema = z.strictObject({
+  displayName: memberDisplayName,
+});
+export const updateMemberDisplayNameRequestSchema =
+  addUnlinkedMemberRequestSchema;
+export const acceptFamilyInvitationRequestSchema =
+  addUnlinkedMemberRequestSchema.extend({ token });
 
-export interface FamilySummary {
-  familyId: FamilyId;
-  name: string;
-  memberId: MemberId;
-  displayName: string;
-  role: FamilyRole;
-}
+export const familyRoleSchema = z.enum(['owner', 'member']);
+export const createFamilyResponseSchema = z.strictObject({
+  familyId: familyIdSchema,
+  memberId: memberIdSchema,
+});
+export const acceptFamilyInvitationResponseSchema = createFamilyResponseSchema;
 
-export interface CreateFamilyResponse {
-  familyId: FamilyId;
-  memberId: MemberId;
-}
+// 查询保留历史名称，写入时才应用新长度上限和去空白规则。
+export const familySummarySchema = createFamilyResponseSchema.extend({
+  name: z.string().min(1),
+  displayName: z.string().min(1),
+  role: familyRoleSchema,
+});
+export const familyMemberSummarySchema = z.strictObject({
+  memberId: memberIdSchema,
+  displayName: z.string().min(1),
+  role: familyRoleSchema,
+  hasAccount: z.boolean(),
+});
 
-export interface FamilyInvitationSummary {
-  invitationId: InvitationId;
-  createdAt: string;
-  expiresAt: string;
-}
+const timestamp = z.iso.datetime({ offset: true });
+export const familyInvitationSummarySchema = z.strictObject({
+  invitationId: invitationIdSchema,
+  createdAt: timestamp,
+  expiresAt: timestamp,
+});
+export const createFamilyInvitationResponseSchema =
+  familyInvitationSummarySchema.extend({ token });
 
-export interface CreateFamilyInvitationResponse extends FamilyInvitationSummary {
-  token: string;
-}
-
-export interface AcceptFamilyInvitationRequest {
-  token: string;
-  displayName: string;
-}
-
-export interface AcceptFamilyInvitationResponse {
-  familyId: FamilyId;
-  memberId: MemberId;
-}
+export type FamilyRole = z.infer<typeof familyRoleSchema>;
+export type CreateFamilyRequest = z.infer<typeof createFamilyRequestSchema>;
+export type CreateFamilyResponse = z.infer<typeof createFamilyResponseSchema>;
+export type FamilySummary = z.infer<typeof familySummarySchema>;
+export type AddUnlinkedMemberRequest = z.infer<
+  typeof addUnlinkedMemberRequestSchema
+>;
+export type UpdateMemberDisplayNameRequest = z.infer<
+  typeof updateMemberDisplayNameRequestSchema
+>;
+export type FamilyMemberSummary = z.infer<typeof familyMemberSummarySchema>;
+export type FamilyInvitationSummary = z.infer<
+  typeof familyInvitationSummarySchema
+>;
+export type CreateFamilyInvitationResponse = z.infer<
+  typeof createFamilyInvitationResponseSchema
+>;
+export type AcceptFamilyInvitationRequest = z.infer<
+  typeof acceptFamilyInvitationRequestSchema
+>;
+export type AcceptFamilyInvitationResponse = z.infer<
+  typeof acceptFamilyInvitationResponseSchema
+>;
