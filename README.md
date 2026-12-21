@@ -119,7 +119,7 @@ Only the family’s owner with an active account can call `FamilyMembersService.
 
 With `FamilyMembersService.updateDisplayName`, active members can change their own display name in one family. Owners can also rename members without accounts. Nobody can rename another member with a linked account, even if that account is disabled. Only `displayName` can change. The account nickname and names in other families stay the same.
 
-Owner and member display names must contain 1–50 Unicode code points after trimming. The [shared validator](apps/server/src/modules/families/member-display-name.ts) rejects NUL characters and unpaired surrogates.
+After trimming, family names must contain 1–100 Unicode code points and member display names (including the owner's) must contain 1–50. The [shared validator](apps/server/src/modules/families/family-validation.ts) rejects NUL characters and unpaired surrogates in both fields.
 
 Only an active owner can use `FamilyMembersService.removeMember` to remove another member, including one with a disabled account or no account. After commit, the member disappears from the roster and loses access to this family. The account and other families are unaffected. A repeat removal returns the same 404 as a missing member.
 

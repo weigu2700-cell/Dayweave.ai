@@ -119,7 +119,7 @@ bun run --filter @dayweave/server db:migrate
 
 账号已启用的成员可通过 `FamilyMembersService.updateDisplayName` 修改自己在本家庭的称呼，所有者还可修改无账号成员的称呼。其他已关联账号的成员只能自行修改，账号停用后也不能由他人代改。请求只接受 `displayName`，不影响账号昵称或其他家庭的称呼。
 
-创建家庭时的所有者称呼和新增成员的称呼在去除首尾空白后均须保留 1～50 个 Unicode 码点。[共用校验规则](apps/server/src/modules/families/member-display-name.ts) 会拒绝 NUL 字符和孤立代理项。
+去除首尾空白后，家庭名称须保留 1～100 个 Unicode 码点，成员称呼（含所有者）须保留 1～50 个。[共用校验规则](apps/server/src/modules/families/family-validation.ts) 对两类字段均拒绝 NUL 字符和孤立代理项。
 
 仅账号已启用的所有者可通过 `FamilyMembersService.removeMember` 移除本家庭的普通成员，包括无账号成员和账号已停用的成员。事务提交后，该成员不再出现在名单中，也失去本家庭的访问权限。账号及其他家庭不受影响。重复移除和成员不存在均返回 404。
 
