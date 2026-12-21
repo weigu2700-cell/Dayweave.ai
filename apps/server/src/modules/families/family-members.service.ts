@@ -113,6 +113,23 @@ export class FamilyMembersService {
     });
   }
 
+  async leaveFamily(
+    userId: UserId,
+    familyId: unknown,
+    memberId: unknown,
+  ): Promise<void> {
+    const parsed = memberParams.safeParse({ familyId, memberId });
+    if (!parsed.success) throw new BadRequestException();
+
+    await this.unitOfWork.transaction(async (tx) => {
+      const { actor, target } = await this.lockMembers(tx, userId, parsed.data);
+      // 退出只针对本人这一次加入的关系，旧请求不能影响重新加入后的成员。
+      if (actor.memberId !== target.memberId) throw new NotFoundException();
+      if (actor.role !== 'member') throw new ForbiddenException();
+      await tx.members.markRemoved(parsed.data.familyId, actor.memberId);
+    });
+  }
+
   private async lockMembers(
     tx: FamilyTransaction,
     userId: UserId,
