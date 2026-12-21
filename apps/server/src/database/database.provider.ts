@@ -9,10 +9,6 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import type { Environment } from '../config/environment.js';
 
-export type DatabaseTransaction = Parameters<
-  Parameters<Database['db']['transaction']>[0]
->[0];
-
 @Injectable()
 export class Database implements OnModuleInit, OnModuleDestroy {
   readonly db;

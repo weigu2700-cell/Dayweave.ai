@@ -12,7 +12,7 @@
     "dev:mobile": "bun run --filter @dayweave/mobile dev",
     "dev:server": "bun run --filter @dayweave/server dev",
     "lint": "bun run --filter \"./apps/*\" lint",
-    "typecheck": "bun run --filter \"./apps/*\" typecheck",
+    "typecheck": "bun run --filter \"./apps/*\" --filter @dayweave/contracts typecheck",
     "build:web": "bun run --filter @dayweave/web build",
     "build:server": "bun run --filter @dayweave/server build",
     "test:server": "bun run --filter @dayweave/server test",

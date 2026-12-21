@@ -1,7 +1,14 @@
-import type {
-  AddUnlinkedMemberRequest,
-  FamilyMemberSummary,
-  UpdateMemberDisplayNameRequest,
+import {
+  familyIdSchema,
+  memberIdSchema,
+  type UserId,
+  type FamilyId,
+  type MemberId,
+} from '@dayweave/contracts/identifiers';
+import {
+  addUnlinkedMemberRequestSchema,
+  type FamilyMemberSummary,
+  updateMemberDisplayNameRequestSchema,
 } from '@dayweave/contracts';
 import {
   BadRequestException,
@@ -11,63 +18,52 @@ import {
 } from '@nestjs/common';
 import { z } from 'zod';
 import {
-  Database,
-  type DatabaseTransaction,
-} from '../../database/database.provider.js';
-import { UsersRepository } from '../users/users.repository.js';
-import { FamilyMembersRepository } from './family-members.repository.js';
-import { memberDisplayName } from './member-display-name.js';
-
-const memberInput = z.strictObject({
-  displayName: memberDisplayName,
-}) satisfies z.ZodType<AddUnlinkedMemberRequest>;
+  FamilyUnitOfWork,
+  type FamilyTransaction,
+} from './family-unit-of-work.js';
 
 const memberParams = z.object({
-  familyId: z.uuid(),
-  memberId: z.uuid().toLowerCase(),
+  familyId: familyIdSchema,
+  memberId: memberIdSchema,
 });
 const updateParams = memberParams.extend({
-  input: memberInput satisfies z.ZodType<UpdateMemberDisplayNameRequest>,
+  input: updateMemberDisplayNameRequestSchema,
 });
 
 @Injectable()
 export class FamilyMembersService {
-  constructor(
-    private readonly database: Database,
-    private readonly users: UsersRepository,
-    private readonly members: FamilyMembersRepository,
-  ) {}
+  constructor(private readonly unitOfWork: FamilyUnitOfWork) {}
 
   async addUnlinkedMember(
-    userId: string,
+    userId: UserId,
     familyId: unknown,
     input: unknown,
   ): Promise<FamilyMemberSummary> {
-    const parsed = memberInput.safeParse(input);
+    const parsed = addUnlinkedMemberRequestSchema.safeParse(input);
     if (!parsed.success) throw new BadRequestException();
 
     return this.withOwner(userId, familyId, (tx, id) =>
-      this.members.addUnlinkedMember(tx, id, parsed.data.displayName),
+      tx.members.addUnlinkedMember(id, parsed.data.displayName),
     );
   }
 
   async withOwner<T>(
-    userId: string,
+    userId: UserId,
     familyId: unknown,
     run: (
-      tx: DatabaseTransaction,
-      familyId: string,
-      memberId: string,
+      tx: FamilyTransaction,
+      familyId: FamilyId,
+      memberId: MemberId,
     ) => Promise<T>,
   ): Promise<T> {
-    const target = z.uuid().safeParse(familyId);
+    const target = familyIdSchema.safeParse(familyId);
     if (!target.success) throw new BadRequestException();
 
-    return this.database.db.transaction(async (tx) => {
-      const actor = await this.users.findActiveForShare(tx, userId);
+    return this.unitOfWork.transaction(async (tx) => {
+      const actor = await tx.users.findActiveForShare(userId);
       if (!actor) throw new ForbiddenException();
 
-      const member = await this.members.findForShare(tx, actor.id, target.data);
+      const member = await tx.members.findForShare(actor.id, target.data);
       if (!member) throw new NotFoundException();
       if (member.role !== 'owner') throw new ForbiddenException();
       return run(tx, target.data, member.memberId);
@@ -75,7 +71,7 @@ export class FamilyMembersService {
   }
 
   async updateDisplayName(
-    userId: string,
+    userId: UserId,
     familyId: unknown,
     memberId: unknown,
     input: unknown,
@@ -88,7 +84,7 @@ export class FamilyMembersService {
       input: { displayName },
     } = parsed.data;
 
-    return this.database.db.transaction(async (tx) => {
+    return this.unitOfWork.transaction(async (tx) => {
       const { actor, target } = await this.lockMembers(tx, userId, parsed.data);
       const self = actor.memberId === target.memberId;
       if (!self && (actor.role !== 'owner' || target.hasAccount)) {
@@ -96,36 +92,35 @@ export class FamilyMembersService {
       }
 
       if (target.displayName === displayName) return target;
-      return this.members.updateDisplayName(tx, family, id, displayName);
+      return tx.members.updateDisplayName(family, id, displayName);
     });
   }
 
   async removeMember(
-    userId: string,
+    userId: UserId,
     familyId: unknown,
     memberId: unknown,
   ): Promise<void> {
     const parsed = memberParams.safeParse({ familyId, memberId });
     if (!parsed.success) throw new BadRequestException();
 
-    await this.database.db.transaction(async (tx) => {
+    await this.unitOfWork.transaction(async (tx) => {
       const { actor, target } = await this.lockMembers(tx, userId, parsed.data);
       if (actor.role !== 'owner' || target.role !== 'member') {
         throw new ForbiddenException();
       }
-      await this.members.markRemoved(tx, parsed.data.familyId, target.memberId);
+      await tx.members.markRemoved(parsed.data.familyId, target.memberId);
     });
   }
 
   private async lockMembers(
-    tx: DatabaseTransaction,
-    userId: string,
+    tx: FamilyTransaction,
+    userId: UserId,
     { familyId, memberId }: z.infer<typeof memberParams>,
   ): Promise<{ actor: FamilyMemberSummary; target: FamilyMemberSummary }> {
-    const user = await this.users.findActiveForShare(tx, userId);
+    const user = await tx.users.findActiveForShare(userId);
     if (!user) throw new ForbiddenException();
-    const { actor, target } = await this.members.lockForUpdate(
-      tx,
+    const { actor, target } = await tx.members.lockForUpdate(
       user.id,
       familyId,
       memberId,
@@ -135,14 +130,13 @@ export class FamilyMembersService {
   }
 
   async listMembers(
-    userId: string,
+    userId: UserId,
     familyId: unknown,
   ): Promise<FamilyMemberSummary[]> {
-    const parsed = z.uuid().safeParse(familyId);
+    const parsed = familyIdSchema.safeParse(familyId);
     if (!parsed.success) throw new BadRequestException();
 
-    const members = await this.members.listForActiveUser(
-      this.database.db,
+    const members = await this.unitOfWork.members.listForActiveUser(
       userId,
       parsed.data,
     );

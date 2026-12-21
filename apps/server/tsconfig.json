@@ -17,6 +17,9 @@
     "incremental": true,
     "skipLibCheck": true,
     "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
     "types": ["vitest/globals", "node"]
   }
 }

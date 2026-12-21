@@ -1,4 +1,6 @@
+import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { userIdSchema, type UserId } from '@dayweave/contracts/identifiers';
 import {
   BadRequestException,
   ForbiddenException,
@@ -15,6 +17,7 @@ const child = { displayName: ' 子 ' };
 it('adds distinct unlinked members with trimmed names, including duplicates', () =>
   withService(async (db, families, members) => {
     const [owner] = await db.insert(users).values({}).returning();
+    assert(owner);
     const limit = '😀'.repeat(50);
     const { familyId } = await families.createFamily(owner.id, {
       ...home,
@@ -43,8 +46,9 @@ it('adds distinct unlinked members with trimmed names, including duplicates', ()
 it('rejects invalid names, family IDs and attempts to set other fields', () =>
   withService(async (db, families, members) => {
     const [owner] = await db.insert(users).values({}).returning();
+    assert(owner);
     const { familyId } = await families.createFamily(owner.id, home);
-    const add = (input: unknown, id = familyId) =>
+    const add = (input: unknown, id: unknown = familyId) =>
       members.addUnlinkedMember(owner.id, id, input);
     await expect(add(child, 'invalid')).rejects.toThrow(BadRequestException);
     for (const input of [
@@ -66,9 +70,10 @@ it('rejects invalid names, family IDs and attempts to set other fields', () =>
 it('requires an active owner in the target family without revealing other families', () =>
   withService(async (db, families, members) => {
     const [a, b] = await db.insert(users).values([{}, {}]).returning();
+    assert(a && b);
     const { familyId } = await families.createFamily(a.id, home);
     await families.createFamily(b.id, home);
-    const add = (id: string, target = familyId) =>
+    const add = (id: UserId, target: unknown = familyId) =>
       members.addUnlinkedMember(id, target, child);
     const notFound = new NotFoundException().getResponse();
     for (const target of [familyId, randomUUID()]) {
@@ -86,7 +91,7 @@ it('requires an active owner in the target family without revealing other famili
       .update(users)
       .set({ status: 'disabled' })
       .where(eq(users.id, a.id));
-    for (const id of [b.id, a.id, randomUUID()]) {
+    for (const id of [b.id, a.id, userIdSchema.parse(randomUUID())]) {
       await expect(add(id)).rejects.toThrow(ForbiddenException);
     }
     expect(await db.$count(familyMembers)).toBe(3);
@@ -95,6 +100,7 @@ it('requires an active owner in the target family without revealing other famili
 it('leaves the roster unchanged if the member insert fails', () =>
   withService(async (db, families, members) => {
     const [owner] = await db.insert(users).values({}).returning();
+    assert(owner);
     const { familyId } = await families.createFamily(owner.id, home);
     await db.execute(
       sql`ALTER TABLE family_members ADD CONSTRAINT reject_member CHECK (role <> 'member')`,
@@ -112,6 +118,7 @@ it.each(['disable', 'demote'])(
   (change) =>
     withService(async (db, families, members) => {
       const [owner] = await db.insert(users).values({}).returning();
+      assert(owner);
       const { familyId, memberId } = await families.createFamily(
         owner.id,
         home,
@@ -121,6 +128,7 @@ it.each(['disable', 'demote'])(
       } = await db.execute<{ pid: number; schema: string }>(
         sql`SELECT pg_backend_pid() AS pid, current_schema() AS schema`,
       );
+      assert(session);
       await withMigrationDatabase('test', async (writer) => {
         const { pending } = await writer.transaction(async (tx) => {
           await tx.execute(

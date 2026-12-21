@@ -1,4 +1,6 @@
+import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { userIdSchema } from '@dayweave/contracts/identifiers';
 import type { FamilyRole } from '@dayweave/contracts';
 import { eq, sql } from 'drizzle-orm';
 import {
@@ -6,15 +8,14 @@ import {
   familyMembers,
   users,
 } from '../src/database/schema/families.js';
-import { FamiliesRepository } from '../src/modules/families/families.repository.js';
-import { UsersRepository } from '../src/modules/users/users.repository.js';
+import { DrizzleFamiliesRepository } from '../src/modules/families/families.repository.js';
+import { DrizzleUsersRepository } from '../src/modules/users/users.repository.js';
 import { withFamilySchema } from './fixtures/family-schema.js';
-
-const accounts = new UsersRepository();
-const memberships = new FamiliesRepository();
 
 it('denies access across families after disabling an account but retains memberships', () =>
   withFamilySchema(async (db) => {
+    const accounts = new DrizzleUsersRepository(db);
+    const memberships = new DrizzleFamiliesRepository(db);
     const profile = {
       nickname: '小李',
       avatarUrl: 'https://example.org/a.jpg',
@@ -23,12 +24,14 @@ it('denies access across families after disabling an account but retains members
       .insert(users)
       .values([{ ...profile, updatedAt: new Date(0) }, {}])
       .returning();
+    assert(user && other);
     expect(user.status).toBe('active');
     expect(other.createdAt).toEqual(other.updatedAt);
     const [a, b] = await db
       .insert(families)
       .values([{ name: '甲' }, { name: '乙' }])
       .returning();
+    assert(a && b);
     const rows = await db
       .insert(familyMembers)
       .values([
@@ -40,37 +43,35 @@ it('denies access across families after disabling an account but retains members
       ])
       .returning();
     expect(rows).toHaveLength(5);
+    assert(rows[0]);
+    expectTypeOf(user.id).not.toExtend<typeof a.id>();
+    expectTypeOf(rows[0].id).not.toExtend<typeof user.id>();
     expectTypeOf(rows[0].role).toEqualTypeOf<FamilyRole>();
     expect(rows.filter((row) => row.userId === null)).toHaveLength(2);
     expect(rows[0].joinedAt).toBeInstanceOf(Date);
-    expect(await accounts.isActive(db, user.id)).toBe(true);
-    expect(await memberships.findRoleForActiveUser(db, user.id, a.id)).toBe(
-      'owner',
-    );
-    expect(await memberships.findRoleForActiveUser(db, user.id, b.id)).toBe(
-      'member',
-    );
-    expect(
-      await memberships.findRoleForActiveUser(db, other.id, a.id),
-    ).toBeUndefined();
+    expect(await accounts.findActiveForShare(user.id)).toEqual({ id: user.id });
+    expect(await memberships.findForActiveUser(user.id, a.id)).toMatchObject([
+      { role: 'owner' },
+    ]);
+    expect(await memberships.findForActiveUser(user.id, b.id)).toMatchObject([
+      { role: 'member' },
+    ]);
+    expect(await memberships.findForActiveUser(other.id, a.id)).toEqual([]);
 
     const [disabled] = await db
       .update(users)
       .set({ status: 'disabled' })
       .where(eq(users.id, user.id))
       .returning();
+    assert(disabled);
     expect(disabled).toMatchObject({ ...profile, createdAt: user.createdAt });
     expect(disabled.updatedAt.getTime()).toBeGreaterThan(0);
-    expect(await accounts.isActive(db, user.id)).toBe(false);
-    expect(
-      await memberships.findRoleForActiveUser(db, user.id, a.id),
-    ).toBeUndefined();
-    expect(
-      await memberships.findRoleForActiveUser(db, user.id, b.id),
-    ).toBeUndefined();
-    expect(await memberships.findRoleForActiveUser(db, other.id, b.id)).toBe(
-      'owner',
-    );
+    expect(await accounts.findActiveForShare(user.id)).toBeUndefined();
+    expect(await memberships.findForActiveUser(user.id, a.id)).toBeNull();
+    expect(await memberships.findForActiveUser(user.id, b.id)).toBeNull();
+    expect(await memberships.findForActiveUser(other.id, b.id)).toMatchObject([
+      { role: 'owner' },
+    ]);
     expect(await db.select().from(familyMembers)).toEqual(
       expect.arrayContaining(rows),
     );
@@ -87,15 +88,20 @@ it('checks profile constraints and updates family timestamps on direct SQL write
     await expect(
       db.insert(users).values({ nickname: '家'.repeat(51) }),
     ).rejects.toMatchObject({ cause: { code: '22001' } });
-    expect(await accounts.isActive(db, randomUUID())).toBe(false);
+    const accounts = new DrizzleUsersRepository(db);
+    expect(
+      await accounts.findActiveForShare(userIdSchema.parse(randomUUID())),
+    ).toBeUndefined();
     const [family] = await db
       .insert(families)
       .values({ name: '甲', updatedAt: new Date(0) })
       .returning();
+    assert(family);
     await db.execute(
       sql`UPDATE families SET name = '乙' WHERE id = ${family.id}`,
     );
     const [renamed] = await db.select().from(families);
+    assert(renamed);
     expect(renamed.createdAt).toEqual(family.createdAt);
     expect(renamed.updatedAt.getTime()).toBeGreaterThan(0);
   }));
@@ -103,10 +109,12 @@ it('checks profile constraints and updates family timestamps on direct SQL write
 it('enforces membership uniqueness, roles, names and foreign keys', () =>
   withFamilySchema(async (db) => {
     const [a, b] = await db.insert(users).values([{}, {}]).returning();
+    assert(a && b);
     const [family] = await db
       .insert(families)
       .values({ name: '家庭' })
       .returning();
+    assert(family);
     await expect(
       db.insert(families).values({ name: ' \t' }),
     ).rejects.toMatchObject({
@@ -117,7 +125,7 @@ it('enforces membership uniqueness, roles, names and foreign keys', () =>
       userId: string | null,
       role: string,
       name = '家人',
-      familyId = family.id,
+      familyId: string = family.id,
     ) =>
       db.execute(sql`INSERT INTO family_members (family_id, user_id, role, display_name)
       VALUES (${familyId}, ${userId}, ${role}, ${name})`);

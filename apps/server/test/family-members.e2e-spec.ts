@@ -1,4 +1,6 @@
+import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { userIdSchema, memberIdSchema } from '@dayweave/contracts/identifiers';
 import {
   BadRequestException,
   ForbiddenException,
@@ -6,7 +8,6 @@ import {
 } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { familyMembers, users } from '../src/database/schema/families.js';
-import { FamiliesRepository } from '../src/modules/families/families.repository.js';
 import { withService } from './fixtures/family-service.js';
 
 const home = { name: '甲', displayName: '家长' };
@@ -14,14 +15,18 @@ const home = { name: '甲', displayName: '家长' };
 it('lists only the requested household, owner first, then by join time and ID', () =>
   withService(async (db, families, members) => {
     const [parent, child] = await db.insert(users).values([{}, {}]).returning();
+    assert(parent && child);
     const { familyId, memberId } = await families.createFamily(parent.id, home);
     const other = await families.createFamily(child.id, {
       name: '乙',
       displayName: '爸爸',
     });
     // 最晚加入的普通成员使用最小 ID，验证加入时间优先于 ID。
-    const ids = Array.from({ length: 3 }, () => randomUUID());
+    const ids = Array.from({ length: 3 }, () =>
+      memberIdSchema.parse(randomUUID()),
+    );
     const [linked, first, second] = ids.sort();
+    assert(linked && first && second);
     const offline = {
       familyId,
       displayName: '孩子',
@@ -68,6 +73,7 @@ it('lists only the requested household, owner first, then by join time and ID', 
 it('denies access after removal and hides whether another family exists', () =>
   withService(async (db, families, members) => {
     const [owner, user] = await db.insert(users).values([{}, {}]).returning();
+    assert(owner && user);
     const { familyId } = await families.createFamily(owner.id, home);
     await families.createFamily(user.id, home);
     const [link] = await db
@@ -79,21 +85,21 @@ it('denies access after removal and hides whether another family exists', () =>
         role: 'member',
       })
       .returning();
+    assert(link);
     expect(await members.listMembers(user.id, familyId)).toHaveLength(2);
     await members.removeMember(owner.id, familyId, link.id);
-    const roles = new FamiliesRepository();
-    expect(
-      await roles.findRoleForActiveUser(db, user.id, familyId),
-    ).toBeUndefined();
+    await expect(families.getFamily(user.id, familyId)).rejects.toThrow(
+      NotFoundException,
+    );
     const notFound = new NotFoundException().getResponse();
     for (const id of [familyId, randomUUID()]) {
       const denied = members.listMembers(user.id, id);
       await expect(denied).rejects.toHaveProperty('status', 404);
       await expect(denied).rejects.toHaveProperty('response', notFound);
     }
-    await expect(members.listMembers(randomUUID(), familyId)).rejects.toThrow(
-      ForbiddenException,
-    );
+    await expect(
+      members.listMembers(userIdSchema.parse(randomUUID()), familyId),
+    ).rejects.toThrow(ForbiddenException);
     await expect(members.listMembers(owner.id, 'invalid')).rejects.toThrow(
       BadRequestException,
     );
@@ -118,6 +124,7 @@ it('denies access after removal and hides whether another family exists', () =>
         role: 'member',
       })
       .returning();
+    assert(fresh);
     expect(fresh.id).not.toBe(link.id);
     expect(await members.listMembers(user.id, familyId)).toHaveLength(2);
     await expect(

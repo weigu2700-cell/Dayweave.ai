@@ -1,0 +1,97 @@
+import type {
+  FamilyInvitationSummary,
+  FamilyMemberSummary,
+  FamilyRole,
+  FamilySummary,
+} from '@dayweave/contracts';
+import type {
+  FamilyId,
+  InvitationId,
+  MemberId,
+  UserId,
+} from '@dayweave/contracts/identifiers';
+
+export interface UsersRepository {
+  findActiveForShare(userId: UserId): Promise<{ id: UserId } | undefined>;
+}
+
+export interface FamiliesRepository {
+  create(name: string): Promise<{ id: FamilyId }>;
+  addOwner(owner: {
+    familyId: FamilyId;
+    userId: UserId;
+    displayName: string;
+  }): Promise<{ id: MemberId }>;
+  findForActiveUser(
+    userId: UserId,
+    familyId?: FamilyId,
+  ): Promise<FamilySummary[] | null>;
+}
+
+export interface FamilyMembersRepository {
+  findForShare(
+    userId: UserId,
+    familyId: FamilyId,
+  ): Promise<{ memberId: MemberId; role: FamilyRole } | undefined>;
+  addUnlinkedMember(
+    familyId: FamilyId,
+    displayName: string,
+  ): Promise<FamilyMemberSummary>;
+  join(
+    familyId: FamilyId,
+    userId: UserId,
+    displayName: string,
+  ): Promise<MemberId | undefined>;
+  lockForUpdate(
+    userId: UserId,
+    familyId: FamilyId,
+    memberId: MemberId,
+  ): Promise<{
+    actor: FamilyMemberSummary | undefined;
+    target: FamilyMemberSummary | undefined;
+  }>;
+  updateDisplayName(
+    familyId: FamilyId,
+    memberId: MemberId,
+    displayName: string,
+  ): Promise<FamilyMemberSummary>;
+  markRemoved(familyId: FamilyId, memberId: MemberId): Promise<void>;
+  listForActiveUser(
+    userId: UserId,
+    familyId: FamilyId,
+  ): Promise<FamilyMemberSummary[] | null>;
+}
+
+export interface FamilyInvitationsRepository {
+  create(values: {
+    familyId: FamilyId;
+    createdByMemberId: MemberId;
+    tokenHash: string;
+  }): Promise<FamilyInvitationSummary>;
+  lockActive(
+    tokenHash: string,
+  ): Promise<{ id: InvitationId; familyId: FamilyId } | undefined>;
+  accept(
+    invitationId: InvitationId,
+    userId: UserId,
+    memberId: MemberId,
+  ): Promise<boolean>;
+  listActive(familyId: FamilyId): Promise<FamilyInvitationSummary[]>;
+  revoke(familyId: FamilyId, invitationId: InvitationId): Promise<boolean>;
+}
+
+export interface FamilyTransaction {
+  readonly users: UsersRepository;
+  readonly families: FamiliesRepository;
+  readonly members: FamilyMembersRepository;
+  readonly invitations: FamilyInvitationsRepository;
+}
+
+export abstract class FamilyUnitOfWork {
+  // 事务外只开放无需加锁的查询。
+  abstract readonly families: Pick<FamiliesRepository, 'findForActiveUser'>;
+  abstract readonly members: Pick<FamilyMembersRepository, 'listForActiveUser'>;
+  abstract transaction<T>(
+    run: (repos: FamilyTransaction) => Promise<T>,
+  ): Promise<T>;
+}

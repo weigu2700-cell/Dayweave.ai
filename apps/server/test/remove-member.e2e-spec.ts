@@ -1,4 +1,6 @@
+import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { userIdSchema, type UserId } from '@dayweave/contracts/identifiers';
 import {
   BadRequestException,
   ForbiddenException,
@@ -16,6 +18,7 @@ it('allows only the active owner to remove another member in this family', () =>
       .insert(users)
       .values([{}, {}, {}])
       .returning();
+    assert(owner && user && outsider);
     const { familyId, memberId } = await families.createFamily(owner.id, home);
     const other = await families.createFamily(outsider.id, home);
     const child = await members.addUnlinkedMember(owner.id, familyId, {
@@ -30,10 +33,11 @@ it('allows only the active owner to remove another member in this family', () =>
         displayName: '乙',
       })
       .returning();
+    assert(link);
     const remove = (
-      actor: string,
-      target = child.memberId,
-      family = familyId,
+      actor: UserId,
+      target: unknown = child.memberId,
+      family: unknown = familyId,
     ) => members.removeMember(actor, family, target);
     await expect(remove(owner.id, 'bad')).rejects.toThrow(BadRequestException);
     await expect(remove(owner.id, link.id, 'bad')).rejects.toThrow(
@@ -44,8 +48,8 @@ it('allows only the active owner to remove another member in this family', () =>
       [user.id, link.id],
       [user.id, memberId],
       [user.id, child.memberId],
-      [randomUUID(), child.memberId],
-    ]) {
+      [userIdSchema.parse(randomUUID()), child.memberId],
+    ] as const) {
       await expect(remove(actor, id)).rejects.toThrow(ForbiddenException);
     }
     const missing = new NotFoundException().getResponse();
@@ -53,7 +57,7 @@ it('allows only the active owner to remove another member in this family', () =>
       [outsider.id, child.memberId],
       [owner.id, other.memberId],
       [owner.id, randomUUID()],
-    ]) {
+    ] as const) {
       await expect(remove(actor, id)).rejects.toHaveProperty(
         'response',
         missing,

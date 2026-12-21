@@ -1,4 +1,6 @@
+import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { userIdSchema, type UserId } from '@dayweave/contracts/identifiers';
 import {
   BadRequestException,
   ForbiddenException,
@@ -21,10 +23,10 @@ async function seed(db: NodePgDatabase) {
     .insert(users)
     .values([{ nickname: '账号' }, {}, {}])
     .returning();
-  const [{ id: familyId }] = await db
-    .insert(families)
-    .values({ name: '家' })
-    .returning();
+  assert(owner && user && outsider);
+  const [family] = await db.insert(families).values({ name: '家' }).returning();
+  assert(family);
+  const familyId = family.id;
   const [parent, linked, child] = await db
     .insert(familyMembers)
     .values([
@@ -33,6 +35,7 @@ async function seed(db: NodePgDatabase) {
       { familyId, role: 'member', displayName: '丙' },
     ])
     .returning();
+  assert(parent && linked && child);
   return { owner, user, outsider, familyId, parent, linked, child };
 }
 
@@ -89,14 +92,14 @@ it('denies edits to other accounts and hides inaccessible families and members',
     const { owner, user, outsider, familyId, parent, linked, child } =
       await seed(db);
     const other = await service.createFamily(owner.id, secondHome);
-    const rename = (actor: string, id: string, displayName = '新') =>
+    const rename = (actor: UserId, id: string, displayName = '新') =>
       members.updateDisplayName(actor, familyId, id, { displayName });
     const missing = new NotFoundException().getResponse();
     for (const [actor, id] of [
       [outsider.id, child.id],
       [owner.id, other.memberId],
       [owner.id, randomUUID()],
-    ]) {
+    ] as const) {
       const denied = rename(actor, id);
       await expect(denied).rejects.toHaveProperty('response', missing);
     }
@@ -110,7 +113,7 @@ it('denies edits to other accounts and hides inaccessible families and members',
       .update(users)
       .set({ status: 'disabled' })
       .where(eq(users.id, user.id));
-    for (const actor of [owner.id, user.id, randomUUID()]) {
+    for (const actor of [owner.id, user.id, userIdSchema.parse(randomUUID())]) {
       await expect(rename(actor, linked.id)).rejects.toThrow(
         ForbiddenException,
       );
@@ -173,6 +176,7 @@ it.each(races)(
       } = await db.execute<{ pid: number; schema: string }>(
         sql`SELECT pg_backend_pid() AS pid, current_schema() AS schema`,
       );
+      assert(session);
       await withMigrationDatabase('test', async (writer) => {
         const { pending } = await writer.transaction(async (tx) => {
           await tx.execute(
@@ -209,6 +213,7 @@ it.each(races)(
         .select()
         .from(familyMembers)
         .where(eq(familyMembers.id, child.id));
+      assert(saved);
       expect(saved.displayName).toBe(child.displayName);
       expect(saved.removedAt).toEqual(
         change === 'remove' ? new Date(1000) : null,

@@ -1,3 +1,9 @@
+import type {
+  FamilyId,
+  InvitationId,
+  MemberId,
+  UserId,
+} from '@dayweave/contracts/identifiers';
 import { sql } from 'drizzle-orm';
 import {
   check,
@@ -21,7 +27,7 @@ const timestamps = {
 export const users = pgTable(
   'users',
   {
-    id: uuid().defaultRandom().primaryKey(),
+    id: uuid().$type<UserId>().defaultRandom().primaryKey(),
     nickname: varchar({ length: 50 }),
     avatarUrl: text('avatar_url'),
     status: text({ enum: ['active', 'disabled'] })
@@ -37,7 +43,7 @@ export const users = pgTable(
 export const families = pgTable(
   'families',
   {
-    id: uuid().defaultRandom().primaryKey(),
+    id: uuid().$type<FamilyId>().defaultRandom().primaryKey(),
     name: text().notNull(),
     ...timestamps,
   },
@@ -47,11 +53,14 @@ export const families = pgTable(
 export const familyMembers = pgTable(
   'family_members',
   {
-    id: uuid().defaultRandom().primaryKey(),
+    id: uuid().$type<MemberId>().defaultRandom().primaryKey(),
     familyId: uuid('family_id')
+      .$type<FamilyId>()
       .notNull()
       .references(() => families.id),
-    userId: uuid('user_id').references(() => users.id),
+    userId: uuid('user_id')
+      .$type<UserId>()
+      .references(() => users.id),
     displayName: text('display_name').notNull(),
     role: text({ enum: ['owner', 'member'] }).notNull(),
     joinedAt: recordedAt('joined_at'),
@@ -79,11 +88,13 @@ export const familyMembers = pgTable(
 export const familyInvitations = pgTable(
   'family_invitations',
   {
-    id: uuid().defaultRandom().primaryKey(),
+    id: uuid().$type<InvitationId>().defaultRandom().primaryKey(),
     familyId: uuid('family_id')
+      .$type<FamilyId>()
       .notNull()
       .references(() => families.id),
     createdByMemberId: uuid('created_by_member_id')
+      .$type<MemberId>()
       .notNull()
       .references(() => familyMembers.id),
     tokenHash: varchar('token_hash', { length: 64 }).notNull().unique(),
@@ -95,9 +106,9 @@ export const familyInvitations = pgTable(
       .default(sql`statement_timestamp() + interval '24 hours'`),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
     acceptedAt: timestamp('accepted_at', { withTimezone: true }),
-    acceptedByMemberId: uuid('accepted_by_member_id').references(
-      () => familyMembers.id,
-    ),
+    acceptedByMemberId: uuid('accepted_by_member_id')
+      .$type<MemberId>()
+      .references(() => familyMembers.id),
   },
   (t) => [
     check(

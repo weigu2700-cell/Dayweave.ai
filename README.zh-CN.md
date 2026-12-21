@@ -24,7 +24,7 @@ DayWeave.ai 是一个正在开发的家庭协作空间。我们希望家人打�
 | Web 与移动端 | 两端均可显示启动页，尚未连接 API。 |
 | HTTP API | 仅开放健康检查 `GET /api/health`。登录和家庭业务接口尚未开放。 |
 | 服务端内部逻辑 | 服务端在同一事务中创建家庭和所有者记录。启用的账号可以查询自己已加入的家庭及成员名单，修改自己的家庭称呼。家庭所有者还可以添加无账号成员并修改其称呼，也可以移除普通成员。 |
-| 数据与契约 | PostgreSQL 存储用户、家庭、成员关系和家庭邀请。三个应用共享家庭角色和响应的 TypeScript 类型。 |
+| 数据与契约 | PostgreSQL 存储用户、家庭、成员关系和家庭邀请。Server 使用共享 Zod Schema 校验家庭请求，Web 和 Mobile 可按需引入推导出的类型。 |
 
 共享日历、任务分工和 AI 建议仍处于规划阶段。
 
@@ -80,10 +80,10 @@ bun run --filter @dayweave/server db:migrate
 | [apps/web](apps/web) | 使用 Next.js App Router、React 和 Tailwind CSS 构建浏览器界面 |
 | [apps/mobile](apps/mobile) | 使用 React Native 和 Expo Router 构建移动端界面与导航 |
 | [apps/server](apps/server) | 基于 NestJS 和 Fastify 处理输入校验、权限控制和 Drizzle 事务 |
-| [packages/contracts](packages/contracts) | 仅导出 `FamilyRole`、`FamilySummary`、`FamilyMemberSummary`、`AddUnlinkedMemberRequest` 和 `CreateFamilyResponse` 类型 |
+| [packages/contracts](packages/contracts) | 家庭请求与响应的 Schema 和推导类型，以及用户、家庭、成员和邀请各自的 ID 类型 |
 | [infra/postgres](infra/postgres) | 分别提供开发和测试用的 PostgreSQL 实例 |
 
-各应用独立声明依赖，保留各自的严格 TypeScript 配置。共享类型通过 `import type` 从 `@dayweave/contracts` 引入，数据库模型和运行时校验保留在服务端。修改依赖后，在根目录运行 `bun install`，只更新一份 [bun.lock](bun.lock)。
+各应用独立声明依赖，保留各自的严格 TypeScript 配置。只需要类型时，通过 `import type` 从 `@dayweave/contracts` 引入。服务端负责请求校验和权限判断，数据库模型仅在服务端使用。修改依赖后，在根目录运行 `bun install`，只更新一份 [bun.lock](bun.lock)。
 
 ## 本地验收
 
@@ -119,7 +119,7 @@ bun run --filter @dayweave/server db:migrate
 
 账号已启用的成员可通过 `FamilyMembersService.updateDisplayName` 修改自己在本家庭的称呼，所有者还可修改无账号成员的称呼。其他已关联账号的成员只能自行修改，账号停用后也不能由他人代改。请求只接受 `displayName`，不影响账号昵称或其他家庭的称呼。
 
-创建家庭时的所有者称呼和新增成员的称呼在去除首尾空白后均须保留 1～50 个 Unicode 码点。[共用校验规则](apps/server/src/modules/families/member-display-name.ts) 会拒绝 NUL 字符和孤立代理项。
+去除首尾空白后，家庭名称须保留 1～100 个 Unicode 码点，成员称呼（含所有者）须保留 1～50 个。[共用校验规则](packages/contracts/src/families.ts) 对两类字段均拒绝 NUL 字符和孤立代理项。
 
 仅账号已启用的所有者可通过 `FamilyMembersService.removeMember` 移除本家庭的普通成员，包括无账号成员和账号已停用的成员。事务提交后，该成员不再出现在名单中，也失去本家庭的访问权限。账号及其他家庭不受影响。重复移除和成员不存在均返回 404。
 
