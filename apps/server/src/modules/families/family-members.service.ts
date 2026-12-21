@@ -16,7 +16,7 @@ import {
 } from '../../database/database.provider.js';
 import { UsersRepository } from '../users/users.repository.js';
 import { FamilyMembersRepository } from './family-members.repository.js';
-import { memberDisplayName } from './member-display-name.js';
+import { memberDisplayName } from './family-validation.js';
 
 const memberInput = z.strictObject({
   displayName: memberDisplayName,

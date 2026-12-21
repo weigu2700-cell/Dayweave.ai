@@ -18,7 +18,7 @@ import { UsersRepository } from '../users/users.repository.js';
 import { FamilyInvitationsRepository } from './family-invitations.repository.js';
 import { FamilyMembersRepository } from './family-members.repository.js';
 import { FamilyMembersService } from './family-members.service.js';
-import { memberDisplayName } from './member-display-name.js';
+import { memberDisplayName } from './family-validation.js';
 
 const acceptance = z.strictObject({
   token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),

@@ -29,6 +29,34 @@ it('creates a family and its linked owner with trimmed names', () =>
     ]);
   }));
 
+it('preserves 100 Unicode code points after trimming the family name', () =>
+  withService(async (db, service) => {
+    const [user] = await db.insert(users).values({}).returning();
+    const name = '家A' + '😀'.repeat(98);
+    const { familyId } = await service.createFamily(user.id, {
+      ...input,
+      name: `  ${name}  `,
+    });
+    expect((await service.getFamily(user.id, familyId)).name).toBe(name);
+  }));
+
+it.each([
+  ['empty', ''],
+  ['NUL', '甲\0乙'],
+  ['unpaired high surrogate', '甲\ud800'],
+  ['unpaired low surrogate', '\udc00乙'],
+  ['101 code points', '😀'.repeat(101)],
+])('rejects a family name with %s before writing either row', (_, name) =>
+  withService(async (db, service) => {
+    const [user] = await db.insert(users).values({}).returning();
+    await expect(
+      service.createFamily(user.id, { ...input, name }),
+    ).rejects.toThrow(BadRequestException);
+    expect(await db.$count(families)).toBe(0);
+    expect(await db.$count(familyMembers)).toBe(0);
+  }),
+);
+
 it('rejects invalid names and client-supplied identity or role', () =>
   withService(async (db, service) => {
     const [user] = await db.insert(users).values({}).returning();
