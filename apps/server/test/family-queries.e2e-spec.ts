@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { userIdSchema } from '@dayweave/contracts/identifiers';
 import {
   BadRequestException,
   ForbiddenException,
@@ -77,7 +78,7 @@ it('distinguishes an empty list from a disabled or missing account', () =>
       .update(users)
       .set({ status: 'disabled' })
       .where(eq(users.id, user.id));
-    for (const id of [user.id, randomUUID()]) {
+    for (const id of [user.id, userIdSchema.parse(randomUUID())]) {
       await expect(service.listMyFamilies(id)).rejects.toThrow(
         ForbiddenException,
       );

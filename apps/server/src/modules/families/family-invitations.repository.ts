@@ -1,4 +1,10 @@
 import assert from 'node:assert/strict';
+import type {
+  UserId,
+  FamilyId,
+  MemberId,
+  InvitationId,
+} from '@dayweave/contracts/identifiers';
 import type { FamilyInvitationSummary } from '@dayweave/contracts';
 import { Injectable } from '@nestjs/common';
 import {
@@ -31,14 +37,18 @@ const available = and(
   isNull(invites.acceptedAt),
   gt(invites.expiresAt, sql`statement_timestamp()`),
 );
-const active = (familyId: string) =>
+const active = (familyId: FamilyId) =>
   and(eq(invites.familyId, familyId), available);
 
 @Injectable()
 export class FamilyInvitationsRepository {
   async create(
     tx: DatabaseTransaction,
-    values: { familyId: string; createdByMemberId: string; tokenHash: string },
+    values: {
+      familyId: FamilyId;
+      createdByMemberId: MemberId;
+      tokenHash: string;
+    },
   ): Promise<FamilyInvitationSummary> {
     const [row] = await tx.insert(invites).values(values).returning(fields);
     assert(row, '数据库写入未返回记录');
@@ -48,7 +58,7 @@ export class FamilyInvitationsRepository {
   async lockActive(
     tx: DatabaseTransaction,
     tokenHash: string,
-  ): Promise<{ id: string; familyId: string } | undefined> {
+  ): Promise<{ id: InvitationId; familyId: FamilyId } | undefined> {
     const owner = tx
       .select({ id: familyMembers.id })
       .from(familyMembers)
@@ -72,9 +82,9 @@ export class FamilyInvitationsRepository {
 
   async accept(
     tx: DatabaseTransaction,
-    invitationId: string,
-    userId: string,
-    memberId: string,
+    invitationId: InvitationId,
+    userId: UserId,
+    memberId: MemberId,
   ): Promise<boolean> {
     // 等待成员唯一索引冲突期间可能发生移除，写入时再按数据库原始精度判断。
     const removedSince = tx
@@ -101,7 +111,7 @@ export class FamilyInvitationsRepository {
 
   listActive(
     tx: DatabaseTransaction,
-    familyId: string,
+    familyId: FamilyId,
   ): Promise<FamilyInvitationSummary[]> {
     return tx
       .select(fields)
@@ -112,8 +122,8 @@ export class FamilyInvitationsRepository {
 
   async revoke(
     tx: DatabaseTransaction,
-    familyId: string,
-    invitationId: string,
+    familyId: FamilyId,
+    invitationId: InvitationId,
   ): Promise<boolean> {
     const result = await tx
       .update(invites)

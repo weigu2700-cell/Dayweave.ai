@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { userIdSchema } from '@dayweave/contracts/identifiers';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import { withMigrationDatabase } from '../src/database/migrate.js';
@@ -88,7 +89,7 @@ it('rejects disabled and missing accounts without creating a family', () =>
       .values({ status: 'disabled' })
       .returning();
     assert(user);
-    for (const id of [user.id, randomUUID()]) {
+    for (const id of [user.id, userIdSchema.parse(randomUUID())]) {
       await expect(service.createFamily(id, input)).rejects.toThrow(
         ForbiddenException,
       );

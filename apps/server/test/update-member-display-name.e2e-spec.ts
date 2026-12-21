@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { userIdSchema, type UserId } from '@dayweave/contracts/identifiers';
 import {
   BadRequestException,
   ForbiddenException,
@@ -91,7 +92,7 @@ it('denies edits to other accounts and hides inaccessible families and members',
     const { owner, user, outsider, familyId, parent, linked, child } =
       await seed(db);
     const other = await service.createFamily(owner.id, secondHome);
-    const rename = (actor: string, id: string, displayName = '新') =>
+    const rename = (actor: UserId, id: string, displayName = '新') =>
       members.updateDisplayName(actor, familyId, id, { displayName });
     const missing = new NotFoundException().getResponse();
     for (const [actor, id] of [
@@ -112,7 +113,7 @@ it('denies edits to other accounts and hides inaccessible families and members',
       .update(users)
       .set({ status: 'disabled' })
       .where(eq(users.id, user.id));
-    for (const actor of [owner.id, user.id, randomUUID()]) {
+    for (const actor of [owner.id, user.id, userIdSchema.parse(randomUUID())]) {
       await expect(rename(actor, linked.id)).rejects.toThrow(
         ForbiddenException,
       );

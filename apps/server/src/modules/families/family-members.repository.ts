@@ -1,4 +1,9 @@
 import assert from 'node:assert/strict';
+import type {
+  UserId,
+  FamilyId,
+  MemberId,
+} from '@dayweave/contracts/identifiers';
 import type { FamilyMemberSummary, FamilyRole } from '@dayweave/contracts';
 import { Injectable } from '@nestjs/common';
 import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
@@ -9,7 +14,7 @@ import { familyMembers, users } from '../../database/schema/families.js';
 import { activeUser } from '../users/users.repository.js';
 
 const viewer = alias(familyMembers, 'viewer');
-const currentMember = (familyId: string, memberId: string) =>
+const currentMember = (familyId: FamilyId, memberId: MemberId) =>
   and(
     eq(familyMembers.familyId, familyId),
     eq(familyMembers.id, memberId),
@@ -27,9 +32,9 @@ const memberSummary = {
 export class FamilyMembersRepository {
   async findForShare(
     tx: DatabaseTransaction,
-    userId: string,
-    familyId: string,
-  ): Promise<{ memberId: string; role: FamilyRole } | undefined> {
+    userId: UserId,
+    familyId: FamilyId,
+  ): Promise<{ memberId: MemberId; role: FamilyRole } | undefined> {
     const rows = await tx
       .select({ memberId: familyMembers.id, role: familyMembers.role })
       .from(familyMembers)
@@ -46,7 +51,7 @@ export class FamilyMembersRepository {
 
   async addUnlinkedMember(
     tx: DatabaseTransaction,
-    familyId: string,
+    familyId: FamilyId,
     displayName: string,
   ): Promise<FamilyMemberSummary> {
     const [member] = await tx
@@ -59,10 +64,10 @@ export class FamilyMembersRepository {
 
   async join(
     tx: DatabaseTransaction,
-    familyId: string,
-    userId: string,
+    familyId: FamilyId,
+    userId: UserId,
     displayName: string,
-  ): Promise<string | undefined> {
+  ): Promise<MemberId | undefined> {
     const [member] = await tx
       .insert(familyMembers)
       .values({ familyId, userId, displayName, role: 'member' })
@@ -76,9 +81,9 @@ export class FamilyMembersRepository {
 
   async lockForUpdate(
     tx: DatabaseTransaction,
-    userId: string,
-    familyId: string,
-    memberId: string,
+    userId: UserId,
+    familyId: FamilyId,
+    memberId: MemberId,
   ): Promise<{
     actor: FamilyMemberSummary | undefined;
     target: FamilyMemberSummary | undefined;
@@ -104,8 +109,8 @@ export class FamilyMembersRepository {
 
   async updateDisplayName(
     tx: DatabaseTransaction,
-    familyId: string,
-    memberId: string,
+    familyId: FamilyId,
+    memberId: MemberId,
     displayName: string,
   ): Promise<FamilyMemberSummary> {
     const [member] = await tx
@@ -119,8 +124,8 @@ export class FamilyMembersRepository {
 
   async markRemoved(
     tx: DatabaseTransaction,
-    familyId: string,
-    memberId: string,
+    familyId: FamilyId,
+    memberId: MemberId,
   ): Promise<void> {
     await tx
       .update(familyMembers)
@@ -130,8 +135,8 @@ export class FamilyMembersRepository {
 
   async listForActiveUser(
     db: NodePgDatabase,
-    userId: string,
-    familyId: string,
+    userId: UserId,
+    familyId: FamilyId,
   ): Promise<FamilyMemberSummary[] | null> {
     const rows = await db
       .select({ member: memberSummary })

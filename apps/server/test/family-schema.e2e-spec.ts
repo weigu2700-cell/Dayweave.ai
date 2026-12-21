@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { userIdSchema } from '@dayweave/contracts/identifiers';
 import type { FamilyRole } from '@dayweave/contracts';
 import { eq, sql } from 'drizzle-orm';
 import {
@@ -44,6 +45,8 @@ it('denies access across families after disabling an account but retains members
       .returning();
     expect(rows).toHaveLength(5);
     assert(rows[0]);
+    expectTypeOf(user.id).not.toExtend<typeof a.id>();
+    expectTypeOf(rows[0].id).not.toExtend<typeof user.id>();
     expectTypeOf(rows[0].role).toEqualTypeOf<FamilyRole>();
     expect(rows.filter((row) => row.userId === null)).toHaveLength(2);
     expect(rows[0].joinedAt).toBeInstanceOf(Date);
@@ -92,7 +95,9 @@ it('checks profile constraints and updates family timestamps on direct SQL write
     await expect(
       db.insert(users).values({ nickname: '家'.repeat(51) }),
     ).rejects.toMatchObject({ cause: { code: '22001' } });
-    expect(await accounts.isActive(db, randomUUID())).toBe(false);
+    expect(await accounts.isActive(db, userIdSchema.parse(randomUUID()))).toBe(
+      false,
+    );
     const [family] = await db
       .insert(families)
       .values({ name: '甲', updatedAt: new Date(0) })
@@ -126,7 +131,7 @@ it('enforces membership uniqueness, roles, names and foreign keys', () =>
       userId: string | null,
       role: string,
       name = '家人',
-      familyId = family.id,
+      familyId: string = family.id,
     ) =>
       db.execute(sql`INSERT INTO family_members (family_id, user_id, role, display_name)
       VALUES (${familyId}, ${userId}, ${role}, ${name})`);

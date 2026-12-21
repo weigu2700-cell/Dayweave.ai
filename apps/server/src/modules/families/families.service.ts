@@ -1,3 +1,8 @@
+import {
+  familyIdSchema,
+  type UserId,
+  type FamilyId,
+} from '@dayweave/contracts/identifiers';
 import type { CreateFamilyResponse, FamilySummary } from '@dayweave/contracts';
 import {
   BadRequestException,
@@ -24,12 +29,12 @@ export class FamiliesService {
     private readonly families: FamiliesRepository,
   ) {}
 
-  listMyFamilies(userId: string): Promise<FamilySummary[]> {
+  listMyFamilies(userId: UserId): Promise<FamilySummary[]> {
     return this.queryFamilies(userId);
   }
 
-  async getFamily(userId: string, familyId: unknown): Promise<FamilySummary> {
-    const parsed = z.uuid().safeParse(familyId);
+  async getFamily(userId: UserId, familyId: unknown): Promise<FamilySummary> {
+    const parsed = familyIdSchema.safeParse(familyId);
     if (!parsed.success) throw new BadRequestException();
 
     const [family] = await this.queryFamilies(userId, parsed.data);
@@ -38,8 +43,8 @@ export class FamiliesService {
   }
 
   private async queryFamilies(
-    userId: string,
-    familyId?: string,
+    userId: UserId,
+    familyId?: FamilyId,
   ): Promise<FamilySummary[]> {
     const result = await this.families.findForActiveUser(
       this.database.db,
@@ -51,7 +56,7 @@ export class FamiliesService {
   }
 
   async createFamily(
-    userId: string,
+    userId: UserId,
     input: unknown,
   ): Promise<CreateFamilyResponse> {
     const parsed = familyInput.safeParse(input);

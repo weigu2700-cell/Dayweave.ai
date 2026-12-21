@@ -1,4 +1,9 @@
 import assert from 'node:assert/strict';
+import type {
+  UserId,
+  FamilyId,
+  MemberId,
+} from '@dayweave/contracts/identifiers';
 import type { FamilyRole, FamilySummary } from '@dayweave/contracts';
 import { Injectable } from '@nestjs/common';
 import { and, desc, eq, isNull } from 'drizzle-orm';
@@ -13,7 +18,10 @@ import { activeUser } from '../users/users.repository.js';
 
 @Injectable()
 export class FamiliesRepository {
-  async create(tx: DatabaseTransaction, name: string): Promise<{ id: string }> {
+  async create(
+    tx: DatabaseTransaction,
+    name: string,
+  ): Promise<{ id: FamilyId }> {
     const [family] = await tx
       .insert(families)
       .values({ name })
@@ -24,8 +32,8 @@ export class FamiliesRepository {
 
   async addOwner(
     tx: DatabaseTransaction,
-    owner: { familyId: string; userId: string; displayName: string },
-  ): Promise<{ id: string }> {
+    owner: { familyId: FamilyId; userId: UserId; displayName: string },
+  ): Promise<{ id: MemberId }> {
     const [member] = await tx
       .insert(familyMembers)
       .values({ ...owner, role: 'owner' })
@@ -36,8 +44,8 @@ export class FamiliesRepository {
 
   async findForActiveUser(
     db: NodePgDatabase,
-    userId: string,
-    familyId?: string,
+    userId: UserId,
+    familyId?: FamilyId,
   ): Promise<FamilySummary[] | null> {
     const target =
       familyId === undefined ? undefined : eq(familyMembers.familyId, familyId);
@@ -72,8 +80,8 @@ export class FamiliesRepository {
 
   async findRoleForActiveUser(
     db: NodePgDatabase,
-    userId: string,
-    familyId: string,
+    userId: UserId,
+    familyId: FamilyId,
   ): Promise<FamilyRole | undefined> {
     const rows = await db
       .select({ role: familyMembers.role })

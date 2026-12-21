@@ -1,3 +1,5 @@
+import type { FamilyId, MemberId, InvitationId } from './identifiers.js';
+
 export type FamilyRole = 'owner' | 'member';
 
 export interface AddUnlinkedMemberRequest {
@@ -9,27 +11,27 @@ export interface UpdateMemberDisplayNameRequest {
 }
 
 export interface FamilyMemberSummary {
-  memberId: string;
+  memberId: MemberId;
   displayName: string;
   role: FamilyRole;
   hasAccount: boolean;
 }
 
 export interface FamilySummary {
-  familyId: string;
+  familyId: FamilyId;
   name: string;
-  memberId: string;
+  memberId: MemberId;
   displayName: string;
   role: FamilyRole;
 }
 
 export interface CreateFamilyResponse {
-  familyId: string;
-  memberId: string;
+  familyId: FamilyId;
+  memberId: MemberId;
 }
 
 export interface FamilyInvitationSummary {
-  invitationId: string;
+  invitationId: InvitationId;
   createdAt: string;
   expiresAt: string;
 }
@@ -44,6 +46,6 @@ export interface AcceptFamilyInvitationRequest {
 }
 
 export interface AcceptFamilyInvitationResponse {
-  familyId: string;
-  memberId: string;
+  familyId: FamilyId;
+  memberId: MemberId;
 }

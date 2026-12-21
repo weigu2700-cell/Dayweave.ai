@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { userIdSchema, type UserId } from '@dayweave/contracts/identifiers';
 import {
   BadRequestException,
   ForbiddenException,
@@ -47,7 +48,7 @@ it('rejects invalid names, family IDs and attempts to set other fields', () =>
     const [owner] = await db.insert(users).values({}).returning();
     assert(owner);
     const { familyId } = await families.createFamily(owner.id, home);
-    const add = (input: unknown, id = familyId) =>
+    const add = (input: unknown, id: unknown = familyId) =>
       members.addUnlinkedMember(owner.id, id, input);
     await expect(add(child, 'invalid')).rejects.toThrow(BadRequestException);
     for (const input of [
@@ -72,7 +73,7 @@ it('requires an active owner in the target family without revealing other famili
     assert(a && b);
     const { familyId } = await families.createFamily(a.id, home);
     await families.createFamily(b.id, home);
-    const add = (id: string, target = familyId) =>
+    const add = (id: UserId, target: unknown = familyId) =>
       members.addUnlinkedMember(id, target, child);
     const notFound = new NotFoundException().getResponse();
     for (const target of [familyId, randomUUID()]) {
@@ -90,7 +91,7 @@ it('requires an active owner in the target family without revealing other famili
       .update(users)
       .set({ status: 'disabled' })
       .where(eq(users.id, a.id));
-    for (const id of [b.id, a.id, randomUUID()]) {
+    for (const id of [b.id, a.id, userIdSchema.parse(randomUUID())]) {
       await expect(add(id)).rejects.toThrow(ForbiddenException);
     }
     expect(await db.$count(familyMembers)).toBe(3);

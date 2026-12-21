@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { userIdSchema, memberIdSchema } from '@dayweave/contracts/identifiers';
 import {
   BadRequestException,
   ForbiddenException,
@@ -22,7 +23,9 @@ it('lists only the requested household, owner first, then by join time and ID', 
       displayName: '爸爸',
     });
     // 最晚加入的普通成员使用最小 ID，验证加入时间优先于 ID。
-    const ids = Array.from({ length: 3 }, () => randomUUID());
+    const ids = Array.from({ length: 3 }, () =>
+      memberIdSchema.parse(randomUUID()),
+    );
     const [linked, first, second] = ids.sort();
     assert(linked && first && second);
     const offline = {
@@ -96,9 +99,9 @@ it('denies access after removal and hides whether another family exists', () =>
       await expect(denied).rejects.toHaveProperty('status', 404);
       await expect(denied).rejects.toHaveProperty('response', notFound);
     }
-    await expect(members.listMembers(randomUUID(), familyId)).rejects.toThrow(
-      ForbiddenException,
-    );
+    await expect(
+      members.listMembers(userIdSchema.parse(randomUUID()), familyId),
+    ).rejects.toThrow(ForbiddenException);
     await expect(members.listMembers(owner.id, 'invalid')).rejects.toThrow(
       BadRequestException,
     );

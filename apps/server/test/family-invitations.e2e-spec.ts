@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { type UserId } from '@dayweave/contracts/identifiers';
 import { createHash } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import {
@@ -19,6 +20,7 @@ it('returns the secret once and scopes active invitations to their family', () =
     const create = () => service.createInvitation(owner.id, familyId);
     const list = () => service.listActiveInvitations(owner.id, familyId);
     const { token, invitationId, createdAt, expiresAt } = await create();
+    expectTypeOf(invitationId).not.toExtend<typeof memberId>();
     expect(token).toMatch(/^[\w-]{43}$/);
     expect(Date.parse(expiresAt) - Date.parse(createdAt)).toBe(86_400_000);
     const [row] = await db.select().from(invites);
@@ -57,7 +59,7 @@ it('requires an active owner for all invitation operations', () =>
     assert(owner && user);
     const { familyId } = await families.createFamily(owner.id, home);
     const { invitationId } = await service.createInvitation(owner.id, familyId);
-    const denied = async (id: string, status: number) => {
+    const denied = async (id: UserId, status: number) => {
       const rejected = (action: Promise<unknown>) =>
         expect(action).rejects.toMatchObject({ status });
       await rejected(service.createInvitation(id, familyId));
@@ -139,7 +141,7 @@ it('rechecks both accounts and the original owner before consuming an invitation
     await bad(input('bad'));
     await bad({ ...valid, role: 'owner' });
     await bad({ ...valid, familyId });
-    const disable = (id: string) =>
+    const disable = (id: UserId) =>
       db.update(users).set({ status: 'disabled' }).where(eq(users.id, id));
     await disable(user.id);
     await expect(accept(valid)).rejects.toMatchObject({ status: 403 });

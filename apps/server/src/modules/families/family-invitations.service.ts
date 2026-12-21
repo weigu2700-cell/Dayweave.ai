@@ -1,4 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
+import {
+  invitationIdSchema,
+  type UserId,
+} from '@dayweave/contracts/identifiers';
 import type {
   AcceptFamilyInvitationRequest,
   AcceptFamilyInvitationResponse,
@@ -39,7 +43,7 @@ export class FamilyInvitationsService {
   ) {}
 
   createInvitation(
-    userId: string,
+    userId: UserId,
     familyId: unknown,
   ): Promise<CreateFamilyInvitationResponse> {
     return this.members.withOwner(
@@ -58,7 +62,7 @@ export class FamilyInvitationsService {
   }
 
   async acceptInvitation(
-    userId: string,
+    userId: UserId,
     input: unknown,
   ): Promise<AcceptFamilyInvitationResponse> {
     const parsed = acceptance.safeParse(input);
@@ -92,7 +96,7 @@ export class FamilyInvitationsService {
   }
 
   listActiveInvitations(
-    userId: string,
+    userId: UserId,
     familyId: unknown,
   ): Promise<FamilyInvitationSummary[]> {
     return this.members.withOwner(userId, familyId, (tx, id) =>
@@ -101,11 +105,11 @@ export class FamilyInvitationsService {
   }
 
   async revokeInvitation(
-    userId: string,
+    userId: UserId,
     familyId: unknown,
     invitationId: unknown,
   ): Promise<void> {
-    const parsed = z.uuid().safeParse(invitationId);
+    const parsed = invitationIdSchema.safeParse(invitationId);
     if (!parsed.success) throw new BadRequestException();
     await this.members.withOwner(userId, familyId, async (tx, id) => {
       const revoked = await this.invitations.revoke(tx, id, parsed.data);

@@ -36,6 +36,7 @@
       "name": "@dayweave/server",
       "version": "0.0.1",
       "dependencies": {
+        "@dayweave/contracts": "workspace:*",
         "@nestjs/common": "^12.0.1",
         "@nestjs/config": "^12.1.1",
         "@nestjs/core": "^12.0.1",
@@ -48,7 +49,6 @@
         "zod": "^4.6.7",
       },
       "devDependencies": {
-        "@dayweave/contracts": "workspace:*",
         "@nestjs/cli": "^12.0.0",
         "@nestjs/schematics": "^12.0.0",
         "@nestjs/testing": "^12.0.1",
@@ -90,6 +90,9 @@
     "packages/contracts": {
       "name": "@dayweave/contracts",
       "version": "0.0.1",
+      "dependencies": {
+        "zod": "^4.6.7",
+      },
       "devDependencies": {
         "typescript": "~6.0.3",
       },

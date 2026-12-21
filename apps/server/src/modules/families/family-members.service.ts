@@ -1,3 +1,10 @@
+import {
+  familyIdSchema,
+  memberIdSchema,
+  type UserId,
+  type FamilyId,
+  type MemberId,
+} from '@dayweave/contracts/identifiers';
 import type {
   AddUnlinkedMemberRequest,
   FamilyMemberSummary,
@@ -23,8 +30,8 @@ const memberInput = z.strictObject({
 }) satisfies z.ZodType<AddUnlinkedMemberRequest>;
 
 const memberParams = z.object({
-  familyId: z.uuid(),
-  memberId: z.uuid().toLowerCase(),
+  familyId: familyIdSchema,
+  memberId: memberIdSchema,
 });
 const updateParams = memberParams.extend({
   input: memberInput satisfies z.ZodType<UpdateMemberDisplayNameRequest>,
@@ -39,7 +46,7 @@ export class FamilyMembersService {
   ) {}
 
   async addUnlinkedMember(
-    userId: string,
+    userId: UserId,
     familyId: unknown,
     input: unknown,
   ): Promise<FamilyMemberSummary> {
@@ -52,15 +59,15 @@ export class FamilyMembersService {
   }
 
   async withOwner<T>(
-    userId: string,
+    userId: UserId,
     familyId: unknown,
     run: (
       tx: DatabaseTransaction,
-      familyId: string,
-      memberId: string,
+      familyId: FamilyId,
+      memberId: MemberId,
     ) => Promise<T>,
   ): Promise<T> {
-    const target = z.uuid().safeParse(familyId);
+    const target = familyIdSchema.safeParse(familyId);
     if (!target.success) throw new BadRequestException();
 
     return this.database.db.transaction(async (tx) => {
@@ -75,7 +82,7 @@ export class FamilyMembersService {
   }
 
   async updateDisplayName(
-    userId: string,
+    userId: UserId,
     familyId: unknown,
     memberId: unknown,
     input: unknown,
@@ -101,7 +108,7 @@ export class FamilyMembersService {
   }
 
   async removeMember(
-    userId: string,
+    userId: UserId,
     familyId: unknown,
     memberId: unknown,
   ): Promise<void> {
@@ -119,7 +126,7 @@ export class FamilyMembersService {
 
   private async lockMembers(
     tx: DatabaseTransaction,
-    userId: string,
+    userId: UserId,
     { familyId, memberId }: z.infer<typeof memberParams>,
   ): Promise<{ actor: FamilyMemberSummary; target: FamilyMemberSummary }> {
     const user = await this.users.findActiveForShare(tx, userId);
@@ -135,10 +142,10 @@ export class FamilyMembersService {
   }
 
   async listMembers(
-    userId: string,
+    userId: UserId,
     familyId: unknown,
   ): Promise<FamilyMemberSummary[]> {
-    const parsed = z.uuid().safeParse(familyId);
+    const parsed = familyIdSchema.safeParse(familyId);
     if (!parsed.success) throw new BadRequestException();
 
     const members = await this.members.listForActiveUser(
