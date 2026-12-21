@@ -37,3 +37,13 @@ export interface FamilyInvitationSummary {
 export interface CreateFamilyInvitationResponse extends FamilyInvitationSummary {
   token: string;
 }
+
+export interface AcceptFamilyInvitationRequest {
+  token: string;
+  displayName: string;
+}
+
+export interface AcceptFamilyInvitationResponse {
+  familyId: string;
+  memberId: string;
+}

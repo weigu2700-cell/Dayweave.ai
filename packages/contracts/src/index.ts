@@ -1,4 +1,6 @@
 export type {
+  AcceptFamilyInvitationRequest,
+  AcceptFamilyInvitationResponse,
   AddUnlinkedMemberRequest,
   CreateFamilyInvitationResponse,
   CreateFamilyResponse,
