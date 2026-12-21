@@ -4,7 +4,7 @@ import type {
   FamilyId,
   MemberId,
 } from '@dayweave/contracts/identifiers';
-import type { FamilyRole, FamilySummary } from '@dayweave/contracts';
+import type { FamilySummary } from '@dayweave/contracts';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import {
@@ -72,23 +72,5 @@ export class DrizzleFamiliesRepository {
     return rows.flatMap(({ family, member }) =>
       family && member ? [{ ...family, ...member }] : [],
     );
-  }
-
-  async findRoleForActiveUser(
-    userId: UserId,
-    familyId: FamilyId,
-  ): Promise<FamilyRole | undefined> {
-    const rows = await this.db
-      .select({ role: familyMembers.role })
-      .from(familyMembers)
-      .innerJoin(users, eq(users.id, familyMembers.userId))
-      .where(
-        and(
-          activeUser(userId),
-          eq(familyMembers.familyId, familyId),
-          isNull(familyMembers.removedAt),
-        ),
-      );
-    return rows.at(0)?.role;
   }
 }

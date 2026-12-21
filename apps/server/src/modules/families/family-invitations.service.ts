@@ -17,10 +17,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { z } from 'zod';
-import { Database } from '../../database/database.provider.js';
-import { UsersRepository } from '../users/users.repository.js';
-import { FamilyInvitationsRepository } from './family-invitations.repository.js';
-import { FamilyMembersRepository } from './family-members.repository.js';
+import { FamilyUnitOfWork } from './family-unit-of-work.js';
 import { FamilyMembersService } from './family-members.service.js';
 import { memberDisplayName } from './family-validation.js';
 
@@ -35,11 +32,8 @@ const hashToken = (token: string): string =>
 @Injectable()
 export class FamilyInvitationsService {
   constructor(
-    private readonly database: Database,
-    private readonly users: UsersRepository,
-    private readonly memberships: FamilyMembersRepository,
+    private readonly unitOfWork: FamilyUnitOfWork,
     private readonly members: FamilyMembersService,
-    private readonly invitations: FamilyInvitationsRepository,
   ) {}
 
   createInvitation(
@@ -51,7 +45,7 @@ export class FamilyInvitationsService {
       familyId,
       async (tx, id, memberId) => {
         const token = randomBytes(32).toString('base64url');
-        const row = await this.invitations.create(tx, {
+        const row = await tx.invitations.create({
           familyId: id,
           createdByMemberId: memberId,
           tokenHash: hashToken(token),
@@ -69,23 +63,17 @@ export class FamilyInvitationsService {
     if (!parsed.success) throw new BadRequestException();
     const { token, displayName } = parsed.data;
 
-    return this.database.db.transaction(async (tx) => {
-      const user = await this.users.findActiveForShare(tx, userId);
+    return this.unitOfWork.transaction(async (tx) => {
+      const user = await tx.users.findActiveForShare(userId);
       if (!user) throw new ForbiddenException();
-      const invite = await this.invitations.lockActive(tx, hashToken(token));
+      const invite = await tx.invitations.lockActive(hashToken(token));
       if (!invite) throw new NotFoundException();
 
       const { familyId } = invite;
-      const memberId = await this.memberships.join(
-        tx,
-        familyId,
-        user.id,
-        displayName,
-      );
+      const memberId = await tx.members.join(familyId, user.id, displayName);
       if (!memberId) throw new ConflictException();
 
-      const accepted = await this.invitations.accept(
-        tx,
+      const accepted = await tx.invitations.accept(
         invite.id,
         user.id,
         memberId,
@@ -100,7 +88,7 @@ export class FamilyInvitationsService {
     familyId: unknown,
   ): Promise<FamilyInvitationSummary[]> {
     return this.members.withOwner(userId, familyId, (tx, id) =>
-      this.invitations.listActive(tx, id),
+      tx.invitations.listActive(id),
     );
   }
 
@@ -112,7 +100,7 @@ export class FamilyInvitationsService {
     const parsed = invitationIdSchema.safeParse(invitationId);
     if (!parsed.success) throw new BadRequestException();
     await this.members.withOwner(userId, familyId, async (tx, id) => {
-      const revoked = await this.invitations.revoke(tx, id, parsed.data);
+      const revoked = await tx.invitations.revoke(id, parsed.data);
       if (!revoked) throw new NotFoundException();
     });
   }

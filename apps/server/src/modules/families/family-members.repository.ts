@@ -5,11 +5,9 @@ import type {
   MemberId,
 } from '@dayweave/contracts/identifiers';
 import type { FamilyMemberSummary, FamilyRole } from '@dayweave/contracts';
-import { Injectable } from '@nestjs/common';
 import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { alias } from 'drizzle-orm/pg-core';
-import type { DatabaseTransaction } from '../../database/database.provider.js';
 import { familyMembers, users } from '../../database/schema/families.js';
 import { activeUser } from '../users/users.repository.js';
 
@@ -28,14 +26,14 @@ const memberSummary = {
   hasAccount: sql<boolean>`${familyMembers.userId} is not null`,
 };
 
-@Injectable()
-export class FamilyMembersRepository {
+export class DrizzleMembersRepository {
+  constructor(private readonly db: NodePgDatabase) {}
+
   async findForShare(
-    tx: DatabaseTransaction,
     userId: UserId,
     familyId: FamilyId,
   ): Promise<{ memberId: MemberId; role: FamilyRole } | undefined> {
-    const rows = await tx
+    const rows = await this.db
       .select({ memberId: familyMembers.id, role: familyMembers.role })
       .from(familyMembers)
       .where(
@@ -50,11 +48,10 @@ export class FamilyMembersRepository {
   }
 
   async addUnlinkedMember(
-    tx: DatabaseTransaction,
     familyId: FamilyId,
     displayName: string,
   ): Promise<FamilyMemberSummary> {
-    const [member] = await tx
+    const [member] = await this.db
       .insert(familyMembers)
       .values({ familyId, displayName, userId: null, role: 'member' })
       .returning(memberSummary);
@@ -63,12 +60,11 @@ export class FamilyMembersRepository {
   }
 
   async join(
-    tx: DatabaseTransaction,
     familyId: FamilyId,
     userId: UserId,
     displayName: string,
   ): Promise<MemberId | undefined> {
-    const [member] = await tx
+    const [member] = await this.db
       .insert(familyMembers)
       .values({ familyId, userId, displayName, role: 'member' })
       .onConflictDoNothing({
@@ -80,7 +76,6 @@ export class FamilyMembersRepository {
   }
 
   async lockForUpdate(
-    tx: DatabaseTransaction,
     userId: UserId,
     familyId: FamilyId,
     memberId: MemberId,
@@ -89,7 +84,7 @@ export class FamilyMembersRepository {
     target: FamilyMemberSummary | undefined;
   }> {
     // 改名和移除按相同顺序加锁，修改本人时仅锁一行。
-    const rows = await tx
+    const rows = await this.db
       .select({ member: memberSummary, userId: familyMembers.userId })
       .from(familyMembers)
       .where(
@@ -108,12 +103,11 @@ export class FamilyMembersRepository {
   }
 
   async updateDisplayName(
-    tx: DatabaseTransaction,
     familyId: FamilyId,
     memberId: MemberId,
     displayName: string,
   ): Promise<FamilyMemberSummary> {
-    const [member] = await tx
+    const [member] = await this.db
       .update(familyMembers)
       .set({ displayName })
       .where(currentMember(familyId, memberId))
@@ -122,23 +116,18 @@ export class FamilyMembersRepository {
     return member;
   }
 
-  async markRemoved(
-    tx: DatabaseTransaction,
-    familyId: FamilyId,
-    memberId: MemberId,
-  ): Promise<void> {
-    await tx
+  async markRemoved(familyId: FamilyId, memberId: MemberId): Promise<void> {
+    await this.db
       .update(familyMembers)
       .set({ removedAt: sql`statement_timestamp()` })
       .where(currentMember(familyId, memberId));
   }
 
   async listForActiveUser(
-    db: NodePgDatabase,
     userId: UserId,
     familyId: FamilyId,
   ): Promise<FamilyMemberSummary[] | null> {
-    const rows = await db
+    const rows = await this.db
       .select({ member: memberSummary })
       .from(users)
       .leftJoin(

@@ -9,13 +9,12 @@ import {
   users,
 } from '../src/database/schema/families.js';
 import { DrizzleFamiliesRepository } from '../src/modules/families/families.repository.js';
-import { UsersRepository } from '../src/modules/users/users.repository.js';
+import { DrizzleUsersRepository } from '../src/modules/users/users.repository.js';
 import { withFamilySchema } from './fixtures/family-schema.js';
-
-const accounts = new UsersRepository();
 
 it('denies access across families after disabling an account but retains memberships', () =>
   withFamilySchema(async (db) => {
+    const accounts = new DrizzleUsersRepository(db);
     const memberships = new DrizzleFamiliesRepository(db);
     const profile = {
       nickname: '小李',
@@ -50,16 +49,14 @@ it('denies access across families after disabling an account but retains members
     expectTypeOf(rows[0].role).toEqualTypeOf<FamilyRole>();
     expect(rows.filter((row) => row.userId === null)).toHaveLength(2);
     expect(rows[0].joinedAt).toBeInstanceOf(Date);
-    expect(await accounts.isActive(db, user.id)).toBe(true);
-    expect(await memberships.findRoleForActiveUser(user.id, a.id)).toBe(
-      'owner',
-    );
-    expect(await memberships.findRoleForActiveUser(user.id, b.id)).toBe(
-      'member',
-    );
-    expect(
-      await memberships.findRoleForActiveUser(other.id, a.id),
-    ).toBeUndefined();
+    expect(await accounts.findActiveForShare(user.id)).toEqual({ id: user.id });
+    expect(await memberships.findForActiveUser(user.id, a.id)).toMatchObject([
+      { role: 'owner' },
+    ]);
+    expect(await memberships.findForActiveUser(user.id, b.id)).toMatchObject([
+      { role: 'member' },
+    ]);
+    expect(await memberships.findForActiveUser(other.id, a.id)).toEqual([]);
 
     const [disabled] = await db
       .update(users)
@@ -69,16 +66,12 @@ it('denies access across families after disabling an account but retains members
     assert(disabled);
     expect(disabled).toMatchObject({ ...profile, createdAt: user.createdAt });
     expect(disabled.updatedAt.getTime()).toBeGreaterThan(0);
-    expect(await accounts.isActive(db, user.id)).toBe(false);
-    expect(
-      await memberships.findRoleForActiveUser(user.id, a.id),
-    ).toBeUndefined();
-    expect(
-      await memberships.findRoleForActiveUser(user.id, b.id),
-    ).toBeUndefined();
-    expect(await memberships.findRoleForActiveUser(other.id, b.id)).toBe(
-      'owner',
-    );
+    expect(await accounts.findActiveForShare(user.id)).toBeUndefined();
+    expect(await memberships.findForActiveUser(user.id, a.id)).toBeNull();
+    expect(await memberships.findForActiveUser(user.id, b.id)).toBeNull();
+    expect(await memberships.findForActiveUser(other.id, b.id)).toMatchObject([
+      { role: 'owner' },
+    ]);
     expect(await db.select().from(familyMembers)).toEqual(
       expect.arrayContaining(rows),
     );
@@ -95,9 +88,10 @@ it('checks profile constraints and updates family timestamps on direct SQL write
     await expect(
       db.insert(users).values({ nickname: '家'.repeat(51) }),
     ).rejects.toMatchObject({ cause: { code: '22001' } });
-    expect(await accounts.isActive(db, userIdSchema.parse(randomUUID()))).toBe(
-      false,
-    );
+    const accounts = new DrizzleUsersRepository(db);
+    expect(
+      await accounts.findActiveForShare(userIdSchema.parse(randomUUID())),
+    ).toBeUndefined();
     const [family] = await db
       .insert(families)
       .values({ name: '甲', updatedAt: new Date(0) })

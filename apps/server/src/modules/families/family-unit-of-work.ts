@@ -83,11 +83,14 @@ export interface FamilyInvitationsRepository {
 export interface FamilyTransaction {
   readonly users: UsersRepository;
   readonly families: FamiliesRepository;
+  readonly members: FamilyMembersRepository;
+  readonly invitations: FamilyInvitationsRepository;
 }
 
 export abstract class FamilyUnitOfWork {
   // 事务外只开放无需加锁的查询。
   abstract readonly families: Pick<FamiliesRepository, 'findForActiveUser'>;
+  abstract readonly members: Pick<FamilyMembersRepository, 'listForActiveUser'>;
   abstract transaction<T>(
     run: (repos: FamilyTransaction) => Promise<T>,
   ): Promise<T>;

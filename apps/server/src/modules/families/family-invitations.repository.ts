@@ -6,7 +6,6 @@ import type {
   InvitationId,
 } from '@dayweave/contracts/identifiers';
 import type { FamilyInvitationSummary } from '@dayweave/contracts';
-import { Injectable } from '@nestjs/common';
 import {
   and,
   desc,
@@ -18,7 +17,7 @@ import {
   notExists,
   sql,
 } from 'drizzle-orm';
-import type { DatabaseTransaction } from '../../database/database.provider.js';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import {
   familyInvitations as invites,
   familyMembers,
@@ -40,26 +39,26 @@ const available = and(
 const active = (familyId: FamilyId) =>
   and(eq(invites.familyId, familyId), available);
 
-@Injectable()
-export class FamilyInvitationsRepository {
-  async create(
-    tx: DatabaseTransaction,
-    values: {
-      familyId: FamilyId;
-      createdByMemberId: MemberId;
-      tokenHash: string;
-    },
-  ): Promise<FamilyInvitationSummary> {
-    const [row] = await tx.insert(invites).values(values).returning(fields);
+export class DrizzleInvitationsRepository {
+  constructor(private readonly db: NodePgDatabase) {}
+
+  async create(values: {
+    familyId: FamilyId;
+    createdByMemberId: MemberId;
+    tokenHash: string;
+  }): Promise<FamilyInvitationSummary> {
+    const [row] = await this.db
+      .insert(invites)
+      .values(values)
+      .returning(fields);
     assert(row, '数据库写入未返回记录');
     return row;
   }
 
   async lockActive(
-    tx: DatabaseTransaction,
     tokenHash: string,
   ): Promise<{ id: InvitationId; familyId: FamilyId } | undefined> {
-    const owner = tx
+    const owner = this.db
       .select({ id: familyMembers.id })
       .from(familyMembers)
       .innerJoin(users, eq(users.id, familyMembers.userId))
@@ -72,7 +71,7 @@ export class FamilyInvitationsRepository {
         ),
       )
       .for('share');
-    const [invite] = await tx
+    const [invite] = await this.db
       .select({ id: invites.id, familyId: invites.familyId })
       .from(invites)
       .where(and(eq(invites.tokenHash, tokenHash), available, exists(owner)))
@@ -81,13 +80,12 @@ export class FamilyInvitationsRepository {
   }
 
   async accept(
-    tx: DatabaseTransaction,
     invitationId: InvitationId,
     userId: UserId,
     memberId: MemberId,
   ): Promise<boolean> {
     // 等待成员唯一索引冲突期间可能发生移除，写入时再按数据库原始精度判断。
-    const removedSince = tx
+    const removedSince = this.db
       .select({ id: familyMembers.id })
       .from(familyMembers)
       .where(
@@ -97,7 +95,7 @@ export class FamilyInvitationsRepository {
           gte(familyMembers.removedAt, invites.createdAt),
         ),
       );
-    const result = await tx
+    const result = await this.db
       .update(invites)
       .set({
         acceptedAt: sql`statement_timestamp()`,
@@ -109,11 +107,8 @@ export class FamilyInvitationsRepository {
     return result.rowCount === 1;
   }
 
-  listActive(
-    tx: DatabaseTransaction,
-    familyId: FamilyId,
-  ): Promise<FamilyInvitationSummary[]> {
-    return tx
+  listActive(familyId: FamilyId): Promise<FamilyInvitationSummary[]> {
+    return this.db
       .select(fields)
       .from(invites)
       .where(active(familyId))
@@ -121,11 +116,10 @@ export class FamilyInvitationsRepository {
   }
 
   async revoke(
-    tx: DatabaseTransaction,
     familyId: FamilyId,
     invitationId: InvitationId,
   ): Promise<boolean> {
-    const result = await tx
+    const result = await this.db
       .update(invites)
       .set({ revokedAt: sql`statement_timestamp()` })
       .where(and(active(familyId), eq(invites.id, invitationId)));
