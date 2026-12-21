@@ -27,3 +27,13 @@ export interface CreateFamilyResponse {
   familyId: string;
   memberId: string;
 }
+
+export interface FamilyInvitationSummary {
+  invitationId: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface CreateFamilyInvitationResponse extends FamilyInvitationSummary {
+  token: string;
+}

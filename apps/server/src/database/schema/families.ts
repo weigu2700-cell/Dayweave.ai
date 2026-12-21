@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   check,
+  index,
   pgTable,
   text,
   timestamp,
@@ -72,5 +73,43 @@ export const familyMembers = pgTable(
     uniqueIndex('family_one_owner')
       .on(t.familyId)
       .where(sql`${t.role} = 'owner'`),
+  ],
+);
+
+export const familyInvitations = pgTable(
+  'family_invitations',
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    familyId: uuid('family_id')
+      .notNull()
+      .references(() => families.id),
+    createdByMemberId: uuid('created_by_member_id')
+      .notNull()
+      .references(() => familyMembers.id),
+    tokenHash: varchar('token_hash', { length: 64 }).notNull().unique(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`statement_timestamp()`),
+    expiresAt: timestamp('expires_at', { withTimezone: true })
+      .notNull()
+      .default(sql`statement_timestamp() + interval '24 hours'`),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    acceptedAt: timestamp('accepted_at', { withTimezone: true }),
+    acceptedByMemberId: uuid('accepted_by_member_id').references(
+      () => familyMembers.id,
+    ),
+  },
+  (t) => [
+    check(
+      'invitation_acceptance',
+      sql`(${t.acceptedAt} IS NULL) = (${t.acceptedByMemberId} IS NULL)`,
+    ),
+    check(
+      'invitation_terminal_state',
+      sql`${t.revokedAt} IS NULL OR ${t.acceptedAt} IS NULL`,
+    ),
+    index('pending_family_invitations')
+      .on(t.familyId, t.expiresAt)
+      .where(sql`${t.revokedAt} IS NULL AND ${t.acceptedAt} IS NULL`),
   ],
 );

@@ -24,13 +24,13 @@ const memberSummary = {
 
 @Injectable()
 export class FamilyMembersRepository {
-  async findRoleForShare(
+  async findForShare(
     tx: DatabaseTransaction,
     userId: string,
     familyId: string,
-  ): Promise<FamilyRole | undefined> {
+  ): Promise<{ memberId: string; role: FamilyRole } | undefined> {
     const rows = await tx
-      .select({ role: familyMembers.role })
+      .select({ memberId: familyMembers.id, role: familyMembers.role })
       .from(familyMembers)
       .where(
         and(
@@ -40,7 +40,7 @@ export class FamilyMembersRepository {
         ),
       )
       .for('share');
-    return rows.at(0)?.role;
+    return rows.at(0);
   }
 
   async addUnlinkedMember(
