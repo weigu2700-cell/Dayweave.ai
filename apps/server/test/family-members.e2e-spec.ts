@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { familyMembers, users } from '../src/database/schema/families.js';
-import { FamiliesRepository } from '../src/modules/families/families.repository.js';
+import { DrizzleFamiliesRepository } from '../src/modules/families/families.repository.js';
 import { withService } from './fixtures/family-service.js';
 
 const home = { name: '甲', displayName: '家长' };
@@ -89,9 +89,9 @@ it('denies access after removal and hides whether another family exists', () =>
     assert(link);
     expect(await members.listMembers(user.id, familyId)).toHaveLength(2);
     await members.removeMember(owner.id, familyId, link.id);
-    const roles = new FamiliesRepository();
+    const roles = new DrizzleFamiliesRepository(db);
     expect(
-      await roles.findRoleForActiveUser(db, user.id, familyId),
+      await roles.findRoleForActiveUser(user.id, familyId),
     ).toBeUndefined();
     const notFound = new NotFoundException().getResponse();
     for (const id of [familyId, randomUUID()]) {

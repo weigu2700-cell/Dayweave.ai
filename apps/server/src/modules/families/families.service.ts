@@ -11,9 +11,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { z } from 'zod';
-import { Database } from '../../database/database.provider.js';
-import { UsersRepository } from '../users/users.repository.js';
-import { FamiliesRepository } from './families.repository.js';
+import { FamilyUnitOfWork } from './family-unit-of-work.js';
 import { familyName, memberDisplayName } from './family-validation.js';
 
 const familyInput = z.strictObject({
@@ -23,11 +21,7 @@ const familyInput = z.strictObject({
 
 @Injectable()
 export class FamiliesService {
-  constructor(
-    private readonly database: Database,
-    private readonly users: UsersRepository,
-    private readonly families: FamiliesRepository,
-  ) {}
+  constructor(private readonly unitOfWork: FamilyUnitOfWork) {}
 
   listMyFamilies(userId: UserId): Promise<FamilySummary[]> {
     return this.queryFamilies(userId);
@@ -46,8 +40,7 @@ export class FamiliesService {
     userId: UserId,
     familyId?: FamilyId,
   ): Promise<FamilySummary[]> {
-    const result = await this.families.findForActiveUser(
-      this.database.db,
+    const result = await this.unitOfWork.families.findForActiveUser(
       userId,
       familyId,
     );
@@ -63,12 +56,12 @@ export class FamiliesService {
     if (!parsed.success) throw new BadRequestException();
     const { name, displayName } = parsed.data;
 
-    return this.database.db.transaction(async (tx) => {
-      const creator = await this.users.findActiveForShare(tx, userId);
+    return this.unitOfWork.transaction(async (tx) => {
+      const creator = await tx.users.findActiveForShare(userId);
       if (!creator) throw new ForbiddenException();
 
-      const family = await this.families.create(tx, name);
-      const owner = await this.families.addOwner(tx, {
+      const family = await tx.families.create(name);
+      const owner = await tx.families.addOwner({
         familyId: family.id,
         userId: creator.id,
         displayName,

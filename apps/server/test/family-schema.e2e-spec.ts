@@ -8,15 +8,15 @@ import {
   familyMembers,
   users,
 } from '../src/database/schema/families.js';
-import { FamiliesRepository } from '../src/modules/families/families.repository.js';
+import { DrizzleFamiliesRepository } from '../src/modules/families/families.repository.js';
 import { UsersRepository } from '../src/modules/users/users.repository.js';
 import { withFamilySchema } from './fixtures/family-schema.js';
 
 const accounts = new UsersRepository();
-const memberships = new FamiliesRepository();
 
 it('denies access across families after disabling an account but retains memberships', () =>
   withFamilySchema(async (db) => {
+    const memberships = new DrizzleFamiliesRepository(db);
     const profile = {
       nickname: '小李',
       avatarUrl: 'https://example.org/a.jpg',
@@ -51,14 +51,14 @@ it('denies access across families after disabling an account but retains members
     expect(rows.filter((row) => row.userId === null)).toHaveLength(2);
     expect(rows[0].joinedAt).toBeInstanceOf(Date);
     expect(await accounts.isActive(db, user.id)).toBe(true);
-    expect(await memberships.findRoleForActiveUser(db, user.id, a.id)).toBe(
+    expect(await memberships.findRoleForActiveUser(user.id, a.id)).toBe(
       'owner',
     );
-    expect(await memberships.findRoleForActiveUser(db, user.id, b.id)).toBe(
+    expect(await memberships.findRoleForActiveUser(user.id, b.id)).toBe(
       'member',
     );
     expect(
-      await memberships.findRoleForActiveUser(db, other.id, a.id),
+      await memberships.findRoleForActiveUser(other.id, a.id),
     ).toBeUndefined();
 
     const [disabled] = await db
@@ -71,12 +71,12 @@ it('denies access across families after disabling an account but retains members
     expect(disabled.updatedAt.getTime()).toBeGreaterThan(0);
     expect(await accounts.isActive(db, user.id)).toBe(false);
     expect(
-      await memberships.findRoleForActiveUser(db, user.id, a.id),
+      await memberships.findRoleForActiveUser(user.id, a.id),
     ).toBeUndefined();
     expect(
-      await memberships.findRoleForActiveUser(db, user.id, b.id),
+      await memberships.findRoleForActiveUser(user.id, b.id),
     ).toBeUndefined();
-    expect(await memberships.findRoleForActiveUser(db, other.id, b.id)).toBe(
+    expect(await memberships.findRoleForActiveUser(other.id, b.id)).toBe(
       'owner',
     );
     expect(await db.select().from(familyMembers)).toEqual(
