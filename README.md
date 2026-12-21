@@ -123,9 +123,11 @@ Owner and member display names must contain 1–50 Unicode code points after tri
 
 Only an active owner can use `FamilyMembersService.removeMember` to remove another member, including one with a disabled account or no account. After commit, the member disappears from the roster and loses access to this family. The account and other families are unaffected. A repeat removal returns the same 404 as a missing member.
 
-The membership retains its ID, account link, display name and join time for historical references. A future membership would use a new ID. Rejoining is not available yet.
+The membership retains its ID, account link, display name and join time for historical references. Rejoining creates a new membership ID.
 
-Only owners with active accounts can use the internal `FamilyInvitationsService` to create, list and revoke active invitations for their family. Invitations expire after 24 hours. Creation returns the token once. Only its SHA-256 digest is stored. Lists contain just the invitation ID and creation and expiry times. Revoking an invitation from another family or one already revoked, used or expired returns 404. Accepting invitations is not available yet.
+Only owners with active accounts can use the internal `FamilyInvitationsService` to create, list and revoke active invitations for their family. Invitations expire after 24 hours. Creation returns the token once. Only its SHA-256 digest is stored. Lists contain just the invitation ID and creation and expiry times. Revoking an invitation from another family or one already revoked, used or expired returns 404.
+
+Active accounts can call the internal `FamilyInvitationsService.acceptInvitation` with `token` and `displayName` and receive `familyId` and `memberId`. The issuer must still own the family and have an active account. The same display name rules apply. An unlinked member with a matching name stays separate. Each invitation admits one regular member. Existing members receive 409. Removed members need an invitation created after their latest removal. Unavailable invitations return 404. Failed attempts leave invitations unconsumed.
 
 </details>
 

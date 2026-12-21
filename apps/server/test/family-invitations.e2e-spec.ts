@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import {
   familyInvitations as invites,
   familyMembers,
@@ -73,4 +73,134 @@ it('requires an active owner for all invitation operations', () =>
       .set({ status: 'disabled' })
       .where(eq(users.id, owner.id));
     await denied(owner.id, 403);
+  }));
+
+const input = (token: string) => ({ token, displayName: ' 小李 ' });
+
+it('joins once without claiming a namesake and needs a new invitation after removal', () =>
+  withService(async (db, families, members, service) => {
+    const [owner, user] = await db.insert(users).values([{}, {}]).returning();
+    const { familyId } = await families.createFamily(owner.id, home);
+    await families.createFamily(user.id, home);
+    await members.addUnlinkedMember(owner.id, familyId, {
+      displayName: '小李',
+    });
+    const create = () => service.createInvitation(owner.id, familyId);
+    const join = (token: string) =>
+      service.acceptInvitation(user.id, input(token));
+    const { token } = await create();
+    const first = await join(token);
+    expect(await families.getFamily(user.id, familyId)).toMatchObject({
+      ...first,
+      role: 'member',
+      displayName: '小李',
+    });
+    const [used] = await db.select().from(invites);
+    expect(first).toEqual({ familyId, memberId: used.acceptedByMemberId });
+    await expect(join(token)).rejects.toMatchObject({ status: 404 });
+    const old = await create();
+    await expect(join(old.token)).rejects.toMatchObject({ status: 409 });
+    await members.removeMember(owner.id, familyId, first.memberId);
+    await expect(join(old.token)).rejects.toMatchObject({ status: 404 });
+    await db.execute(sql`
+      UPDATE family_invitations i SET created_at = m.removed_at
+      FROM family_members m
+      WHERE m.id = ${first.memberId} AND i.id = ${old.invitationId}
+    `);
+    await expect(join(old.token)).rejects.toMatchObject({ status: 404 });
+    const pending = await service.listActiveInvitations(owner.id, familyId);
+    expect(pending).toHaveLength(1);
+    expect(await db.select().from(familyMembers)).toHaveLength(4);
+    const next = await join((await create()).token);
+    expect(next.memberId).not.toBe(first.memberId);
+    const roster = await members.listMembers(user.id, familyId);
+    expect(roster.map((m) => m.hasAccount)).toEqual([true, false, true]);
+  }));
+
+it('rechecks both accounts and the original owner before consuming an invitation', () =>
+  withService(async (db, families, _, service) => {
+    const [owner, user] = await db.insert(users).values([{}, {}]).returning();
+    const { familyId } = await families.createFamily(owner.id, home);
+    const issue = () => service.createInvitation(owner.id, familyId);
+    const invite = await issue();
+    const accept = (data: unknown) => service.acceptInvitation(user.id, data);
+    const valid = input(invite.token);
+    const bad = (data: unknown) =>
+      expect(accept(data)).rejects.toMatchObject({ status: 400 });
+    await bad({ ...valid, displayName: ' ' });
+    await bad(input('bad'));
+    await bad({ ...valid, role: 'owner' });
+    await bad({ ...valid, familyId });
+    const disable = (id: string) =>
+      db.update(users).set({ status: 'disabled' }).where(eq(users.id, id));
+    await disable(user.id);
+    await expect(accept(valid)).rejects.toMatchObject({ status: 403 });
+    await db.update(users).set({ status: 'active' });
+    await disable(owner.id);
+    await expect(accept(valid)).rejects.toMatchObject({ status: 404 });
+    await db.update(users).set({ status: 'active' });
+    await db.update(familyMembers).set({ role: 'member' });
+    await expect(accept(valid)).rejects.toMatchObject({ status: 404 });
+    await db.update(familyMembers).set({ role: 'owner' });
+    const revoked = await issue();
+    await service.revokeInvitation(owner.id, familyId, revoked.invitationId);
+    const unavailable = (token: string) =>
+      expect(accept(input(token))).rejects.toMatchObject({ status: 404 });
+    await unavailable(revoked.token);
+    const expired = await issue();
+    await db
+      .update(invites)
+      .set({ expiresAt: new Date(0) })
+      .where(eq(invites.id, expired.invitationId));
+    await unavailable(expired.token);
+    await unavailable('a'.repeat(43));
+    await expect(accept(valid)).resolves.toMatchObject({ familyId });
+  }));
+
+it('serializes competing accepts and revocation across two connections', () =>
+  withService(async (db, families, _, a) => {
+    const [owner, one, two, three, four] = await db
+      .insert(users)
+      .values([{}, {}, {}, {}, {}])
+      .returning();
+    const { familyId } = await families.createFamily(owner.id, home);
+    const issue = () => a.createInvitation(owner.id, familyId);
+    const race = async (
+      left: Promise<unknown>,
+      right: Promise<unknown>,
+      status: number,
+    ) => {
+      const results = await Promise.allSettled([left, right]);
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      const failure = results.find((r) => r.status === 'rejected');
+      expect(failure).toMatchObject({ reason: { status } });
+    };
+    await withService(async (other, _f, _m, b) => {
+      const { rows } = await db.execute<{ name: string }>(
+        sql`select current_schema() as name`,
+      );
+      await other.execute(
+        sql`set search_path to ${sql.identifier(rows[0].name)}`,
+      );
+      const same = input((await issue()).token);
+      await race(
+        a.acceptInvitation(one.id, same),
+        b.acceptInvitation(two.id, same),
+        404,
+      );
+      const x = input((await issue()).token);
+      const y = input((await issue()).token);
+      await race(
+        a.acceptInvitation(three.id, x),
+        b.acceptInvitation(three.id, y),
+        409,
+      );
+      const last = await issue();
+      await race(
+        a.acceptInvitation(four.id, input(last.token)),
+        b.revokeInvitation(owner.id, familyId, last.invitationId),
+        404,
+      );
+    });
+    expect(await a.listActiveInvitations(owner.id, familyId)).toHaveLength(1);
   }));

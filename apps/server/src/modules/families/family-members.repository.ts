@@ -55,6 +55,23 @@ export class FamilyMembersRepository {
     return member;
   }
 
+  async join(
+    tx: DatabaseTransaction,
+    familyId: string,
+    userId: string,
+    displayName: string,
+  ): Promise<string | undefined> {
+    const [member] = await tx
+      .insert(familyMembers)
+      .values({ familyId, userId, displayName, role: 'member' })
+      .onConflictDoNothing({
+        target: [familyMembers.familyId, familyMembers.userId],
+        where: isNull(familyMembers.removedAt),
+      })
+      .returning({ id: familyMembers.id });
+    return member?.id;
+  }
+
   async lockForUpdate(
     tx: DatabaseTransaction,
     userId: string,
