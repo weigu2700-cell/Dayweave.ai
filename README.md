@@ -24,7 +24,7 @@ Consider a message like “Piano lesson on Friday at four. Dad will pick me up.�
 | Web and mobile | Both apps display a startup screen. Neither connects to the API yet. |
 | HTTP API | Only `GET /api/health` is exposed. Sign-in and family endpoints are pending. |
 | Server internals | The server creates a family and its owner in one transaction. Active accounts can view their families and member lists and change their own family display name. Owners can add and rename members without accounts and remove any non-owner member. |
-| Data and contracts | PostgreSQL stores users, families, memberships and family invitations. All three apps share TypeScript types for family roles and responses. |
+| Data and contracts | PostgreSQL stores users, families, memberships and family invitations. Server validates family requests with shared Zod schemas. Web and Mobile can import the inferred types. |
 
 Shared calendars, task assignment and AI suggestions are still in planning.
 
@@ -80,10 +80,10 @@ Run `bun run dev` for all three apps, or choose one command below.
 | [apps/web](apps/web) | Browser UI with Next.js App Router, React and Tailwind CSS |
 | [apps/mobile](apps/mobile) | Native screens and navigation with React Native and Expo Router |
 | [apps/server](apps/server) | NestJS on Fastify, input validation, access control and Drizzle transactions |
-| [packages/contracts](packages/contracts) | Type-only exports for `FamilyRole`, `FamilySummary`, `FamilyMemberSummary`, `AddUnlinkedMemberRequest` and `CreateFamilyResponse` |
+| [packages/contracts](packages/contracts) | Family request and response schemas, inferred types and distinct IDs for users, families, members and invitations |
 | [infra/postgres](infra/postgres) | Separate PostgreSQL instances for development and tests |
 
-Each app declares its own dependencies and keeps its own strict TypeScript configuration. Import shared types with `import type` from `@dayweave/contracts`. Keep database models and runtime validation in Server. After changing dependencies, run `bun install` at the root and update the single [bun.lock](bun.lock).
+Each app declares its own dependencies and keeps its own strict TypeScript configuration. Use `import type` from `@dayweave/contracts` when only types are needed. Server validates requests and enforces permissions. Its database models stay private. After changing dependencies, run `bun install` at the root and update the single [bun.lock](bun.lock).
 
 ## Local verification
 
@@ -119,7 +119,7 @@ Only the family’s owner with an active account can call `FamilyMembersService.
 
 With `FamilyMembersService.updateDisplayName`, active members can change their own display name in one family. Owners can also rename members without accounts. Nobody can rename another member with a linked account, even if that account is disabled. Only `displayName` can change. The account nickname and names in other families stay the same.
 
-After trimming, family names must contain 1–100 Unicode code points and member display names (including the owner's) must contain 1–50. The [shared validator](apps/server/src/modules/families/family-validation.ts) rejects NUL characters and unpaired surrogates in both fields.
+After trimming, family names must contain 1–100 Unicode code points and member display names (including the owner's) must contain 1–50. The [shared validator](packages/contracts/src/families.ts) rejects NUL characters and unpaired surrogates in both fields.
 
 Only an active owner can use `FamilyMembersService.removeMember` to remove another member, including one with a disabled account or no account. After commit, the member disappears from the roster and loses access to this family. The account and other families are unaffected. A repeat removal returns the same 404 as a missing member.
 
