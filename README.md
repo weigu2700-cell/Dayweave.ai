@@ -24,7 +24,7 @@ Consider a message like “Piano lesson on Friday at four. Dad will pick me up.�
 | Web and mobile | Both apps display a startup screen. Neither connects to the API yet. |
 | HTTP API | Only `GET /api/health` is exposed. Sign-in and family endpoints are pending. |
 | Server internals | The server creates a family and its owner in one transaction. Active accounts can view their families and member lists and change their own family display name. Owners can add and rename members without accounts and remove any non-owner member. |
-| Data and contracts | PostgreSQL stores users, families and memberships. All three apps share TypeScript types for family roles and responses. |
+| Data and contracts | PostgreSQL stores users, families, memberships and family invitations. All three apps share TypeScript types for family roles and responses. |
 
 Shared calendars, task assignment and AI suggestions are still in planning.
 
@@ -124,6 +124,8 @@ Owner and member display names must contain 1–50 Unicode code points after tri
 Only an active owner can use `FamilyMembersService.removeMember` to remove another member, including one with a disabled account or no account. After commit, the member disappears from the roster and loses access to this family. The account and other families are unaffected. A repeat removal returns the same 404 as a missing member.
 
 The membership retains its ID, account link, display name and join time for historical references. A future membership would use a new ID. Rejoining is not available yet.
+
+Only owners with active accounts can use the internal `FamilyInvitationsService` to create, list and revoke active invitations for their family. Invitations expire after 24 hours. Creation returns the token once. Only its SHA-256 digest is stored. Lists contain just the invitation ID and creation and expiry times. Revoking an invitation from another family or one already revoked, used or expired returns 404. Accepting invitations is not available yet.
 
 </details>
 

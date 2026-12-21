@@ -43,27 +43,34 @@ export class FamilyMembersService {
     familyId: unknown,
     input: unknown,
   ): Promise<FamilyMemberSummary> {
-    const target = z.uuid().safeParse(familyId);
     const parsed = memberInput.safeParse(input);
-    if (!target.success || !parsed.success) throw new BadRequestException();
+    if (!parsed.success) throw new BadRequestException();
+
+    return this.withOwner(userId, familyId, (tx, id) =>
+      this.members.addUnlinkedMember(tx, id, parsed.data.displayName),
+    );
+  }
+
+  async withOwner<T>(
+    userId: string,
+    familyId: unknown,
+    run: (
+      tx: DatabaseTransaction,
+      familyId: string,
+      memberId: string,
+    ) => Promise<T>,
+  ): Promise<T> {
+    const target = z.uuid().safeParse(familyId);
+    if (!target.success) throw new BadRequestException();
 
     return this.database.db.transaction(async (tx) => {
       const actor = await this.users.findActiveForShare(tx, userId);
       if (!actor) throw new ForbiddenException();
 
-      const role = await this.members.findRoleForShare(
-        tx,
-        actor.id,
-        target.data,
-      );
-      if (!role) throw new NotFoundException();
-      if (role !== 'owner') throw new ForbiddenException();
-
-      return this.members.addUnlinkedMember(
-        tx,
-        target.data,
-        parsed.data.displayName,
-      );
+      const member = await this.members.findForShare(tx, actor.id, target.data);
+      if (!member) throw new NotFoundException();
+      if (member.role !== 'owner') throw new ForbiddenException();
+      return run(tx, target.data, member.memberId);
     });
   }
 
