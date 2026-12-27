@@ -23,6 +23,7 @@ Consider a message like â€œPiano lesson on Friday at four. Dad will pick me up.â
 | --- | --- |
 | Web and mobile | Both apps display a startup screen. Neither connects to the API yet. |
 | HTTP API | Only `GET /api/health` is exposed. Sign-in and family endpoints are pending. |
+| Email verification | The internal service verifies six-digit codes and creates the account on first verification. Only an isolated test inbox is connected. Live mail and client sign-in are pending. |
 | Server internals | The server creates a family and its owner in one transaction. Active accounts can view their families and member lists and change their own family display name. Regular members can leave a family. Owners can add and rename members without accounts and remove any non-owner member. |
 | Data and contracts | PostgreSQL stores users, families, memberships and family invitations. Server validates family requests with shared Zod schemas. Web and Mobile can import the inferred types. |
 
@@ -101,6 +102,8 @@ Run `bun run check` after setup. It stops at the first failure. Server E2E tests
 ## Server reference
 
 The [server guide](apps/server/README.md) covers module structure, builds and migration recovery.
+
+Email addresses are trimmed and lowercased. Codes expire after five minutes, after five failed attempts or on successful use. Resending is limited to once per minute and replaces the previous code. Disabled accounts cannot sign in.
 
 <details>
 <summary>Family access rules</summary>
