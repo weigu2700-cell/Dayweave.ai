@@ -1,4 +1,6 @@
 {
+  "files": ["src/main.ts"],
+  "include": ["**/*"],
   "compilerOptions": {
     "module": "nodenext",
     "moduleResolution": "nodenext",
