@@ -7,6 +7,7 @@ import {
   familyMembers,
   users,
 } from '../src/database/schema/families.js';
+import { withMigrationDatabase } from '../src/database/migrate.js';
 import { withService } from './fixtures/family-service.js';
 
 const home = { name: '甲', displayName: '家长' };
@@ -216,4 +217,52 @@ it('serializes competing accepts and revocation across two connections', () =>
       );
     });
     expect(await a.listActiveInvitations(owner.id, familyId)).toHaveLength(1);
+  }));
+
+it('rejects a pre-leave invitation blocked by an uncommitted leave', () =>
+  withService(async (db, families, _, service) => {
+    const [owner, leaver, other] = await db
+      .insert(users)
+      .values([{}, {}, {}])
+      .returning();
+    assert(owner && leaver && other);
+    const { familyId } = await families.createFamily(owner.id, home);
+    const issue = () => service.createInvitation(owner.id, familyId);
+    const join = (id: UserId, token: string) =>
+      service.acceptInvitation(id, input(token));
+    const { memberId } = await join(leaver.id, (await issue()).token);
+    const old = await issue();
+    const {
+      rows: [session],
+    } = await db.execute<{ name: string; pid: number }>(
+      sql`select current_schema() as name, pg_backend_pid() as pid`,
+    );
+    assert(session);
+
+    // 退出未提交时真实连接会在成员唯一索引上等待，提交后旧邀请必须失效。
+    await withMigrationDatabase('test', async (writer) => {
+      const { pending } = await writer.transaction(async (tx) => {
+        await tx.execute(sql`UPDATE ${sql.identifier(session.name)}.family_members
+          SET removed_at = statement_timestamp() WHERE id = ${memberId}`);
+        const pending = Promise.allSettled([join(leaver.id, old.token)]);
+        await vi.waitFor(async () => {
+          const waiting = await tx.execute(sql`SELECT 1
+            WHERE pg_backend_pid() = ANY(pg_blocking_pids(${session.pid}))`);
+          expect(waiting.rowCount).toBe(1);
+        });
+        return { pending };
+      });
+      const [failed] = await pending;
+      expect(failed).toMatchObject({
+        status: 'rejected',
+        reason: { status: 404 },
+      });
+    });
+    expect(await db.$count(familyMembers)).toBe(2);
+    expect(await service.listActiveInvitations(owner.id, familyId)).toHaveLength(
+      1,
+    );
+    await expect(join(other.id, old.token)).resolves.toMatchObject({ familyId });
+    expect(await db.$count(familyMembers)).toBe(3);
+    expect(await service.listActiveInvitations(owner.id, familyId)).toEqual([]);
   }));
