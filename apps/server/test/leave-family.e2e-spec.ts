@@ -75,6 +75,7 @@ it('only permits an active account to leave its own regular membership', () =>
     await expect(leave(owner.id, ownerId)).rejects.toMatchObject({
       status: 403,
     });
+
     for (const [actor, id] of [
       [user.id, ownerId],
       [user.id, child.memberId],
@@ -85,15 +86,18 @@ it('only permits an active account to leave its own regular membership', () =>
     ] as const) {
       await expect(leave(actor, id)).rejects.toMatchObject({ status: 404 });
     }
+
     await db
       .update(users)
       .set({ status: 'disabled' })
       .where(eq(users.id, user.id));
+
     for (const actor of [user.id, userIdSchema.parse(randomUUID())]) {
       await expect(leave(actor, memberId)).rejects.toMatchObject({
         status: 403,
       });
     }
+
     expect(await members.listMembers(owner.id, familyId)).toHaveLength(3);
   }));
 
@@ -109,6 +113,7 @@ it.each(['leave', 'remove'])(
         token,
         displayName: '乙',
       });
+
       await withService(async (other, _, second) => {
         const {
           rows: [session],
@@ -137,14 +142,17 @@ it.each(['leave', 'remove'])(
                 ? second.leaveFamily(user.id, familyId, memberId)
                 : second.removeMember(owner.id, familyId, memberId),
             ]);
+
             await vi.waitFor(async () => {
               const waiting = await tx.execute(sql`SELECT 1
                 WHERE cardinality(pg_blocking_pids(${session.pid})) > 0
                   AND cardinality(pg_blocking_pids(${peer.pid})) > 0`);
               expect(waiting.rowCount).toBe(1);
             });
+
             return { pending };
           });
+
           const results = await pending;
           expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(
             1,
@@ -154,6 +162,7 @@ it.each(['leave', 'remove'])(
           });
         });
       });
+
       expect(await members.listMembers(owner.id, familyId)).toHaveLength(1);
     }),
 );

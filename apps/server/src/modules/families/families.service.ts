@@ -26,10 +26,17 @@ export class FamiliesService {
 
   async getFamily(userId: UserId, familyId: unknown): Promise<FamilySummary> {
     const parsed = familyIdSchema.safeParse(familyId);
-    if (!parsed.success) throw new BadRequestException();
+
+    if (!parsed.success) {
+      throw new BadRequestException();
+    }
 
     const [family] = await this.queryFamilies(userId, parsed.data);
-    if (!family) throw new NotFoundException();
+
+    if (!family) {
+      throw new NotFoundException();
+    }
+
     return family;
   }
 
@@ -41,7 +48,11 @@ export class FamiliesService {
       userId,
       familyId,
     );
-    if (result === null) throw new ForbiddenException();
+
+    if (result === null) {
+      throw new ForbiddenException();
+    }
+
     return result;
   }
 
@@ -50,12 +61,19 @@ export class FamiliesService {
     input: unknown,
   ): Promise<CreateFamilyResponse> {
     const parsed = createFamilyRequestSchema.safeParse(input);
-    if (!parsed.success) throw new BadRequestException();
+
+    if (!parsed.success) {
+      throw new BadRequestException();
+    }
+
     const { name, displayName } = parsed.data;
 
     return this.unitOfWork.transaction(async (tx) => {
       const creator = await tx.users.findActiveForShare(userId);
-      if (!creator) throw new ForbiddenException();
+
+      if (!creator) {
+        throw new ForbiddenException();
+      }
 
       const family = await tx.families.create(name);
       const owner = await tx.families.addOwner({

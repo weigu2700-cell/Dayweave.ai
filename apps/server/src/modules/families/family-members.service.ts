@@ -40,7 +40,10 @@ export class FamilyMembersService {
     input: unknown,
   ): Promise<FamilyMemberSummary> {
     const parsed = addUnlinkedMemberRequestSchema.safeParse(input);
-    if (!parsed.success) throw new BadRequestException();
+
+    if (!parsed.success) {
+      throw new BadRequestException();
+    }
 
     return this.withOwner(userId, familyId, (tx, id) =>
       tx.members.addUnlinkedMember(id, parsed.data.displayName),
@@ -57,15 +60,28 @@ export class FamilyMembersService {
     ) => Promise<T>,
   ): Promise<T> {
     const target = familyIdSchema.safeParse(familyId);
-    if (!target.success) throw new BadRequestException();
+
+    if (!target.success) {
+      throw new BadRequestException();
+    }
 
     return this.unitOfWork.transaction(async (tx) => {
       const actor = await tx.users.findActiveForShare(userId);
-      if (!actor) throw new ForbiddenException();
+
+      if (!actor) {
+        throw new ForbiddenException();
+      }
 
       const member = await tx.members.findForShare(actor.id, target.data);
-      if (!member) throw new NotFoundException();
-      if (member.role !== 'owner') throw new ForbiddenException();
+
+      if (!member) {
+        throw new NotFoundException();
+      }
+
+      if (member.role !== 'owner') {
+        throw new ForbiddenException();
+      }
+
       return run(tx, target.data, member.memberId);
     });
   }
@@ -77,7 +93,11 @@ export class FamilyMembersService {
     input: unknown,
   ): Promise<FamilyMemberSummary> {
     const parsed = updateParams.safeParse({ familyId, memberId, input });
-    if (!parsed.success) throw new BadRequestException();
+
+    if (!parsed.success) {
+      throw new BadRequestException();
+    }
+
     const {
       familyId: family,
       memberId: id,
@@ -87,11 +107,15 @@ export class FamilyMembersService {
     return this.unitOfWork.transaction(async (tx) => {
       const { actor, target } = await this.lockMembers(tx, userId, parsed.data);
       const self = actor.memberId === target.memberId;
+
       if (!self && (actor.role !== 'owner' || target.hasAccount)) {
         throw new ForbiddenException();
       }
 
-      if (target.displayName === displayName) return target;
+      if (target.displayName === displayName) {
+        return target;
+      }
+
       return tx.members.updateDisplayName(family, id, displayName);
     });
   }
@@ -102,13 +126,18 @@ export class FamilyMembersService {
     memberId: unknown,
   ): Promise<void> {
     const parsed = memberParams.safeParse({ familyId, memberId });
-    if (!parsed.success) throw new BadRequestException();
+
+    if (!parsed.success) {
+      throw new BadRequestException();
+    }
 
     await this.unitOfWork.transaction(async (tx) => {
       const { actor, target } = await this.lockMembers(tx, userId, parsed.data);
+
       if (actor.role !== 'owner' || target.role !== 'member') {
         throw new ForbiddenException();
       }
+
       await tx.members.markRemoved(parsed.data.familyId, target.memberId);
     });
   }
@@ -119,13 +148,23 @@ export class FamilyMembersService {
     memberId: unknown,
   ): Promise<void> {
     const parsed = memberParams.safeParse({ familyId, memberId });
-    if (!parsed.success) throw new BadRequestException();
+
+    if (!parsed.success) {
+      throw new BadRequestException();
+    }
 
     await this.unitOfWork.transaction(async (tx) => {
       const { actor, target } = await this.lockMembers(tx, userId, parsed.data);
+
       // 退出只针对本人这一次加入的关系，旧请求不能影响重新加入后的成员。
-      if (actor.memberId !== target.memberId) throw new NotFoundException();
-      if (actor.role !== 'member') throw new ForbiddenException();
+      if (actor.memberId !== target.memberId) {
+        throw new NotFoundException();
+      }
+
+      if (actor.role !== 'member') {
+        throw new ForbiddenException();
+      }
+
       await tx.members.markRemoved(parsed.data.familyId, actor.memberId);
     });
   }
@@ -136,13 +175,21 @@ export class FamilyMembersService {
     { familyId, memberId }: z.infer<typeof memberParams>,
   ): Promise<{ actor: FamilyMemberSummary; target: FamilyMemberSummary }> {
     const user = await tx.users.findActiveForShare(userId);
-    if (!user) throw new ForbiddenException();
+
+    if (!user) {
+      throw new ForbiddenException();
+    }
+
     const { actor, target } = await tx.members.lockForUpdate(
       user.id,
       familyId,
       memberId,
     );
-    if (!actor || !target) throw new NotFoundException();
+
+    if (!actor || !target) {
+      throw new NotFoundException();
+    }
+
     return { actor, target };
   }
 
@@ -151,14 +198,24 @@ export class FamilyMembersService {
     familyId: unknown,
   ): Promise<FamilyMemberSummary[]> {
     const parsed = familyIdSchema.safeParse(familyId);
-    if (!parsed.success) throw new BadRequestException();
+
+    if (!parsed.success) {
+      throw new BadRequestException();
+    }
 
     const members = await this.unitOfWork.members.listForActiveUser(
       userId,
       parsed.data,
     );
-    if (members === null) throw new ForbiddenException();
-    if (members.length === 0) throw new NotFoundException();
+
+    if (members === null) {
+      throw new ForbiddenException();
+    }
+
+    if (members.length === 0) {
+      throw new NotFoundException();
+    }
+
     return members;
   }
 }

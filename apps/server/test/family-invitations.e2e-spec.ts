@@ -50,6 +50,7 @@ it('returns the secret once and scopes active invitations to their family', () =
     await expect(crossFamily).rejects.toMatchObject({ status: 404 });
     await revoke(invitationId);
     expect(await list()).toEqual([]);
+
     for (const id of [invitationId, expired.invitationId, used.invitationId]) {
       await expect(revoke(id)).rejects.toMatchObject({ status: 404 });
     }
@@ -61,6 +62,7 @@ it('requires an active owner for all invitation operations', () =>
     assert(owner && user);
     const { familyId } = await families.createFamily(owner.id, home);
     const { invitationId } = await service.createInvitation(owner.id, familyId);
+
     const denied = async (id: UserId, status: number) => {
       const rejected = (action: Promise<unknown>) =>
         expect(action).rejects.toMatchObject({ status });
@@ -68,6 +70,7 @@ it('requires an active owner for all invitation operations', () =>
       await rejected(service.listActiveInvitations(id, familyId));
       await rejected(service.revokeInvitation(id, familyId, invitationId));
     };
+
     await denied(user.id, 404);
     const [link] = await db
       .insert(familyMembers)
@@ -178,6 +181,7 @@ it('serializes competing accepts and revocation across two connections', () =>
     assert(owner && one && two && three && four);
     const { familyId } = await families.createFamily(owner.id, home);
     const issue = () => a.createInvitation(owner.id, familyId);
+
     const race = async (
       left: Promise<unknown>,
       right: Promise<unknown>,
@@ -188,6 +192,7 @@ it('serializes competing accepts and revocation across two connections', () =>
       const failure = results.find((r) => r.status === 'rejected');
       expect(failure).toMatchObject({ reason: { status } });
     };
+
     await withService(async (other, _f, _m, b) => {
       const { rows } = await db.execute<{ name: string }>(
         sql`select current_schema() as name`,
@@ -216,6 +221,7 @@ it('serializes competing accepts and revocation across two connections', () =>
         404,
       );
     });
+
     expect(await a.listActiveInvitations(owner.id, familyId)).toHaveLength(1);
   }));
 
@@ -245,19 +251,23 @@ it('rejects a pre-leave invitation blocked by an uncommitted leave', () =>
         await tx.execute(sql`UPDATE ${sql.identifier(session.name)}.family_members
           SET removed_at = statement_timestamp() WHERE id = ${memberId}`);
         const pending = Promise.allSettled([join(leaver.id, old.token)]);
+
         await vi.waitFor(async () => {
           const waiting = await tx.execute(sql`SELECT 1
             WHERE pg_backend_pid() = ANY(pg_blocking_pids(${session.pid}))`);
           expect(waiting.rowCount).toBe(1);
         });
+
         return { pending };
       });
+
       const [failed] = await pending;
       expect(failed).toMatchObject({
         status: 'rejected',
         reason: { status: 404 },
       });
     });
+
     expect(await db.$count(familyMembers)).toBe(2);
     expect(await service.listActiveInvitations(owner.id, familyId)).toHaveLength(
       1,

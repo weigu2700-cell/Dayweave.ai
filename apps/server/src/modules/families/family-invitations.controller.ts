@@ -26,7 +26,10 @@ export class FamilyInvitationsController {
     @Req() request: AuthenticatedRequest,
     @Param('familyId') familyId: string,
   ) {
-    if (request.body !== undefined) throw new BadRequestException();
+    if (request.body !== undefined) {
+      throw new BadRequestException();
+    }
+
     return this.invitations.createInvitation(request.session.userId, familyId);
   }
 
@@ -48,7 +51,10 @@ export class FamilyInvitationsController {
     @Param('familyId') familyId: string,
     @Param('invitationId') invitationId: string,
   ) {
-    if (request.body !== undefined) throw new BadRequestException();
+    if (request.body !== undefined) {
+      throw new BadRequestException();
+    }
+
     return this.invitations.revokeInvitation(
       request.session.userId,
       familyId,

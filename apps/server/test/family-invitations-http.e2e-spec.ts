@@ -65,6 +65,7 @@ it('restricts invitation management to the owner of the issuing family', () =>
       const { familyId } = createFamilyResponseSchema.parse(created.json());
       return `/api/families/${familyId}/invitations`;
     }
+
     const path = await createPath();
     const another = await createPath();
     const create = async () =>
@@ -73,6 +74,7 @@ it('restricts invitation management to the owner of the issuing family', () =>
       );
     const { token, invitationId } = await create();
     const item = `${path}/${invitationId}`;
+
     async function denied(status: number) {
       expect((await other('GET', path)).statusCode).toBe(status);
       expect((await other('POST', path)).statusCode).toBe(status);
@@ -104,6 +106,7 @@ it('requires a session even when the caller knows the invitation secret', () =>
     const { invitationId, token } = createFamilyInvitationResponseSchema.parse(
       (await owner('POST', path)).json(),
     );
+
     for (const request of [
       { method: 'GET', url: path },
       { method: 'POST', url: path },
@@ -126,6 +129,7 @@ it('allows accepting invitations only from trusted browser origins', () =>
       created.json(),
     );
     const origin = 'http://localhost:3000';
+
     for (const [url, method] of [
       [path, 'GET'],
       [path, 'POST'],
@@ -142,6 +146,7 @@ it('allows accepting invitations only from trusted browser origins', () =>
         'Authorization',
       );
     }
+
     const session = await app.get(SessionsService).issue(otherId);
     const denied = await app.inject({
       method: 'POST',

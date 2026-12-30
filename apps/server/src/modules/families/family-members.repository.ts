@@ -153,7 +153,10 @@ export class DrizzleMembersRepository {
       );
 
     // 启用账号没有目标家庭的成员关系时，左连接仍保留一行。
-    if (rows.length === 0) return null;
+    if (rows.length === 0) {
+      return null;
+    }
+
     return rows.flatMap(({ member }) => member ?? []);
   }
 }

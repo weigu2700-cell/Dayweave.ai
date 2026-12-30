@@ -68,7 +68,10 @@ export class DrizzleFamiliesRepository {
       .orderBy(desc(familyMembers.joinedAt), familyMembers.familyId);
 
     // 左连接保留启用账号，即使没有匹配的成员关系。
-    if (rows.length === 0) return null;
+    if (rows.length === 0) {
+      return null;
+    }
+
     return rows.flatMap(({ family, member }) =>
       family && member ? [{ ...family, ...member }] : [],
     );

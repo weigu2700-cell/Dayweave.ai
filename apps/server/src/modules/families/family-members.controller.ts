@@ -65,7 +65,10 @@ export class FamilyMembersController {
     @Param('familyId') familyId: string,
     @Param('memberId') memberId: string,
   ) {
-    if (request.body !== undefined) throw new BadRequestException();
+    if (request.body !== undefined) {
+      throw new BadRequestException();
+    }
+
     return this.members.removeMember(
       request.session.userId,
       familyId,
@@ -80,7 +83,10 @@ export class FamilyMembersController {
     @Param('familyId') familyId: string,
     @Param('memberId') memberId: string,
   ) {
-    if (request.body !== undefined) throw new BadRequestException();
+    if (request.body !== undefined) {
+      throw new BadRequestException();
+    }
+
     return this.members.leaveFamily(request.session.userId, familyId, memberId);
   }
 }
