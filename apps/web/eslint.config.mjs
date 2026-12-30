@@ -16,7 +16,16 @@ const domains = {
   ],
 };
 
+const desk = "src/features/families/desk";
+const deskSections = ["navigation", "capture", "tasks", "editor", "agenda"];
+
 const zones = [
+  { target: [`${desk}/shared`, `${desk}/types.ts`], from: desk, except: ["shared", "types.ts"] },
+  ...deskSections.map((name) => ({
+    target: `${desk}/${name}`,
+    from: desk,
+    except: [name, "shared", "types.ts"],
+  })),
   { target: ["src/lib", "src/config", "src/components"], from: ["src/app", "src/features"] },
   { target: "src/features", from: "src/app" },
   ...Object.entries(domains).map(([name, allowed]) => ({

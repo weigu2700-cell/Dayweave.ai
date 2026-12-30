@@ -5,10 +5,10 @@ import { StepEditor } from "@dayweave/ui/web/step-editor";
 import { TaskFields } from "@dayweave/ui/web/task-fields";
 import { CalendarDays, Check, LoaderCircle, Plus, Sparkles, Undo2 } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { Category, Person } from "./types";
-import editor from "./task-editor.module.css";
-import { isGenerateKey } from "./generate-key";
+import type { Category, Person } from "../types";
+import { isGenerateKey } from "../shared/generate-key";
 import styles from "./composer.module.css";
+import motion from "../shared/motion.module.css";
 
 export type Seed = { text: string; category: Category; date: string | null };
 type ManualFields = Partial<Omit<CreateTask, "title">>;
@@ -140,17 +140,15 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
             }
           }
         }} />
-      <Collapsible.Panel data-desk-reveal inert={!expanded}>
-        <div className={styles.options}>
-          <div className={editor.fields}>
-            <TaskFields value={draft} assignees={assignees} onChange={changeFields} />
-          </div>
+      <Collapsible.Panel data-panel className={motion.reveal} inert={!expanded}>
+        <div className={`${styles.options} grid min-w-0 gap-2 px-1.5`}>
+          <TaskFields value={draft} assignees={assignees} onChange={changeFields} />
           <StepEditor limit={maxTaskSteps} steps={draft.steps ?? []} busy={busy}
             change={(steps) => changeFields({ steps: steps.length ? steps : undefined })} />
         </div>
       </Collapsible.Panel>
       {error && <p role="alert">{error}</p>}
-      <div className={styles.actions}>
+      <div className={`${styles.actions} flex flex-wrap items-center gap-1.5`}>
         <Collapsible.Trigger>
           <CalendarDays size={15} />{expanded ? "收起详情" : "日期和分类"}
         </Collapsible.Trigger>

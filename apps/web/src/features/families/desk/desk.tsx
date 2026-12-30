@@ -4,17 +4,17 @@ import type { CreateTask } from "@dayweave/contracts";
 import { LayoutGrid, List } from "lucide-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import type { SyncNote } from "../api/note";
-import { DeskHeader } from "./desk-header";
-import { Composer, type Seed } from "./composer";
-import { DayRail } from "./day-rail";
-import { Navigation } from "./navigation";
-import { TaskEditor, type EditTask } from "./task-editor";
-import { SpaceMenu } from "./space-menu";
-import { TaskTiles } from "./task-tiles";
+import { DeskHeader } from "./navigation/desk-header";
+import { Composer, type Seed } from "./capture/composer";
+import { DayRail } from "./agenda/day-rail";
+import { Navigation } from "./navigation/navigation";
+import { TaskEditor, type EditTask } from "./editor/task-editor";
+import { SpaceMenu } from "./navigation/space-menu";
+import { TaskTiles } from "./tasks/task-tiles";
 import type { Category, Item, Person } from "./types";
 import { deskView } from "./view";
 import styles from "./desk.module.css";
-import "./desk-motion.css";
+import motion from "./shared/motion.module.css";
 
 type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
   note?: SyncNote;
@@ -97,7 +97,7 @@ export function Desk({ note, title, items, today, people, busy, generate, save, 
   const progress = visible.length ? done / visible.length : 0;
 
   return (
-    <div className={styles.desk} data-desk data-hidden={hidden}>
+    <div className={`${styles.desk} ${motion.surface}`} data-desk data-hidden={hidden}>
       <Navigation busy={busy} people={people} demo={demo} selected={selected} choose={choose} counts={counts} action={action} />
       <div className={styles.center}>
         <DeskHeader title={title} people={people} toggle={() => setHidden(!hidden)} action={action} />
@@ -131,12 +131,13 @@ export function Desk({ note, title, items, today, people, busy, generate, save, 
       {undo && <div className="fixed bottom-5 left-1/2 z-10 -translate-x-1/2">{undo}</div>}
       <Dialog.Root open={!!panel} onOpenChange={(open) => !open && setPanel("")}>
         <Dialog.Portal>
-          <Dialog.Backdrop data-desk-backdrop className="fixed inset-0 z-20 bg-slate-900/20 backdrop-blur-[2px]" />
+          <Dialog.Backdrop className={`${motion.backdrop} fixed inset-0 z-20 bg-slate-900/20 backdrop-blur-[2px]`} />
           {detail && edit ? (
             <TaskEditor open={!!panel} key={detail.taskId} item={detail} busy={busy} people={people} save={edit}
               suggest={suggest} close={() => setPanel("")} locate={() => choose(detail.date ?? "稍后安排")} />
           ) : (
-            <Dialog.Popup inert={!panel} data-desk-popup className="panel fixed top-1/2 left-1/2 z-30 grid max-h-[85vh] w-[min(92vw,476px)] -translate-1/2 gap-4 overflow-auto">
+            <Dialog.Popup inert={!panel}
+              className={`${motion.popup} panel fixed top-1/2 left-1/2 z-30 grid max-h-[85vh] w-[min(92vw,476px)] -translate-1/2 gap-4 overflow-auto`}>
               <Dialog.Title>{detail ? "记事详情" : "家庭管理"}</Dialog.Title>
               {detail ? (
                 <>

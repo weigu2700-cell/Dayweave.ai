@@ -1,12 +1,5 @@
 @reference "tailwindcss";
 
-.rail {
-  @apply flex h-full min-w-0 flex-col border-l border-[#e9ebf0] bg-white;
-  --edge: clamp(18px, 1.65vw, 32px);
-}
-
-.scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--edge) 20px; }
-.summary { @apply grid grid-cols-3 text-center text-xs text-slate-500; }
 .summary span { @apply block py-1; }
 .summary strong { @apply mt-1 block text-xl font-semibold text-[#333b4c] tabular-nums; }
 .summary .pending { color: #3566d1; }
@@ -27,8 +20,6 @@
 .paper textarea:focus-visible { @apply rounded-md outline-2 outline-offset-2 outline-[#95b0f1]; }
 .paper .save { @apply h-7 shrink-0 bg-blue-50 px-2 font-medium text-blue-700 enabled:hover:bg-blue-100; }
 .cover { height: clamp(42px, 6.5vh, 66px); background: url("/desk/cover.webp") 50% 64% / cover; }
-.event { width: 100%; gap: 12px; padding: 8px 0; border-bottom: 1px solid #eceef1; border-radius: 0; text-align: left; }
-
 @media (max-height: 700px) {
   .scroll > section:first-child { padding-bottom: 10px; }
   .scroll h2 { height: 52px; }
