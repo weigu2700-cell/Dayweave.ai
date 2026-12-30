@@ -1,5 +1,5 @@
 import type { FamilySummary } from "@dayweave/contracts";
-import { roleLabel } from "../role-label";
+import { roleLabel } from "./labels";
 import styles from "./family-banner.module.css";
 
 export function FamilyBanner({ family, title }: { family: FamilySummary | null; title: string }) {

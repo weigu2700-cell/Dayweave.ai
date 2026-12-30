@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { FamilyNavigation } from "@/features/families/components/family-navigation";
+import { FamilyNavigation } from "@/features/families/navigation/family-navigation";
 
 export default function FamiliesLayout({ children }: { children: React.ReactNode }) {
   return (

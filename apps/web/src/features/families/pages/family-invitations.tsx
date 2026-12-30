@@ -1,7 +1,7 @@
 "use client";
 
 import { Invitations } from "@/features/invitations/components/invitations";
-import { Workspace } from "./workspace";
+import { Workspace } from "../workspace/workspace";
 
 export function FamilyInvitations() {
   return (

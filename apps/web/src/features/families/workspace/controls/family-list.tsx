@@ -1,7 +1,7 @@
 import type { FamilySummary } from "@dayweave/contracts";
 import Link from "next/link";
 import { routes } from "@/config/routes";
-import { roleLabel } from "../role-label";
+import { roleLabel } from "../labels";
 
 type FamilyListProps = {
   families: FamilySummary[];

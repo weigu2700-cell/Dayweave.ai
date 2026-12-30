@@ -1,5 +1,5 @@
-import { createFamily } from "../api/families";
-import type { useWorkspace } from "../hooks/use-workspace";
+import { createFamily } from "../../api/families";
+import type { useWorkspace } from "../../hooks/use-workspace";
 
 type CreateFamilyProps = Pick<ReturnType<typeof useWorkspace>, "run" | "refresh"> & {
   token: string;
