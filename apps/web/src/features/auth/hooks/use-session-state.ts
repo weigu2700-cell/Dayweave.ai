@@ -1,14 +1,10 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/http/client";
 import { restore, revokeSession, type Session } from "@/features/auth/api/session";
-import { Workspace } from "@/features/families/components/workspace";
-import { Login } from "@/features/auth/components/login";
 
 const key = "dayweave.session";
 
-export default function Home() {
+export function useSessionState() {
   const activeToken = useRef<string | null>(null);
   const [session, setSession] = useState<Session | null>();
   const [message, setMessage] = useState("");
@@ -29,6 +25,7 @@ export default function Home() {
     } catch {
       // 存储权限可能已撤回，仍需立即清空页面身份。
     }
+    setBusy(false);
     setSession(null);
     setMessage("");
   }
@@ -75,26 +72,9 @@ export default function Home() {
       if (error instanceof ApiError && error.status === 401) signOut(session.token);
       else setMessage("未能退出，请检查本机服务后重试。");
     } finally {
-      setBusy(false);
+      if (activeToken.current === session.token) setBusy(false);
     }
   }
 
-  if (session === null) return <Login onLogin={signIn} />;
-  if (!session) return (
-    <main className="grid min-h-dvh place-content-center gap-4">
-      <p role="status">{message || "正在恢复登录…"}</p>
-      {message && <button onClick={() => location.reload()}>重新加载</button>}
-    </main>
-  );
-
-  return (
-    <main className="mx-auto max-w-5xl px-5 py-8">
-      <header className="mb-6 flex items-center justify-between">
-        <strong className="brand">DayWeave.ai</strong>
-        <button disabled={busy} onClick={logout}>退出登录</button>
-      </header>
-      {message && <p role="alert">{message}</p>}
-      <Workspace token={session.token} onExpired={() => signOut(session.token)} />
-    </main>
-  );
+  return { session, signIn, signOut, logout, busy, message };
 }
