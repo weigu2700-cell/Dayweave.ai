@@ -1,0 +1,146 @@
+import { randomUUID } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+
+const api = "http://127.0.0.1:4000/api";
+const token = "a".repeat(43);
+const expiresAt = new Date(Date.now() + 3600_000).toISOString();
+const families = ["春日小屋", "夏日小屋"].map((name) => ({
+  familyId: randomUUID(), memberId: randomUUID(), name, displayName: "小雨", role: "owner",
+}));
+const [first, second] = families;
+const familyPath = `/families/${second.familyId}`;
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+test.beforeEach(async ({ page }) => {
+  // 保留联调要求的浏览器来源，同时避开开发中的 3000 端口。
+  await page.route("**/*", (route) => route.abort());
+  await page.route("http://localhost:3000/**", (route) =>
+    route.continue({ url: route.request().url().replace("localhost:3000", "127.0.0.1:4300") }),
+  );
+  await page.route(`${api}/**`, async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.slice(4);
+    if (path === "/auth/email/login") {
+      const next = request.postDataJSON().email === "new@example.test" ? "b".repeat(43) : token;
+      return route.fulfill({ json: { token: next, expiresAt } });
+    }
+    if (!request.headers().authorization) return route.fulfill({ status: 401 });
+    if (path === "/auth/session") return route.fulfill({ json: { userId: randomUUID(), expiresAt } });
+    if (path === "/families") return route.fulfill({ json: families });
+    const current = families.find((family) => path === `/families/${family.familyId}`);
+    if (current) return route.fulfill({ json: current });
+    if (path === familyPath + "/invitations") {
+      return route.fulfill({
+        status: 201,
+        json: {
+          invitationId: randomUUID(), token: "i".repeat(43),
+          createdAt: new Date().toISOString(), expiresAt,
+        },
+      });
+    }
+    return route.fulfill({ status: 404 });
+  });
+});
+
+async function login(page: Page, email = "one@example.test") {
+  await expect(page).toHaveURL("/login");
+  await page.getByLabel("测试邮箱").fill(email);
+  await page.getByLabel("邮箱验证码").fill("123456");
+  await button(page, "登录").click();
+  await expect(page).toHaveURL("/families");
+  await expect(page.getByRole("heading", { name: first.name })).toBeVisible();
+}
+
+async function showCode(page: Page) {
+  await page.getByRole("link", { name: "邀请管理" }).click();
+  await button(page, "创建邀请").click();
+  await expect(page.locator("code")).toBeVisible();
+}
+
+test("直达受保护地址、恢复、切换和后退都不会带回旧邀请码", async ({ page }) => {
+  await page.goto(familyPath + "/members");
+  await login(page);
+  await page.getByRole("link", { name: new RegExp(second.name) }).click();
+  await expect(page).toHaveURL(familyPath);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: second.name })).toBeVisible();
+  await showCode(page);
+  await page.getByRole("link", { name: new RegExp(first.name) }).click();
+  await expect(page.getByRole("heading", { name: first.name })).toBeVisible();
+  await expect(page.locator("code")).toHaveCount(0);
+  await page.goBack();
+  await expect(button(page, "创建邀请")).toBeVisible();
+  await expect(page.locator("code")).toHaveCount(0);
+});
+
+test("上个页面迟到的 401 仍会清除同一会话和邀请码", async ({ page }) => {
+  await page.goto("/families");
+  await login(page);
+  await page.getByRole("link", { name: new RegExp(second.name) }).click();
+  await expect(page.getByRole("heading", { name: second.name })).toBeVisible();
+  const reply = Promise.withResolvers<void>();
+  const members = api + familyPath + "/members";
+  await page.route(members, async (route) => {
+    await reply.promise;
+    await route.fulfill({ status: 401 });
+  });
+  const loading = page.waitForRequest(members);
+  await page.getByRole("link", { name: "家庭成员" }).click();
+  await loading;
+  await page.goBack();
+  await showCode(page);
+  reply.resolve();
+  await expect(page).toHaveURL("/login");
+  await expect(page.locator("code")).toHaveCount(0);
+  expect(await page.evaluate(() => sessionStorage.getItem("dayweave.session"))).toBeNull();
+});
+
+test("跨页读取失败也要告知创建已成功", async ({ page }) => {
+  await page.goto("/families");
+  await login(page);
+  await page.route(api + "/families", (route) => {
+    if (route.request().method() === "GET") return route.abort();
+    return route.fulfill({
+      status: 201, json: { familyId: second.familyId, memberId: second.memberId },
+    });
+  });
+  await page.getByText("创建新家庭").click();
+  await page.getByLabel("家庭名称").fill(second.name);
+  await page.getByLabel("我的称呼").fill("小雨");
+  await button(page, "创建家庭").click();
+  await expect(page).toHaveURL(familyPath);
+  const alert = page.getByRole("main").getByRole("alert");
+  await expect(alert).toContainText("家庭已创建，但未能加载最新数据");
+});
+
+test("旧账号的退出响应不能清空新会话或提前解除退出按钮禁用", async ({ page }) => {
+  await page.goto("/families");
+  await login(page);
+  const firstExit = Promise.withResolvers<void>();
+  const secondExit = Promise.withResolvers<void>();
+  const session = api + "/auth/session";
+  await page.route(session, async (route) => {
+    const old = route.request().headers().authorization === "Bearer " + token;
+    await (old ? firstExit : secondExit).promise;
+    await route.fulfill({ status: old ? 204 : 503 });
+  });
+  const logout = button(page, "退出登录");
+  const pending = page.waitForRequest(session);
+  await logout.click();
+  await pending;
+  await page.route(api + "/families", (route) => route.fulfill({ status: 401 }), { times: 1 });
+  await button(page, "刷新列表").click();
+  await login(page, "new@example.test");
+  const nextRequest = page.waitForRequest(session);
+  await logout.click();
+  await nextRequest;
+  const delivered = page.waitForResponse(session);
+  firstExit.resolve();
+  await (await delivered).finished();
+  await expect(logout).toBeDisabled();
+  secondExit.resolve();
+  await expect(page.getByText(/未能退出/)).toBeVisible();
+  await expect(logout).toBeEnabled();
+  await expect(page).toHaveURL("/families");
+  expect(await page.evaluate(() => sessionStorage.getItem("dayweave.session"))).toBe("b".repeat(43));
+});
