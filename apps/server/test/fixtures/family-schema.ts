@@ -9,6 +9,7 @@ export function withFamilySchema(run: (db: NodePgDatabase) => Promise<void>) {
     const schema = `family_test_${randomUUID()}`;
     const id = sql.identifier(schema);
     await db.execute(sql`CREATE SCHEMA ${id}`);
+
     try {
       await db.execute(sql`SET search_path TO ${id}`);
       await migrate(db, {

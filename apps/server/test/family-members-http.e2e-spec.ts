@@ -17,6 +17,7 @@ it('allows the owner to manage unlinked members without exposing account IDs', (
     );
     const members = `/api/families/${familyId}/members`;
     const input = { displayName: ' 孩子 ' };
+
     for (const request of [
       { method: 'GET', url: members },
       { method: 'POST', url: members, payload: input },
@@ -28,6 +29,7 @@ it('allows the owner to manage unlinked members without exposing account IDs', (
       expect(anonymous.statusCode).toBe(401);
       expect(anonymous.headers['www-authenticate']).toBe('Bearer');
     }
+
     expect((await other('GET', members)).statusCode).toBe(404);
     const forged = await owner('POST', members, { ...input, userId: otherId });
     expect(forged.statusCode).toBe(400);
@@ -74,6 +76,7 @@ it('binds editing and leaving to the current account and membership', () =>
     );
     const members = `/api/families/${familyId}/members`;
     const invitations = app.get(FamilyInvitationsService);
+
     async function join() {
       const { token } = await invitations.createInvitation(ownerId, familyId);
       return invitations.acceptInvitation(otherId, {
@@ -81,6 +84,7 @@ it('binds editing and leaving to the current account and membership', () =>
         displayName: '乙',
       });
     }
+
     const first = await join();
     const target = `${members}/${first.memberId}`;
     const rename = { displayName: '新称呼' };
@@ -149,6 +153,7 @@ it('allows member writes from the configured web origin only on their routes', (
     expect(leave.headers['access-control-allow-headers']).toContain(
       'Authorization',
     );
+
     for (const method of ['PATCH', 'DELETE']) {
       const headers = { origin, 'access-control-request-method': method };
       const allowed = await app.inject({

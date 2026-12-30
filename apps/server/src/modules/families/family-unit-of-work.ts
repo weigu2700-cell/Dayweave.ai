@@ -91,6 +91,7 @@ export abstract class FamilyUnitOfWork {
   // 事务外只开放无需加锁的查询。
   abstract readonly families: Pick<FamiliesRepository, 'findForActiveUser'>;
   abstract readonly members: Pick<FamilyMembersRepository, 'listForActiveUser'>;
+
   abstract transaction<T>(
     run: (repos: FamilyTransaction) => Promise<T>,
   ): Promise<T>;

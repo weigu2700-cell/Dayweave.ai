@@ -66,6 +66,7 @@ it('rejects invalid names and client-supplied identity or role', () =>
   withService(async (db, service) => {
     const [user] = await db.insert(users).values({}).returning();
     assert(user);
+
     for (const invalid of [
       { name: '  ' },
       { displayName: '\t' },
@@ -79,6 +80,7 @@ it('rejects invalid names and client-supplied identity or role', () =>
         service.createFamily(user.id, { ...input, ...invalid }),
       ).rejects.toThrow(BadRequestException);
     }
+
     expect(await db.$count(families)).toBe(0);
   }));
 
@@ -89,11 +91,13 @@ it('rejects disabled and missing accounts without creating a family', () =>
       .values({ status: 'disabled' })
       .returning();
     assert(user);
+
     for (const id of [user.id, userIdSchema.parse(randomUUID())]) {
       await expect(service.createFamily(id, input)).rejects.toThrow(
         ForbiddenException,
       );
     }
+
     expect(await db.$count(families)).toBe(0);
   }));
 
@@ -129,18 +133,22 @@ it('rechecks the account when a concurrent disable commits first', () =>
         const pending = Promise.allSettled([
           service.createFamily(user.id, input),
         ]);
+
         await vi.waitFor(async () => {
           const waiting = await tx.execute(sql`SELECT 1
             WHERE pg_backend_pid() = ANY(pg_blocking_pids(${session.pid}))`);
           expect(waiting.rowCount).toBe(1);
         });
+
         return { pending };
       });
+
       const [result] = await pending;
       expect(result).toMatchObject({
         status: 'rejected',
         reason: expect.any(ForbiddenException),
       });
     });
+
     expect(await db.$count(families)).toBe(0);
   }));

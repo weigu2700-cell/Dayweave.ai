@@ -53,25 +53,43 @@ export class FamilyInvitationsService {
     input: unknown,
   ): Promise<AcceptFamilyInvitationResponse> {
     const parsed = acceptFamilyInvitationRequestSchema.safeParse(input);
-    if (!parsed.success) throw new BadRequestException();
+
+    if (!parsed.success) {
+      throw new BadRequestException();
+    }
+
     const { token, displayName } = parsed.data;
 
     return this.unitOfWork.transaction(async (tx) => {
       const user = await tx.users.findActiveForShare(userId);
-      if (!user) throw new ForbiddenException();
+
+      if (!user) {
+        throw new ForbiddenException();
+      }
+
       const invite = await tx.invitations.lockActive(hashToken(token));
-      if (!invite) throw new NotFoundException();
+
+      if (!invite) {
+        throw new NotFoundException();
+      }
 
       const { familyId } = invite;
       const memberId = await tx.members.join(familyId, user.id, displayName);
-      if (!memberId) throw new ConflictException();
+
+      if (!memberId) {
+        throw new ConflictException();
+      }
 
       const accepted = await tx.invitations.accept(
         invite.id,
         user.id,
         memberId,
       );
-      if (!accepted) throw new NotFoundException();
+
+      if (!accepted) {
+        throw new NotFoundException();
+      }
+
       return { familyId, memberId };
     });
   }
@@ -91,10 +109,17 @@ export class FamilyInvitationsService {
     invitationId: unknown,
   ): Promise<void> {
     const parsed = invitationIdSchema.safeParse(invitationId);
-    if (!parsed.success) throw new BadRequestException();
+
+    if (!parsed.success) {
+      throw new BadRequestException();
+    }
+
     await this.members.withOwner(userId, familyId, async (tx, id) => {
       const revoked = await tx.invitations.revoke(id, parsed.data);
-      if (!revoked) throw new NotFoundException();
+
+      if (!revoked) {
+        throw new NotFoundException();
+      }
     });
   }
 }

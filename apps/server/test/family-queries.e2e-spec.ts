@@ -51,11 +51,13 @@ it('returns only the caller’s summaries with family-specific roles and names',
       { ...b, ...otherHome, role: 'owner' },
     ]);
     const notFound = new NotFoundException().getResponse();
+
     for (const id of [a.familyId, randomUUID()]) {
       const denied = service.getFamily(other.id, id);
       await expect(denied).rejects.toHaveProperty('status', 404);
       await expect(denied).rejects.toHaveProperty('response', notFound);
     }
+
     await members.removeMember(other.id, b.familyId, member.id);
     expect(await service.listMyFamilies(user.id)).toStrictEqual([owner]);
     await expect(service.getFamily(user.id, b.familyId)).rejects.toThrow(
@@ -69,15 +71,18 @@ it('distinguishes an empty list from a disabled or missing account', () =>
     assert(user);
     expect(await service.listMyFamilies(user.id)).toStrictEqual([]);
     const { familyId } = await service.createFamily(user.id, home);
+
     for (const invalid of [undefined, 'invalid']) {
       await expect(service.getFamily(user.id, invalid)).rejects.toThrow(
         BadRequestException,
       );
     }
+
     await db
       .update(users)
       .set({ status: 'disabled' })
       .where(eq(users.id, user.id));
+
     for (const id of [user.id, userIdSchema.parse(randomUUID())]) {
       await expect(service.listMyFamilies(id)).rejects.toThrow(
         ForbiddenException,

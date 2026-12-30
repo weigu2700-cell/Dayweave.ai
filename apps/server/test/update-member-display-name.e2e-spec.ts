@@ -44,6 +44,7 @@ it('updates only the family display name for self or an unlinked member', () =>
     const { owner, user, familyId, parent, linked, child } = await seed(db);
     const other = await service.createFamily(owner.id, secondHome);
     const name = '😀'.repeat(50);
+
     for (const [userId, target, displayName] of [
       [owner.id, parent, name],
       [user.id, linked, '家'],
@@ -66,6 +67,7 @@ it('updates only the family display name for self or an unlinked member', () =>
       const roster = await members.listMembers(user.id, familyId);
       expect(roster).toContainEqual(result);
     }
+
     const saved = await db.select().from(familyMembers);
     expect(saved).toEqual(
       expect.arrayContaining([
@@ -95,6 +97,7 @@ it('denies edits to other accounts and hides inaccessible families and members',
     const rename = (actor: UserId, id: string, displayName = '新') =>
       members.updateDisplayName(actor, familyId, id, { displayName });
     const missing = new NotFoundException().getResponse();
+
     for (const [actor, id] of [
       [outsider.id, child.id],
       [owner.id, other.memberId],
@@ -103,21 +106,26 @@ it('denies edits to other accounts and hides inaccessible families and members',
       const denied = rename(actor, id);
       await expect(denied).rejects.toHaveProperty('response', missing);
     }
+
     await expect(rename(owner.id, linked.id, '乙')).rejects.toThrow(
       ForbiddenException,
     );
+
     for (const id of [parent.id, child.id]) {
       await expect(rename(user.id, id)).rejects.toThrow(ForbiddenException);
     }
+
     await db
       .update(users)
       .set({ status: 'disabled' })
       .where(eq(users.id, user.id));
+
     for (const actor of [owner.id, user.id, userIdSchema.parse(randomUUID())]) {
       await expect(rename(actor, linked.id)).rejects.toThrow(
         ForbiddenException,
       );
     }
+
     expect(
       await db.$count(familyMembers, eq(familyMembers.displayName, '新')),
     ).toBe(0);
@@ -127,6 +135,7 @@ it('validates both IDs and the strict request before writing', () =>
   withService(async (db, _, members) => {
     const { owner, familyId, child } = await seed(db);
     const valid = { displayName: '新' };
+
     for (const [family, id, input] of [
       ['bad', child.id, valid],
       [familyId, 'bad', valid],
@@ -177,6 +186,7 @@ it.each(races)(
         sql`SELECT pg_backend_pid() AS pid, current_schema() AS schema`,
       );
       assert(session);
+
       await withMigrationDatabase('test', async (writer) => {
         const { pending } = await writer.transaction(async (tx) => {
           await tx.execute(
@@ -196,19 +206,23 @@ it.each(races)(
                   displayName: '新',
                 }),
           ]);
+
           await vi.waitFor(async () => {
             const waiting = await tx.execute(sql`SELECT 1
             WHERE pg_backend_pid() = ANY(pg_blocking_pids(${session.pid}))`);
             expect(waiting.rowCount).toBe(1);
           });
+
           return { pending };
         });
+
         const error =
           change === 'remove' ? NotFoundException : ForbiddenException;
         expect(await pending).toMatchObject([
           { status: 'rejected', reason: expect.any(error) },
         ]);
       });
+
       const [saved] = await db
         .select()
         .from(familyMembers)

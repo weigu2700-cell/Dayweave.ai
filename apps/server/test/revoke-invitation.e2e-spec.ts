@@ -22,6 +22,7 @@ it('refuses to revoke an invitation that expired while waiting for the row lock'
       sql`SELECT current_schema() AS name, pg_backend_pid() AS pid`,
     );
     assert(caller);
+
     await withMigrationDatabase('test', async (peer) => {
       await peer.execute(
         sql`SET search_path TO ${sql.identifier(caller.name)}`,
@@ -29,11 +30,13 @@ it('refuses to revoke an invitation that expired while waiting for the row lock'
       await db.update(familyInvitations).set({
         expiresAt: sql`clock_timestamp() + interval '1 second'`,
       });
+
       const { pending } = await peer.transaction(async (tx) => {
         await tx.select().from(familyInvitations).for('update');
         const pending = Promise.allSettled([
           invitations.revokeInvitation(owner.id, familyId, invitationId),
         ]);
+
         // 确认撤销请求在邀请仍有效时就已被阻塞，按数据库的到期时刻放行。
         await vi.waitFor(async () => {
           const waiting = await tx.execute(sql`
@@ -43,15 +46,18 @@ it('refuses to revoke an invitation that expired while waiting for the row lock'
           `);
           expect(waiting.rowCount).toBe(1);
         });
+
         await tx.execute(
           sql`SELECT pg_sleep_until(expires_at) FROM family_invitations`,
         );
         return { pending };
       });
+
       expect(await pending).toMatchObject([
         { status: 'rejected', reason: { status: 404 } },
       ]);
     });
+
     const [invitation] = await db
       .select()
       .from(familyInvitations)

@@ -126,7 +126,10 @@ export class DrizzleInvitationsRepository {
       .from(invites)
       .where(target)
       .for('update');
-    if (!locked) return false;
+
+    if (!locked) {
+      return false;
+    }
 
     const result = await this.db
       .update(invites)

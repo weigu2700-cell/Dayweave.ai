@@ -43,6 +43,7 @@ it('allows only the active owner to remove another member in this family', () =>
     await expect(remove(owner.id, link.id, 'bad')).rejects.toThrow(
       BadRequestException,
     );
+
     for (const [actor, id] of [
       [owner.id, memberId],
       [user.id, link.id],
@@ -52,7 +53,9 @@ it('allows only the active owner to remove another member in this family', () =>
     ] as const) {
       await expect(remove(actor, id)).rejects.toThrow(ForbiddenException);
     }
+
     const missing = new NotFoundException().getResponse();
+
     for (const [actor, id] of [
       [outsider.id, child.memberId],
       [owner.id, other.memberId],
@@ -63,6 +66,7 @@ it('allows only the active owner to remove another member in this family', () =>
         missing,
       );
     }
+
     await db
       .update(users)
       .set({ status: 'disabled' })

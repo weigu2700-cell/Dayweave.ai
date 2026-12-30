@@ -46,9 +46,11 @@ it('lists only the requested household, owner first, then by join time and ID', 
       { ...kid, memberId: second },
       { ...kid, memberId: linked, hasAccount: true },
     ];
+
     for (const id of [parent.id, child.id]) {
       expect(await members.listMembers(id, familyId)).toStrictEqual(expected);
     }
+
     expect(await members.listMembers(child.id, other.familyId)).toStrictEqual([
       { ...owner, memberId: other.memberId, displayName: '爸爸' },
     ]);
@@ -92,11 +94,13 @@ it('denies access after removal and hides whether another family exists', () =>
       NotFoundException,
     );
     const notFound = new NotFoundException().getResponse();
+
     for (const id of [familyId, randomUUID()]) {
       const denied = members.listMembers(user.id, id);
       await expect(denied).rejects.toHaveProperty('status', 404);
       await expect(denied).rejects.toHaveProperty('response', notFound);
     }
+
     await expect(
       members.listMembers(userIdSchema.parse(randomUUID()), familyId),
     ).rejects.toThrow(ForbiddenException);

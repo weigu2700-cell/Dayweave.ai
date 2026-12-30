@@ -20,6 +20,7 @@ export function withService(
       .overrideProvider(Database)
       .useValue({ db })
       .compile();
+
     try {
       const families = module.get(FamiliesService);
       const invitations = module.get(FamilyInvitationsService);
