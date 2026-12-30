@@ -604,6 +604,71 @@ test("生成失败保留手填，重试后可撤销，确认前不会保存", as
   expect(writes).toBe(0);
 });
 
+test("便签转待办可撤销时间，周末留空，手填优先于重试和迟到的建议", async ({ page }) => {
+  const path = api + "/families/" + first.familyId;
+  const url = path + "/task-drafts";
+  const title = page.getByLabel("记事标题");
+  const date = page.getByLabel("安排日期");
+  const time = page.getByLabel("安排时间");
+  const category = page.getByLabel("分类", { exact: true });
+  const note = page.getByLabel("家庭便签");
+  const text = "明天下午四点去超市买酸奶";
+  const draft = { title: "去超市买酸奶", category: "采购", date: "2027-01-02", time: "16:00" };
+  const weekend = { title: "去湖边野餐", category: "出游", date: null, time: null };
+  let writes = 0;
+
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url() === path + "/tasks") {
+      writes++;
+    }
+  });
+
+  await page.route(url, (route) => route.fulfill({ status: 201, json: draft }));
+  await page.goto("/families");
+  await login(page);
+  await note.fill(text);
+  await button(page, "转为待办").click();
+  await expect(title).toHaveValue(draft.title);
+  await expect(date).toHaveValue(draft.date);
+  await expect(time).toHaveValue(draft.time);
+  await button(page, "撤销生成").click();
+  await expect(title).toHaveValue(text);
+  await expect(time).toHaveValue("");
+  await expect(note).toHaveValue(text);
+
+  await page.route(url, (route) => route.fulfill({ status: 201, json: weekend }), { times: 1 });
+  await title.fill("周末去湖边野餐");
+  await button(page, "智能生成").click();
+  await expect(title).toHaveValue(weekend.title);
+  await expect(date).toHaveValue("");
+  await expect(time).toBeDisabled();
+  await date.fill("2027-01-03");
+  await time.fill("09:30");
+  await category.selectOption("家务");
+  await title.fill(text);
+  await button(page, "智能生成").click();
+  await expect(title).toHaveValue(draft.title);
+  await expect(date).toHaveValue("2027-01-03");
+  await expect(time).toHaveValue("09:30");
+  await expect(category).toHaveValue("家务");
+
+  const reply = Promise.withResolvers<void>();
+
+  await page.route(url, async (route) => {
+    await reply.promise;
+    await route.fulfill({ status: 201, json: weekend });
+  });
+
+  const loading = page.waitForRequest(url);
+  await button(page, "智能生成").click();
+  await loading;
+  await title.fill("临时改去菜市场");
+  reply.resolve();
+  await expect(button(page, "智能生成")).toBeEnabled();
+  await expect(title).toHaveValue("临时改去菜市场");
+  expect(writes).toBe(0);
+});
+
 test("读取失败先重试，跨日后新建使用本地今天", async ({ page }) => {
   const url = api + "/families/" + first.familyId + "/tasks";
   const time = new Date(2025, 11, 31, 23, 59);
