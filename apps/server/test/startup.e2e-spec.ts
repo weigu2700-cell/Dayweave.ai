@@ -58,6 +58,9 @@ describe('Server startup', () => {
         { timeout: 3000 },
       );
       expect(response.status).toBe(200);
+      const codeUrl = new URL('/api/auth/email/code', url);
+      const login = await fetch(codeUrl, { method: 'POST' });
+      expect(login.status).toBe(404);
       expect(await response.json()).toEqual({ status: 'ok' });
       expect(response.headers.get('access-control-allow-origin')).toBe(
         mode === 'development' ? origin : null,

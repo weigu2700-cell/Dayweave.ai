@@ -9,6 +9,21 @@ describe('Server environment', () => {
     ).toBe(DATABASE_URL);
   });
 
+  it.each([
+    { HOST: '0.0.0.0' },
+    { NODE_ENV: 'production' },
+    { DATABASE_URL: 'postgresql://dayweave_dev@remote:55432/dayweave_dev' },
+  ])('rejects unsafe local login configuration %j', (override) => {
+    const local = {
+      HOST: '127.0.0.1',
+      LOCAL_AUTH: 'true',
+      DATABASE_URL: 'postgresql://dayweave_dev@127.0.0.1:55432/dayweave_dev',
+    };
+    expect(environmentSchema.safeParse(local).success).toBe(true);
+    const unsafe = environmentSchema.safeParse({ ...local, ...override });
+    expect(unsafe.success).toBe(false);
+  });
+
   it('uses defaults for missing variables', () => {
     expect(environmentSchema.parse({ DATABASE_URL })).toEqual({
       DATABASE_URL,
