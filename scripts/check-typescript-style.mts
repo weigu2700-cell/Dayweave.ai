@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import ts from "typescript";
 
-function hasBlockCallback(expression) {
+function hasBlockCallback(expression: ts.Node | undefined): boolean {
   if (!expression) {
     return false;
   }
@@ -12,10 +12,10 @@ function hasBlockCallback(expression) {
   }
 
   // Follow a call through wrappers such as await, indexing and nullish fallback.
-  return ts.forEachChild(expression, (child) => ts.isExpression(child) && hasBlockCallback(child));
+  return !!ts.forEachChild(expression, (child) => ts.isExpression(child) && hasBlockCallback(child));
 }
 
-function countBlankLines(gap) {
+function countBlankLines(gap: string) {
   // Only scan between siblings. A multiline comment is one token, regardless of its contents.
   const normalized = gap.replace(/\r\n?|[\u2028\u2029]/g, "\n");
   const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, normalized);
@@ -37,7 +37,7 @@ function countBlankLines(gap) {
   return count;
 }
 
-function needsSpacing(node) {
+function needsSpacing(node: ts.Node) {
   if (ts.isVariableStatement(node)) {
     return node.declarationList.declarations.some(({ initializer }) => hasBlockCallback(initializer));
   }
@@ -51,7 +51,7 @@ function needsSpacing(node) {
   }
 
   return (
-    (ts.isFunctionLike(node) && node.body) ||
+    (ts.isFunctionLike(node) && "body" in node && node.body) ||
     ts.isClassDeclaration(node) ||
     ts.isBlock(node) ||
     ts.isIfStatement(node) ||
@@ -61,14 +61,14 @@ function needsSpacing(node) {
   );
 }
 
-export function checkStyle(filename, text) {
+export function checkStyle(filename: string, text: string) {
   const source = ts.createSourceFile(filename, text, ts.ScriptTarget.Latest, true);
   const lines = text.split(/\r\n?|\n|\u2028|\u2029/);
-  const errors = [];
-  const lineAt = (pos) => source.getLineAndCharacterOfPosition(pos).line;
-  const report = (line, message) => errors.push(`${filename}:${line + 1} ${message}`);
+  const errors: string[] = [];
+  const lineAt = (pos: number) => source.getLineAndCharacterOfPosition(pos).line;
+  const report = (line: number, message: string) => errors.push(`${filename}:${line + 1} ${message}`);
 
-  function checkSpacing(siblings) {
+  function checkSpacing(siblings: readonly ts.Node[]) {
     for (let i = 1; i < siblings.length; i++) {
       const previous = siblings[i - 1];
       const next = siblings[i];
@@ -86,7 +86,7 @@ export function checkStyle(filename, text) {
     }
   }
 
-  function checkBlock(block) {
+  function checkBlock(block: ts.Node) {
     const brace = block.getChildren().find((child) => child.kind === ts.SyntaxKind.OpenBraceToken);
 
     if (!brace) {
@@ -108,13 +108,17 @@ export function checkStyle(filename, text) {
     }
   }
 
-  function checkJoin(block, keyword) {
+  function checkJoin(block: ts.Node, keyword: ts.Node | undefined) {
+    if (!keyword) {
+      throw new Error("缺少控制流关键字");
+    }
+
     if (lineAt(block.end) !== lineAt(keyword.getStart())) {
       report(lineAt(keyword.getStart()), "else、catch 和 finally 应紧跟前一个块");
     }
   }
 
-  function checkIf(node) {
+  function checkIf(node: ts.IfStatement) {
     const { thenStatement, elseStatement } = node;
 
     if (!ts.isBlock(thenStatement)) {
@@ -133,7 +137,7 @@ export function checkStyle(filename, text) {
     }
   }
 
-  function visit(node) {
+  function visit(node: ts.Node) {
     if (ts.isIfStatement(node)) {
       checkIf(node);
     }

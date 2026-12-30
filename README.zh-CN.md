@@ -92,6 +92,8 @@ bun run --filter @dayweave/server db:migrate
 
 完成环境配置后运行 `bun run check`，任一步失败都会停止。服务端 E2E 测试固定连接上表中的测试实例，从环境变量或 `infra/postgres/.env` 读取 `POSTGRES_TEST_PASSWORD`，忽略外部传入的 `DATABASE_URL`。Expo Doctor 需要联网。
 
+`bun run test` 运行 Web 单测、服务端单测和接口测试，再运行 `bun run test:e2e`。后者构建 Web，依次执行模拟接口的浏览器回归和连接真实 NestJS、PostgreSQL 的[全栈测试](apps/web/README.md#浏览器回归)。本机需要 Google Chrome 和空闲的回环端口 4300。
+
 | 检查项 | 单独执行的命令 |
 | --- | --- |
 | 静态检查 | `bun run lint` · `bun run typecheck` |

@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start --port 3000",
     "lint": "eslint",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test test/*.test.mts",
     "test:browser": "playwright test",
     "typecheck": "next typegen && tsc --noEmit"
   },

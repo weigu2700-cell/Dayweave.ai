@@ -21,6 +21,7 @@
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
+    "test:stack": "vitest run --config vitest.config.stack.ts",
     "dev": "nest start --watch",
     "typecheck": "tsc --noEmit --incremental false"
   },
