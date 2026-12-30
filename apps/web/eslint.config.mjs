@@ -19,7 +19,17 @@ const domains = {
 const desk = "src/features/families/desk";
 const deskSections = ["navigation", "capture", "tasks", "editor", "agenda"];
 
+const familyHooks = "src/features/families/hooks";
 const zones = [
+  {
+    target: familyHooks,
+    from: "src/features/families/navigation",
+    except: ["pending-completion.ts"],
+  },
+  {
+    target: familyHooks,
+    from: [desk, "src/features/families/workspace", "src/features/families/pages"],
+  },
   { target: [`${desk}/shared`, `${desk}/types.ts`], from: desk, except: ["shared", "types.ts"] },
   ...deskSections.map((name) => ({
     target: `${desk}/${name}`,
