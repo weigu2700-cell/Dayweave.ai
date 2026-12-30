@@ -15,6 +15,17 @@
 
 仅供本机联调。不要公开转发端口、共享收件箱或将凭据写入日志。没有 HTTP 取码接口。
 
+### 恢复和退出会话
+
+在上述本机模式下，用登录响应中的 `token` 发送单个 `Authorization: Bearer <token>` 请求头。不要把凭据放在 URL、Cookie 或请求体里。
+
+| 请求 | 成功结果 |
+| --- | --- |
+| `GET /api/auth/session` | 200，仅返回服务端确认的 `userId` 和原始 `expiresAt`，不续期、不缓存 |
+| `DELETE /api/auth/session` | 204，仅撤销当前凭据，其他设备保持登录 |
+
+缺失、重复、无效或已失效的凭据返回 401 和 `WWW-Authenticate: Bearer`。未授权来源返回 403。数据库故障返回 500，客户端应保留凭据并稍后重试。会话只标识账号，家庭权限仍由家庭服务检查。
+
 ## 目录职责
 
 - `src/` 根目录保留生产入口 `main.ts`、应用初始化 `bootstrap.ts` 和根模块 `app.module.ts`。

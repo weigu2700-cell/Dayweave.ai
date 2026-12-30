@@ -22,15 +22,18 @@ export function configureHttpSecurity(
     (mode === 'development' ? ['http://localhost:3000'] : []);
   const localAuth = config.get('LOCAL_AUTH', { infer: true }) === 'true';
   const emailPaths = ['/api/auth/email/code', '/api/auth/email/login'];
+  const sessionPath = '/api/auth/session';
   if (localAuth) {
     // 普通表单无需预检，必须在写入验证码之前拒绝未授权来源。
     const server = app.getHttpAdapter().getInstance();
     server.addHook('preValidation', async (request) => {
-      if (!emailPaths.includes(request.routeOptions.url ?? '')) return;
+      const path = request.routeOptions.url;
+      const email = emailPaths.includes(path ?? '');
+      if (!email && path !== sessionPath) return;
       const { origin, 'content-type': type } = request.headers;
       if (origin !== undefined && !origins.includes(origin))
         throw new ForbiddenException();
-      if (!type || !/^application\/json(?:\s*;|$)/i.test(type))
+      if (email && (!type || !/^application\/json(?:\s*;|$)/i.test(type)))
         throw new UnsupportedMediaTypeException();
     });
   }
@@ -42,7 +45,9 @@ export function configureHttpSecurity(
     delegator(request, done) {
       const path = request.url.split('?', 1)[0];
       const email = localAuth && emailPaths.includes(path ?? '');
+      const session = localAuth && path === sessionPath;
       const methods = email ? ['POST'] : ['GET', 'HEAD'];
+      if (session) methods.push('DELETE');
       const origin = request.headers.origin;
       const method =
         request.method === 'OPTIONS'
@@ -57,7 +62,7 @@ export function configureHttpSecurity(
         origin: allowed,
         credentials: false,
         methods,
-        allowedHeaders: ['Content-Type'],
+        allowedHeaders: session ? ['Authorization'] : ['Content-Type'],
         exposedHeaders: ['X-Request-ID'],
       });
     },
