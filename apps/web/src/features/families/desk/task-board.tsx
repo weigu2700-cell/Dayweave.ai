@@ -1,9 +1,9 @@
 import { createMemberLabel } from "@dayweave/ui";
 import { useRequiredSession } from "@/features/auth/session/session-provider";
-import { Desk } from "../desk/desk";
+import { Desk } from "./desk";
 import { useLocalDay } from "../hooks/use-local-day";
 import { useTaskBoard } from "../hooks/use-task-board";
-import type { FamilyPanel } from "./workspace";
+import type { FamilyPanel } from "../workspace/workspace";
 
 export function TaskBoard({ family, token, members, run, busy, title, renderControls }: FamilyPanel) {
   const session = useRequiredSession();

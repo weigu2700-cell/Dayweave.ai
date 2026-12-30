@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useTransi
 import { ZodError } from "zod";
 import { routes } from "@/config/routes";
 import { ApiError } from "@/lib/http/client";
-import { usePendingCompletion } from "../components/family-navigation";
+import { usePendingCompletion } from "../navigation/pending-completion";
 import { overview } from "../api/families";
 
 type Overview = Awaited<ReturnType<typeof overview>>;

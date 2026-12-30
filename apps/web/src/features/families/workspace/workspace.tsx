@@ -3,12 +3,11 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { routes } from "@/config/routes";
 import { useRequiredSession } from "@/features/auth/session/session-provider";
-import { JoinFamily } from "@/features/invitations/components/join-family";
-import { CreateFamilyForm } from "./create-family-form";
 import { useWorkspace } from "../hooks/use-workspace";
+import { FamilyMenu } from "../navigation/family-menu";
+import { WorkspaceControls } from "./controls/workspace-controls";
 import { FamilyBanner } from "./family-banner";
-import { FamilyMenu } from "./family-menu";
-import { FamilyList } from "./family-list";
+import { createFamilyLabel } from "./labels";
 
 export type FamilyPanel = {
   busy: boolean;
@@ -29,61 +28,21 @@ export function Workspace({ withMembers = false, children, desk }: WorkspaceProp
   const params = useParams<{ familyId?: string }>();
   const familyId = params.familyId?.toLowerCase();
   const { token, onExpired } = useRequiredSession();
-  const { data, current, busy, error, run, refresh } = useWorkspace(
-    token,
-    onExpired,
-    familyId,
-    withMembers,
-  );
-
-  const nameCounts = new Map<string, number>();
-
-  for (const family of data?.list ?? []) {
-    nameCounts.set(family.name, (nameCounts.get(family.name) ?? 0) + 1);
-  }
-
-  function label(family: FamilySummary) {
-    return (nameCounts.get(family.name) ?? 0) > 1
-      ? `${family.name} · 编号 ${family.familyId.slice(0, 8)}`
-      : family.name;
-  }
-
-  const switcher = (
-    <section className="grid min-w-0 gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2>{current ? "我的家庭" : "开始使用"}</h2>
-        <button
-          className="bg-transparent px-2"
-          onClick={() => run(() => refresh(familyId))}
-        >
-          {busy ? "同步中…" : "刷新列表"}
-        </button>
-      </div>
-      {current && data && <FamilyList families={data.list} selected={current.familyId} label={label} />}
-    </section>
-  );
+  const workspace = useWorkspace(token, onExpired, familyId, withMembers);
+  const { data, current, busy, error, run, refresh } = workspace;
+  const label = createFamilyLabel(data?.list ?? []);
 
   const renderControls = (inDialog = false) => (
-    <fieldset disabled={busy} className="min-w-0">
-      {inDialog && error && <p role="alert">{error}</p>}
-      {desk && current && <FamilyMenu family={current} />}
-      {switcher}
-      <div className="mt-5 grid min-w-0 items-start gap-3">
-        <CreateFamilyForm
-          token={token}
-          empty={data?.list.length === 0}
-          run={run}
-          refresh={refresh}
-        />
-        <JoinFamily
-          key={current?.memberId ?? "empty"}
-          token={token}
-          run={run}
-          refresh={refresh}
-        />
-      </div>
-    </fieldset>
+    <WorkspaceControls
+      token={token}
+      familyId={familyId}
+      workspace={workspace}
+      label={label}
+      showMenu={desk}
+      inDialog={inDialog}
+    />
   );
+
   const panel = current && data && children({
     busy, token, family: current, members: data.members, run, refresh, title: label(current), renderControls,
   });
