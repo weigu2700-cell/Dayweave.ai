@@ -1,10 +1,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { createContext, use, useRef, type RefObject } from "react";
-
-type Completion = { destination: string; message: string };
-const CompletionContext = createContext<RefObject<Completion | null> | null>(null);
+import { useRef } from "react";
+import { CompletionContext, type Completion } from "./pending-completion";
 
 export function FamilyNavigation({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -15,14 +13,4 @@ export function FamilyNavigation({ children }: { children: React.ReactNode }) {
       {children}
     </CompletionContext>
   );
-}
-
-export function usePendingCompletion() {
-  const pending = use(CompletionContext);
-
-  if (!pending) {
-    throw new Error("缺少 FamilyNavigation");
-  }
-
-  return pending;
 }
