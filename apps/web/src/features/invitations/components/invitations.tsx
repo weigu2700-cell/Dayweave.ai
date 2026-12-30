@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { CreateFamilyInvitationResponse, FamilyInvitationSummary } from "@dayweave/contracts";
+import { InvitationList } from "./invitation-list";
 import { invitationApi } from "../api/invitations";
 
 type InvitationsProps = {
@@ -32,10 +33,6 @@ export function Invitations({ token, familyId, run }: InvitationsProps) {
   }
 
   function revoke(id: string) {
-    if (!confirm(`确定撤销邀请 ${id.slice(0, 8)}？撤销后将无法使用。`)) {
-      return;
-    }
-
     void run(async () => {
       await api.revoke(id);
       setList((items) => items?.filter((item) => item.invitationId !== id));
@@ -43,34 +40,27 @@ export function Invitations({ token, familyId, run }: InvitationsProps) {
   }
 
   return (
-    <section className="panel grid gap-4">
-      <h2>邀请家人</h2>
+    <section className="grid min-w-0 gap-4">
+      <h2 className="flex min-h-11 items-center text-xl">邀请家人</h2>
       {created ? (
         <InvitationCode created={created} close={() => setCreated(undefined)} />
       ) : (
-        <div className="flex flex-wrap gap-2">
-          <button className="primary" onClick={() => run(create)}>
-            创建邀请
-          </button>
-          <button onClick={() => run(async () => setList(await api.list()))}>
-            {list ? "刷新邀请" : "查看有效邀请"}
-          </button>
+        <div className="panel">
+          <h3 className="font-semibold">生成一次性邀请码</h3>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            每个邀请码只显示一次，24 小时内有效。请私下分享给要加入的家人。
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <button className="primary" onClick={() => run(create)}>
+              创建邀请
+            </button>
+            <button onClick={() => run(async () => setList(await api.list()))}>
+              {list ? "刷新邀请" : "查看有效邀请"}
+            </button>
+          </div>
         </div>
       )}
-      {list?.length === 0 && <p role="status">暂无有效邀请</p>}
-      {list?.map(({ invitationId, expiresAt }) => (
-        <div className="flex flex-wrap items-center justify-between gap-2" key={invitationId}>
-          <div>
-            <strong>邀请 {invitationId.slice(0, 8)}</strong>
-            <p className="text-sm text-slate-600">
-              {new Date(expiresAt).toLocaleString("zh-CN")} 到期
-            </p>
-          </div>
-          <button className="danger" onClick={() => revoke(invitationId)}>
-            撤销邀请
-          </button>
-        </div>
-      ))}
+      {list && <InvitationList items={list} revoke={revoke} />}
     </section>
   );
 }
@@ -94,12 +84,12 @@ function InvitationCode({
   }
 
   return (
-    <div className="grid gap-3">
+    <div className="panel grid gap-4">
       <p className="text-sm">
         邀请 {created.invitationId.slice(0, 8)} · 24 小时内有效。邀请码仅显示一次，请先复制再离开。
       </p>
-      <code className="select-all break-all rounded-xl bg-teal-50 p-3">{created.token}</code>
-      <div className="flex gap-2">
+      <code className="select-all break-all rounded-xl bg-mint p-4 font-mono text-pine">{created.token}</code>
+      <div className="flex flex-wrap gap-2">
         <button className="primary" onClick={copy}>
           复制邀请码
         </button>

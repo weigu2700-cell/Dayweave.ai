@@ -59,7 +59,7 @@ export function JoinFamily({ token, run, refresh }: JoinProps) {
         </label>
         <label>
           加入后的称呼
-          <input name="displayName" required />
+          <input name="displayName" required placeholder="家人怎么称呼你" />
         </label>
         {error && <p role="alert">{error}</p>}
         <button className="primary">确认加入</button>
