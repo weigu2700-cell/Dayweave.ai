@@ -4,6 +4,7 @@ import {
   familySummarySchema,
   type FamilySummary,
 } from "@dayweave/contracts";
+import { memberApi } from "./member-api.ts";
 import { ApiError, request } from "./api.ts";
 
 export async function overview(token: string, selected?: string) {
@@ -11,11 +12,12 @@ export async function overview(token: string, selected?: string) {
     .array()
     .parse(await request("families", "GET", undefined, token));
   const id = selected ?? list[0]?.familyId;
-  if (!id) return { list, current: null };
+  if (!id) return { list, current: null, members: [] };
   const data = await request(`families/${id}`, "GET", undefined, token);
   const current = familySummarySchema.parse(data);
   if (current.familyId !== id) throw new Error("家庭信息不一致");
-  return { list, current };
+  const members = await memberApi(token, current).list();
+  return { list, current, members };
 }
 
 export async function createFamily(token: string, form: FormData) {

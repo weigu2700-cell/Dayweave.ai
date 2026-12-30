@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { ZodError } from "zod";
+import { Members } from "./members";
 import { ApiError } from "./api";
 import { createFamily, overview, roleLabel } from "./family-api";
 
@@ -21,7 +22,10 @@ export function Workspace({ token, onExpired }: WorkspaceProps) {
       if (cause instanceof ApiError && cause.status === 401) onExpired();
       else if (cause instanceof ApiError && cause.status === 404) {
         setData(undefined);
-        setError("家庭已不可访问，请刷新列表。");
+        setError("家庭或成员已不可访问，请刷新列表。");
+      } else if (cause instanceof ApiError && cause.status === 403) {
+        setData(undefined);
+        setError("当前账号无权操作，请刷新列表核对权限。");
       } else if (cause instanceof ApiError && cause.status === 400) {
         setError("请检查输入内容，名称限 100 字，称呼限 50 字。");
       } else if (cause instanceof ZodError) setError("服务返回的数据异常，请刷新列表核对结果。");
@@ -139,6 +143,16 @@ export function Workspace({ token, onExpired }: WorkspaceProps) {
                 </p>
               </div>
             </div>
+            {current && (
+              <Members
+                key={current.memberId}
+                token={token}
+                family={current}
+                members={data.members}
+                run={run}
+                refresh={refresh}
+              />
+            )}
           </section>
         )}
       </div>
