@@ -2,7 +2,6 @@ import {
   BadRequestException,
   Body,
   Controller,
-  Header,
   HttpCode,
   Post,
   UnauthorizedException,
@@ -37,7 +36,6 @@ export class EmailLoginController {
 
   @Post('login')
   @HttpCode(200)
-  @Header('Cache-Control', 'no-store')
   async signIn(@Body() input: unknown): Promise<EmailLoginResponse> {
     const parsed = loginRequest.safeParse(input);
 
