@@ -1,4 +1,4 @@
-import { maxTaskSteps, createTaskSchema, taskDraftSchema, type CreateTask, type GeneratedTaskDraft } from "@dayweave/contracts";
+import { maxTaskSteps, createTaskSchema, taskDraftSchema, type CreateTask } from "@dayweave/contracts";
 import { memberIdSchema } from "@dayweave/contracts/identifiers";
 import { StepEditor } from "@dayweave/ui/web/step-editor";
 import { ScheduleFields } from "@dayweave/ui/web/schedule-fields";
@@ -13,7 +13,7 @@ type ComposerProps = {
   seed?: Seed;
   assignees?: Person[];
   busy: boolean;
-  generate: (text: string) => Promise<GeneratedTaskDraft | undefined>;
+  generate: (text: string) => Promise<CreateTask | undefined>;
   save: (draft: CreateTask) => Promise<boolean>;
 };
 
