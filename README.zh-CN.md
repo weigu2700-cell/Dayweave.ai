@@ -23,8 +23,9 @@ DayWeave.ai 是一个正在开发的家庭协作空间。我们希望家人打�
 | --- | --- |
 | Web 与移动端 | 两端均可显示启动页，尚未连接 API。 |
 | HTTP API | 仅开放健康检查 `GET /api/health`。登录和家庭业务接口尚未开放。 |
+| 账号会话 | 服务端可在内部签发、恢复和退出独立的 7 天会话。邮箱验证码和客户端登录尚未接入。 |
 | 服务端内部逻辑 | 服务端在同一事务中创建家庭和所有者记录。启用的账号可以查询自己已加入的家庭及成员名单，修改自己的家庭称呼。普通成员可主动退出家庭。所有者还可以添加无账号成员并修改其称呼，也可以移除普通成员。 |
-| 数据与契约 | PostgreSQL 存储用户、家庭、成员关系和家庭邀请。Server 使用共享 Zod Schema 校验家庭请求，Web 和 Mobile 可按需引入推导出的类型。 |
+| 数据与契约 | PostgreSQL 存储用户、会话、家庭、成员关系和家庭邀请。Server 使用共享 Zod Schema 校验家庭请求，Web 和 Mobile 可按需引入推导出的类型。 |
 
 共享日历、任务分工和 AI 建议仍处于规划阶段。
 
@@ -101,6 +102,8 @@ bun run --filter @dayweave/server db:migrate
 ## 服务端参考
 
 [服务端开发指南](apps/server/README.md) 介绍了模块结构、构建和迁移恢复流程。
+
+[SessionsService](apps/server/src/modules/sessions/sessions.service.ts) 仅为已验证身份的启用账号签发凭据，数据库只存凭据摘要和会话元数据。退出只撤销当前会话，停用账号会撤销该账号的全部会话。重新启用后需重新登录。[业务边界](docs/product/account-sessions.zh-CN.md)
 
 <details>
 <summary>家庭访问规则</summary>
