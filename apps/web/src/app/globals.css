@@ -1,37 +1,54 @@
 @import "tailwindcss";
 
+@theme {
+  --color-paper: #faf9f5;
+  --color-ink: #173036;
+  --color-muted: #586d69;
+  --color-line: #e4e5dd;
+  --color-pine: #14675d;
+  --color-mint: #e3f0e9;
+  --color-danger: #a2372f;
+  --font-display: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+}
+
 @layer base {
-  body { @apply bg-[#f4f6f5] text-[#10233b] antialiased; }
+  body { @apply bg-paper text-ink antialiased; }
   h1 { @apply text-2xl font-semibold tracking-tight; }
-  label { @apply block text-sm font-medium; }
-  input { @apply mt-2 h-12 w-full rounded-xl border border-slate-300 px-3 text-base font-normal; }
-  button { @apply min-h-12 cursor-pointer rounded-xl bg-teal-50 px-4 text-sm font-semibold text-teal-800 hover:bg-teal-100 disabled:cursor-not-allowed disabled:opacity-60; }
-  :focus-visible { @apply outline-2 outline-offset-2 outline-teal-600; }
-  [role="alert"] { @apply text-sm text-red-700; }
-  [role="status"] { @apply text-sm text-teal-800; }
-}
-
-.primary { @apply bg-[#10233b] text-white hover:bg-slate-700; }
-.brand { @apply flex items-center gap-2 text-xl tracking-tight; }
-.brand::before {
-  content: "";
-  background: url("../../../../docs/assets/logo.svg") center / contain no-repeat;
-  @apply size-9;
-}
-.landscape {
-  background: url("../../../../docs/assets/header.svg") 90% center / cover;
-  @media (width < 48rem) { background-size: 300% auto; background-position: 98% center; }
-  @apply min-h-32 md:min-h-[34rem];
-}
-
-@layer base {
   h2, summary { @apply text-lg font-semibold; }
   summary { @apply cursor-pointer; }
+  label { @apply block text-sm font-medium; }
+
+  input {
+    @apply mt-2 h-12 w-full rounded-xl border border-[#80948e] bg-white px-3.5 text-base font-normal;
+    @apply placeholder:text-muted focus:border-pine;
+  }
+
+  button {
+    @apply min-h-11 cursor-pointer rounded-xl bg-mint px-4 text-sm font-semibold text-pine;
+    @apply enabled:hover:bg-teal-100 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  button, a, input, summary { @apply motion-safe:transition-colors motion-safe:duration-150; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-pine; }
+  [role="alert"] { @apply text-sm leading-relaxed text-danger; }
+  [role="status"] { @apply text-sm leading-relaxed text-pine; }
 }
-.panel { @apply min-w-0 rounded-2xl border border-slate-200 bg-white p-5; }
+
+@layer components {
+  .primary { @apply bg-pine text-white enabled:hover:bg-teal-900; }
+  .danger { @apply bg-rose-50 text-danger enabled:hover:bg-rose-100; }
+  .panel { @apply min-w-0 rounded-[1.25rem] border border-line bg-white p-5; }
+  .brand { @apply inline-flex items-center text-xl font-bold tracking-tight; }
+
+  .brand::before {
+    content: "";
+    background: url("../../../../docs/assets/logo.svg") center / contain no-repeat;
+    @apply mr-2 size-8;
+  }
+}
+
 .scenery {
   @apply absolute inset-y-0 right-0 w-1/2;
   background: url("../../../../docs/assets/header.svg") 96% center / max(300%, 44rem) auto no-repeat;
   mask-image: linear-gradient(to right, transparent, black 85%);
 }
-.danger { @apply bg-rose-50 text-rose-800 hover:bg-rose-100; }

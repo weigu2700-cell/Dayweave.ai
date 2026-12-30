@@ -2,10 +2,12 @@
 
 import { redirect } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Brand } from "@/components/ui/brand";
 import { routes } from "@/config/routes";
 import { useSession } from "../session/session-provider";
 import { ApiError } from "@/lib/http/client";
 import { login, sendCode, type Session } from "../api/session";
+import styles from "./login.module.css";
 
 export function Login() {
   const { session, signIn } = useSession();
@@ -58,20 +60,20 @@ function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) {
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center p-5">
-      <section className="grid w-full max-w-4xl overflow-hidden rounded-3xl bg-white shadow-xl shadow-slate-900/10 md:grid-cols-2">
-        <div className="landscape" aria-hidden="true" />
+    <main className="grid min-h-dvh place-items-center px-4 py-6 sm:p-10">
+      <section className="grid w-full max-w-[60rem] overflow-hidden rounded-3xl border border-line bg-white shadow-xl shadow-ink/5 md:grid-cols-2">
+        <div className={styles.sunset} aria-hidden="true" />
         <form
-          className="min-w-0 p-6 sm:p-12"
+          className="mx-auto w-full max-w-md min-w-0 self-center px-5 py-8 sm:p-10"
           onSubmit={(event) => {
             event.preventDefault();
             void submit(true);
           }}
         >
-          <strong className="brand">DayWeave.ai</strong>
-          <h1 className="mt-10">登录家庭空间</h1>
-          <p className="mt-2 text-sm text-slate-600">本机联调 · 首次验证成功后自动创建账号</p>
-          <fieldset disabled={busy} className="mt-8 grid min-w-0 gap-5">
+          <Brand />
+          <h1 className="mt-8 font-display text-3xl">登录家庭空间</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted">首次验证成功后自动创建账号。</p>
+          <fieldset disabled={busy} className="mt-7 grid min-w-0 gap-5">
             <label>
               测试邮箱
               <input
@@ -92,6 +94,7 @@ function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) {
               <label className="min-w-0 flex-1">
                 邮箱验证码
                 <input
+                  className="px-2.5 tabular-nums"
                   placeholder="6 位数字"
                   inputMode="numeric"
                   autoComplete="one-time-code"
@@ -103,6 +106,7 @@ function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) {
                 />
               </label>
               <button
+                className="h-12 px-3 sm:px-4"
                 type="button"
                 disabled={!email.trim() || wait > 0}
                 onClick={() => submit(false)}
@@ -112,10 +116,13 @@ function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) {
             </div>
             {wait > 0 && <p role="status">请在服务端本机收件箱中查看验证码，5 分钟内有效。</p>}
             {error && <p role="alert">{error}</p>}
-            <button className="primary" type="submit">
+            <button className="primary mt-1 h-12 text-base" type="submit">
               {busy ? "请稍候…" : "登录"}
             </button>
           </fieldset>
+          <p className="mt-5 text-center text-xs leading-relaxed text-muted">
+            本机联调仅支持 .test 测试邮箱。
+          </p>
         </form>
       </section>
     </main>

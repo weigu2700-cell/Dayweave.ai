@@ -170,3 +170,32 @@ test("旧账号的退出响应不能清空新会话或提前解除退出按钮�
   await expect(page).toHaveURL("/families");
   expect(await page.evaluate(() => sessionStorage.getItem("dayweave.session"))).toBe("b".repeat(43));
 });
+
+test("窄屏登录可以发码、更换邮箱，并在验证失败后重试", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+
+  await page.route(api + "/auth/email/code", (route) => {
+    expect(route.request().method()).toBe("POST");
+    expect(route.request().postDataJSON()).toEqual({ email: "one@example.test" });
+    return route.fulfill({ status: 204 });
+  });
+
+  await page.goto("/login");
+  const email = page.getByLabel("测试邮箱");
+  const code = page.getByLabel("邮箱验证码");
+  await email.fill("one@example.test");
+  await button(page, "获取验证码").click();
+  await expect(page.getByRole("status")).toContainText("5 分钟");
+  await expect(page.getByRole("button", { name: /后重发/ })).toBeDisabled();
+  await code.fill("123456");
+  await email.fill("two@example.test");
+  await expect(code).toHaveValue("");
+  await expect(button(page, "获取验证码")).toBeEnabled();
+  await expect(page.getByRole("status")).toHaveCount(0);
+  await page.route(api + "/auth/email/login", (route) => route.fulfill({ status: 401 }), { times: 1 });
+  await code.fill("000000");
+  await button(page, "登录").click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("验证码无效");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await login(page, "two@example.test");
+});

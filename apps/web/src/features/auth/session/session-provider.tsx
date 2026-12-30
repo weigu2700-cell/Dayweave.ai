@@ -2,6 +2,7 @@
 
 import { createContext, use, type ReactNode } from "react";
 import { redirect } from "next/navigation";
+import { Brand } from "@/components/ui/brand";
 import { routes } from "@/config/routes";
 import { useSessionState } from "../hooks/use-session-state";
 
@@ -12,8 +13,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   if (state.session === undefined) {
     return (
-      <main className="grid min-h-dvh place-content-center gap-4">
-        <p role="status">{state.message || "正在恢复登录…"}</p>
+      <main className="grid min-h-dvh place-content-center justify-items-center gap-5 p-6 text-center">
+        <Brand />
+        <p role="status" className="max-w-sm wrap-anywhere">{state.message || "正在恢复登录…"}</p>
         {state.message && <button onClick={() => location.reload()}>重新加载</button>}
       </main>
     );
