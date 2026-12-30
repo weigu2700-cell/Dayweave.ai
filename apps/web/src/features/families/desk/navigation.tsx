@@ -1,7 +1,8 @@
 import { categoryNames as names } from "@dayweave/ui";
+import { CategoryIcon } from "@dayweave/ui/web/category-icon";
 import {
-  CalendarDays, CalendarRange, CircleCheck, Clock3, GraduationCap, House, ListChecks,
-  MessagesSquare, MonitorPlay, Mountain, Plus, Search, Settings, Shapes, ShoppingBag,
+  CalendarDays, CalendarRange, CircleCheck, Clock3, ListChecks,
+  MessagesSquare, MonitorPlay, Plus, Search, Settings,
   Sparkles, SquareCheck, UserRound, UsersRound, type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -19,18 +20,12 @@ type NavigationProps = {
   busy: boolean;
 };
 
-const spaces: [Category, LucideIcon, string][] = [
-  ["家务", House, "#359d81"],
-  ["采购", ShoppingBag, "#d88733"],
-  ["孩子", GraduationCap, "#8a64d3"],
-  ["出游", Mountain, "#528bd8"],
-  ["其他", Shapes, "#757c90"],
-];
+const spaces: Category[] = ["家务", "采购", "孩子", "出游", "其他"];
 
-function Dock({ action, choose, demo, people, busy }: NavigationProps) {
+function Dock({ action, choose, demo, people, busy, selected }: NavigationProps) {
   function tool(label: string, Icon: LucideIcon) {
     return (
-      <button aria-label={label} title={label} onClick={() => action(label)}>
+      <button aria-label={label} title={label} aria-pressed={label === "搜索" ? selected === label : undefined} onClick={() => action(label)}>
         <Icon aria-hidden size={20} />
       </button>
     );
@@ -47,7 +42,7 @@ function Dock({ action, choose, demo, people, busy }: NavigationProps) {
           ))}
         </svg>
       </button>
-      <button aria-label="全部安排" className={styles.active} onClick={() => choose("全部")}>
+      <button aria-label="全部安排" title="全部安排" aria-pressed={selected === "全部"} onClick={() => choose("全部")}>
         <SquareCheck aria-hidden size={21} />
       </button>
       {tool("日历", CalendarDays)}
@@ -86,7 +81,7 @@ export function Navigation(props: NavigationProps) {
       <aside data-sidebar className={styles.sidebar}>
         <div className={styles.tabs}>
           {demo && <button aria-pressed={selected === people[0].id} onClick={() => action("个人")}><UserRound size={16} />个人</button>}
-          <button aria-pressed={!demo || selected !== people[0].id} onClick={() => choose("今天")}><UsersRound size={16} />家庭</button>
+          <button aria-pressed={demo ? selected !== people[0].id : undefined} onClick={() => choose("今天")}><UsersRound size={16} />家庭</button>
         </div>
         <div className="min-h-0 flex-1 overflow-auto">
           <nav className={styles.group} aria-label="安排视图">
@@ -99,14 +94,14 @@ export function Navigation(props: NavigationProps) {
             <header>家人<button aria-label="管理家人" onClick={() => action("家庭成员")}><Plus size={17} /></button></header>
             {people.map((person, index) => entry(
               person.id, <Avatar person={person} size={24} />,
-              <>{person.name}{index === 0 && <small className="ml-2 text-[#858994]">我</small>}</>,
+              <>{person.name}{index === 0 && <small className="ml-2 text-slate-500">我</small>}</>,
               counts[person.id],
             ))}
           </section>
           <section className={styles.group}>
             <header>生活空间<button aria-label="新建记事" onClick={() => action("新建")}><Plus size={17} /></button></header>
-            {spaces.map(([key, Icon, color]) => (key !== "其他" || counts[key] || selected === key) && entry(
-              key, <i className={styles.kind} style={{ color }}><Icon size={17} /></i>, names[key],
+            {spaces.map((key) => (key !== "其他" || counts[key] || selected === key) && entry(
+              key, <CategoryIcon category={key} />, names[key],
             ))}
           </section>
         </div>

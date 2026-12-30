@@ -7,7 +7,10 @@
     color: inherit;
   }
   .desk button:enabled:hover { background-color: #1834560d; }
-  .desk button:active { transform: scale(.98); }
+  .desk button:enabled:active { transform: scale(.98); }
+  .desk :focus-visible { outline-color: #3970f5; }
+  .desk input:focus-visible { outline-offset: -2px; }
+  .desk button:disabled { opacity: .55; }
 }
 .desk {
   --pad: clamp(21px, 2.05vw, 43px);
@@ -22,7 +25,7 @@
 }
 .center { min-width: 0; container: center / inline-size; display: flex; flex-direction: column; }
 .top { display: flex; align-items: center; gap: 14px; height: 68px; flex: none; border-bottom: 1px solid #eceef1; padding: 0 var(--pad); }
-.top button { min-width: 26px; min-height: 26px; color: #757c8a; }
+.top button { min-width: 32px; min-height: 32px; color: #606b7e; }
 .top .picture { width: 26px; height: 26px; border-radius: 7px; background: url("/desk/cover.webp") 85% 61% / 335% auto; }
 .top h1 { font-weight: 600; font-size: 16px; letter-spacing: 0; }
 .page {
@@ -32,7 +35,8 @@
   background: linear-gradient(white 120px, transparent 240px), radial-gradient(#8993a229 .73px, transparent .83px) 0 0 / 15px 15px #fcfcfd;
 }
 .tools { display: flex; height: 31px; align-items: center; gap: 12px; margin-bottom: 14px; font-size: 14px; }
-.tools button { gap: 6px; min-height: 27px; padding: 0 5px; }
+.tools button { gap: 6px; min-height: 30px; min-width: 30px; padding: 0 6px; }
+.tools [aria-expanded="true"] { background: #edf3ff; color: #295ccf; }
 .tools [aria-pressed="true"] { color: #3970f5; background: white; box-shadow: 0 1px 4px #252f4025; }
 .desk[data-hidden="true"] { --side: 0px; }
 .desk[data-hidden="true"] [data-sidebar] { visibility: hidden; }
@@ -41,7 +45,8 @@
 }
 @media (width < 1040px) {
   .desk { --side: 0px; }
-  .desk [data-sidebar] { position: fixed; inset: 0 auto 0 51px; width: 215px; z-index: 5; box-shadow: 4px 0 12px #26335118; }
+  .desk[data-hidden="true"] { --side: min(25vw, 215px); --end: 0px; }
+  .desk[data-hidden="true"] > aside:last-of-type { display: none; }
   .desk[data-hidden="false"] [data-sidebar] { visibility: hidden; }
   .desk[data-hidden="true"] [data-sidebar] { visibility: visible; }
   .center { grid-column: 3; }

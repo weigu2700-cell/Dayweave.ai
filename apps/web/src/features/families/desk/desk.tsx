@@ -1,7 +1,7 @@
 import { categoryNames as names } from "@dayweave/ui";
 import { Dialog } from "@base-ui/react/dialog";
 import type { CreateTask } from "@dayweave/contracts";
-import { ChevronDown, Layers, LayoutGrid, List, Plus, Sparkles } from "lucide-react";
+import { LayoutGrid, List, Plus, Sparkles } from "lucide-react";
 import { useRef, useState, type ComponentProps, type ReactNode } from "react";
 import type { SyncNote } from "../api/note";
 import { DeskHeader } from "./desk-header";
@@ -9,6 +9,7 @@ import { Composer, type Seed } from "./composer";
 import { DayRail } from "./day-rail";
 import { Navigation } from "./navigation";
 import { TaskEditor, type EditTask } from "./task-editor";
+import { SpaceMenu } from "./space-menu";
 import { TaskTiles } from "./task-tiles";
 import type { Category, Item, Person } from "./types";
 import { deskView } from "./view";
@@ -116,12 +117,12 @@ export function Desk({ note, title, items, today, people, busy, generate, save, 
           {selected === "搜索" && <input autoFocus aria-label="搜索安排" className="mb-3" value={query} onChange={(e) => setView({ selected, query: e.target.value })} />}
           <Composer assignees={edit && people} seed={seed} busy={busy} generate={generate} save={confirm} />
           <div className={styles.tools}>
-            <button onClick={() => setPanel("生活空间")}><Layers size={15} />按空间<ChevronDown size={13} /></button>
+            <SpaceMenu category={category} choose={choose} />
             <button className="ml-auto text-blue-600" onClick={() => action("智能添加")}><Sparkles size={14} />智能添加</button>
-            <button aria-label="添加安排" onClick={() => add()}><Plus size={17} /></button>
+            <button aria-label="添加安排" title="添加安排" onClick={() => add()}><Plus size={17} /></button>
             <div className="flex rounded-lg bg-[#f0f1f4] p-0.5">
-              <button aria-label="桌面" aria-pressed={!list} onClick={() => setList(false)}><LayoutGrid size={16} /></button>
-              <button aria-label="列表" aria-pressed={list} onClick={() => setList(true)}><List size={16} /></button>
+              <button title="桌面" aria-label="桌面" aria-pressed={!list} onClick={() => setList(false)}><LayoutGrid size={16} /></button>
+              <button title="列表" aria-label="列表" aria-pressed={list} onClick={() => setList(true)}><List size={16} /></button>
             </div>
           </div>
           <TaskTiles items={visible} busy={busy} demo={demo} category={category} list={list} add={add} change={change}
@@ -141,9 +142,7 @@ export function Desk({ note, title, items, today, people, busy, generate, save, 
           ) : (
             <Dialog.Popup className="panel fixed top-1/2 left-1/2 z-30 grid max-h-[85vh] w-[min(92vw,476px)] -translate-1/2 gap-4 overflow-auto">
               <Dialog.Title>{panel}</Dialog.Title>
-              {panel === "生活空间" ? Object.entries(names).map(([key, name]) =>
-                <Dialog.Close key={key} onClick={() => choose(key)}>{name}</Dialog.Close>
-              ) : panel === "记事详情" && detail ? (
+              {panel === "记事详情" && detail ? (
                 <>
                   <button className="justify-self-start" onClick={() => choose(detail.date ?? "稍后安排")}>
                     {detail.date ?? "稍后安排"}

@@ -24,6 +24,7 @@ export function FamilyNoteCard({ busy, demo, people, assist, note }: NoteProps) 
   const [error, setError] = useState("");
   const author = demo ? people[0] : people.find((person) => person.id === saved?.editorMemberId);
   const dirty = saved && text !== saved.text;
+  const disabled = busy || pending || (!demo && !saved);
   const update = familyNoteUpdateSchema.safeParse({ text, version: saved?.version ?? 0 });
 
   async function sync(write = false) {
@@ -63,17 +64,18 @@ export function FamilyNoteCard({ busy, demo, people, assist, note }: NoteProps) 
       <div className={styles.cover} />
       <div className="px-[15px] pt-2.5 pb-3">
         <div className="flex items-center gap-1">
-          <h3 className="mr-auto font-display text-lg font-bold">家庭便签</h3>
+          <h3 className="mr-auto text-base font-semibold">家庭便签</h3>
           {note && !conflict && (
-            <button aria-label="刷新便签" className="size-6" disabled={pending} onClick={() => sync()}>
+            <button aria-label="刷新便签" title="刷新便签" className="size-7 text-slate-500" disabled={pending} onClick={() => sync()}>
               <RefreshCw size={14} className={pending ? "motion-safe:animate-spin" : ""} />
             </button>
           )}
-          <button aria-label="编辑便签" className="size-6 text-slate-500" onClick={() => editor.current?.focus()}>
+          <button aria-label="编辑便签" title="编辑便签" disabled={disabled}
+            className="size-7 text-slate-500" onClick={() => editor.current?.focus()}>
             <Pencil size={15} />
           </button>
         </div>
-        <textarea ref={editor} rows={2} aria-label="家庭便签" value={text} disabled={busy || pending || (!demo && !saved)}
+        <textarea ref={editor} rows={2} aria-label="家庭便签" value={text} disabled={disabled}
           className="my-1 block w-full resize-y text-sm leading-[1.65] text-[#4a4942]"
           placeholder="写下想记住的事…" onChange={(event) => setText(event.target.value)} />
         {error && <p role="alert">{error}</p>}
@@ -95,11 +97,11 @@ export function FamilyNoteCard({ busy, demo, people, assist, note }: NoteProps) 
           {author && <Avatar person={author} size={21} />}
           <span className="truncate">{author?.name ?? (saved?.editorMemberId && "其他成员")}</span>
           {dirty && !conflict && (
-            <button className="h-6 shrink-0 text-blue-700" disabled={pending || !update.success} onClick={() => sync(true)}>
+            <button className={styles.save} disabled={pending || !update.success} onClick={() => sync(true)}>
               {text ? "保存便签" : "确认清空"}
             </button>
           )}
-          <button className="ml-auto h-6 shrink-0 gap-1 text-blue-600" disabled={busy || pending || !text.trim() || !update.success}
+          <button className="ml-auto h-7 shrink-0 gap-1 px-1.5 font-medium text-blue-600" disabled={busy || pending || !text.trim() || !update.success}
             onClick={() => assist(text)}>
             <Sparkles size={13} />转为待办
           </button>

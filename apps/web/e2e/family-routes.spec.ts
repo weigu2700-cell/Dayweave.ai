@@ -533,6 +533,20 @@ test("分类添加、勾选、取消完成与切换家庭", async ({ page }) => 
   await expect(page.getByLabel("记事标题")).toHaveValue("");
 });
 
+test("键盘切换生活空间，可收起卡片再切回今天", async ({ page }) => {
+  await page.goto("/families");
+  await login(page);
+  await button(page, "按空间").press("Enter");
+  const menu = page.getByRole("menu", { name: "生活空间" });
+  await menu.getByRole("menuitem", { name: "家庭采购" }).press("Enter");
+  await expect(button(page, "按空间")).toBeFocused();
+  await expect(page.getByRole("heading", { name: "今天", exact: true })).toHaveCount(0);
+  await button(page, "收起家庭采购").click();
+  await expect(button(page, "展开家庭采购")).toHaveAttribute("aria-expanded", "false");
+  await page.getByTitle("查看今天", { exact: true }).click();
+  await expect(page.getByRole("heading", { name: "今天" })).toBeVisible();
+});
+
 test("改期冲突保留编辑内容，转交也必须使用原版本", async ({ page }) => {
   const url = api + "/families/" + first.familyId + "/tasks";
   const task = { title: "买燕麦", taskId: randomUUID(), category: "采购", date: null, completed: false, version: 7 };
