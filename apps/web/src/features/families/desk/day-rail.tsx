@@ -1,7 +1,9 @@
 import { categoryColors } from "@dayweave/ui";
 import { shiftDay } from "@dayweave/contracts/days";
-import { ArrowRight, ArrowUp, ChevronRight, Pencil, Sparkles } from "lucide-react";
-import { useRef, useState } from "react";
+import { ArrowRight, ArrowUp, ChevronRight, Sparkles } from "lucide-react";
+import { useState } from "react";
+import type { SyncNote } from "../api/note";
+import { FamilyNoteCard } from "./family-note-card";
 import { Avatar } from "./avatar";
 import { Month } from "./month";
 import type { Item, Person } from "./types";
@@ -9,6 +11,8 @@ import styles from "./day-rail.module.css";
 
 type RailProps = {
   calendar: React.RefObject<HTMLButtonElement | null>;
+  note?: SyncNote;
+  busy: boolean;
   items: Item[];
   today: string;
   date: string;
@@ -52,36 +56,6 @@ function Brief({ items, today, select, demo, assist, coordinate }: RailProps) {
   );
 }
 
-function Note({ demo, people, assist }: Pick<RailProps, "demo" | "people" | "assist">) {
-  const editor = useRef<HTMLTextAreaElement>(null);
-  const [note, setNote] = useState(demo ? "周末去湖边野餐，记得带上风筝，还有外婆的折叠椅。" : "");
-  const label = demo ? "家庭便签" : "本页草稿";
-
-  return (
-    <section className={styles.paper}>
-      <div className={styles.cover} />
-      <div className="px-[15px] pt-2.5 pb-3">
-        <div className="flex items-center justify-between">
-          <h3 className="font-display text-lg font-bold">{label}</h3>
-          <button aria-label="编辑便签" className="size-6 text-slate-500" onClick={() => editor.current?.focus()}>
-            <Pencil size={15} />
-          </button>
-        </div>
-        <textarea ref={editor} rows={2} aria-label={label} value={note} maxLength={500}
-          className="my-1 block w-full resize-none text-sm leading-[1.65] text-[#4a4942]"
-          placeholder="写下想记住的事…" onChange={(event) => setNote(event.target.value)} />
-        <div className="flex items-center gap-1.5 text-xs text-[#77776f]">
-          {people[0] && <Avatar person={people[0]} size={21} />}
-          <span className="truncate">{people[0]?.name}</span>
-          <button className="ml-auto h-6 shrink-0 gap-1 text-blue-600" disabled={!note.trim()} onClick={() => assist(note)}>
-            <Sparkles size={13} />转为待办
-          </button>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function Upcoming({ items, today, inspect, select }: RailProps) {
   const upcoming = items
     .filter((item) => !item.completed && item.date && item.date > today)
@@ -118,7 +92,7 @@ export function DayRail(props: RailProps) {
       <div className={styles.scroll}>
         <Brief {...props} />
         <Month key={props.date} {...props} />
-        <Note {...props} />
+        <FamilyNoteCard {...props} />
         <Upcoming {...props} />
       </div>
       <form className={styles.ask} onSubmit={(event) => {

@@ -32,6 +32,10 @@ function familyMethods(path: string) {
     return ['DELETE'];
   }
 
+  if (/^\/api\/families\/[^/]+\/note$/.test(path)) {
+    return ['GET', 'HEAD', 'PATCH'];
+  }
+
   if (/^\/api\/families\/[^/]+\/tasks\/[^/]+(?:\/assignee|\/steps\/[^/]+)?$/.test(path)) {
     return ['PATCH'];
   }
