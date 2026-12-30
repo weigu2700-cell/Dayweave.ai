@@ -28,6 +28,7 @@ export const users = pgTable(
   'users',
   {
     id: uuid().$type<UserId>().defaultRandom().primaryKey(),
+    email: varchar({ length: 254 }).unique(),
     nickname: varchar({ length: 50 }),
     avatarUrl: text('avatar_url'),
     status: text({ enum: ['active', 'disabled'] })
