@@ -119,10 +119,19 @@ export class DrizzleInvitationsRepository {
     familyId: FamilyId,
     invitationId: InvitationId,
   ): Promise<boolean> {
+    const target = and(active(familyId), eq(invites.id, invitationId));
+    // 撤销可能在等锁时跨过到期时间。拿到锁后，更新语句会以新的时间复查。
+    const [locked] = await this.db
+      .select({ id: invites.id })
+      .from(invites)
+      .where(target)
+      .for('update');
+    if (!locked) return false;
+
     const result = await this.db
       .update(invites)
       .set({ revokedAt: sql`statement_timestamp()` })
-      .where(and(active(familyId), eq(invites.id, invitationId)));
+      .where(target);
     return result.rowCount === 1;
   }
 }
