@@ -93,6 +93,10 @@ export const taskDraftSchema = z.strictObject({
   date: taskDate.nullable(),
   category: z.enum(['家务', '采购', '孩子', '出游', '其他']),
 });
+export const maxTaskSteps = 20;
+export const taskStepChangeSchema = z.strictObject({ done: z.boolean() });
+const taskStepSchema = taskStepChangeSchema.extend({ title: shortText });
+export type TaskStep = z.infer<typeof taskStepSchema>;
 const taskTime = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/);
 const schedule = { date: taskDate.nullable(), time: taskTime.nullable() };
 type Schedule = { date: string | null; time?: string | null | undefined };
@@ -102,7 +106,7 @@ export const taskScheduleSchema = z.strictObject(schedule).refine(validSchedule)
 export const taskAssignmentSchema = z.strictObject({
   assigneeId: memberIdSchema.nullable(),
 });
-export const createTaskSchema = taskDraftSchema
+const taskFields = taskDraftSchema
   .extend({
     time: schedule.time.optional(),
     assigneeId: taskAssignmentSchema.shape.assigneeId.optional(),
@@ -113,8 +117,12 @@ export type TaskSchedule = z.infer<typeof taskScheduleSchema>;
 export const taskCompletionSchema = z.strictObject({ completed: z.boolean() });
 export const taskChangeSchema = z.union([taskCompletionSchema, taskScheduleSchema]);
 export type TaskChange = z.infer<typeof taskChangeSchema>;
-export const familyTaskSchema = createTaskSchema.safeExtend({
+export const createTaskSchema = taskFields.safeExtend({
+  steps: z.array(shortText).max(maxTaskSteps).optional(),
+});
+export const familyTaskSchema = taskFields.safeExtend({
   taskId: z.uuid(),
+  steps: z.array(taskStepSchema).max(maxTaskSteps).optional(),
   ...taskCompletionSchema.shape,
 });
 export type TaskDraft = z.infer<typeof taskDraftSchema>;

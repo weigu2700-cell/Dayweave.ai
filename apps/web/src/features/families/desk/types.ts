@@ -5,5 +5,4 @@ export type Person = { id: string; name: string; portrait?: number };
 export type Item = FamilyTask & {
   person?: Person;
   conflict?: string;
-  steps?: { title: string; done: boolean }[];
 };

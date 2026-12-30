@@ -1,5 +1,6 @@
-import { createTaskSchema, taskDraftSchema, type CreateTask, type TaskDraft } from "@dayweave/contracts";
+import { maxTaskSteps, createTaskSchema, taskDraftSchema, type CreateTask, type TaskDraft } from "@dayweave/contracts";
 import { memberIdSchema } from "@dayweave/contracts/identifiers";
+import { StepEditor } from "@dayweave/ui/web/step-editor";
 import { ScheduleFields } from "@dayweave/ui/web/schedule-fields";
 import { ArrowUp, CalendarDays, LoaderCircle, Sparkles, Undo2 } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -22,6 +23,7 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
   const input = useRef<HTMLInputElement>(null);
   const revision = useRef(0);
   const [draft, setDraft] = useState<CreateTask>(empty);
+  const [steps, setSteps] = useState<string[]>([]);
   const [undo, setUndo] = useState<CreateTask>();
   const [expanded, setExpanded] = useState(false);
   const [pending, setPending] = useState(false);
@@ -102,10 +104,12 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
   }, [seed]);
 
   async function submit() {
-    const parsed = createTaskSchema.safeParse(draft);
+    const parsed = createTaskSchema.safeParse({ ...draft, steps: steps.length ? steps : undefined });
 
     if (!parsed.success) {
-      setError("标题限 1 至 100 字，日期可留空。");
+      const [field, index] = parsed.error.issues[0].path;
+      setExpanded(true);
+      setError(field === "steps" ? `子项 ${Number(index) + 1} 限 1 至 100 字。` : "标题限 1 至 100 字，日期可留空。");
       return;
     }
 
@@ -114,6 +118,7 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
 
     if (saved && submitted === revision.current) {
       setUndo(undefined);
+      setSteps([]);
       edit(empty);
     }
   }
@@ -160,6 +165,10 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
               <Undo2 size={15} />撤销生成
             </button>
           )}
+          <StepEditor limit={maxTaskSteps} steps={steps} busy={busy} change={(next) => {
+            setSteps(next);
+            setError("");
+          }} />
         </div>
       )}
       {error && <p role="alert">{error}</p>}

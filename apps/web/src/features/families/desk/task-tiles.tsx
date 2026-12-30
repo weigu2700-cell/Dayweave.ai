@@ -22,7 +22,7 @@ type TileProps = {
   assist: (category: Category) => void;
   change: (task: Item, done: boolean) => void;
   inspect: (task: Item) => void;
-  step: (task: Item, index: number) => void;
+  step: (task: Item, index: number, done: boolean) => void;
   demo: boolean;
 };
 

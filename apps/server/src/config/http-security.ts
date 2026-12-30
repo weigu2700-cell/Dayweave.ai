@@ -32,7 +32,7 @@ function familyMethods(path: string) {
     return ['DELETE'];
   }
 
-  if (/^\/api\/families\/[^/]+\/tasks\/[^/]+(?:\/assignee)?$/.test(path)) {
+  if (/^\/api\/families\/[^/]+\/tasks\/[^/]+(?:\/assignee|\/steps\/[^/]+)?$/.test(path)) {
     return ['PATCH'];
   }
 

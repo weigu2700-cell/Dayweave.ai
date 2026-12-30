@@ -57,6 +57,13 @@
       "when": 1798630411267,
       "tag": "0007_task_assignee",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798630484704,
+      "tag": "0008_task_steps",
+      "breakpoints": true
     }
   ]
 }

@@ -89,6 +89,12 @@ export type TaskChange =
 export interface FamilyTasksRepository {
   list(familyId: FamilyId): Promise<FamilyTask[]>;
   create(familyId: FamilyId, draft: CreateTask): Promise<FamilyTask>;
+  setStep(
+    familyId: FamilyId,
+    taskId: string,
+    index: number,
+    done: boolean,
+  ): Promise<FamilyTask | undefined>;
   update(
     familyId: FamilyId,
     taskId: string,

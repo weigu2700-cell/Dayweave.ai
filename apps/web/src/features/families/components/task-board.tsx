@@ -94,6 +94,7 @@ export function TaskBoard({ family, token, members, run, busy, title, renderCont
       schedule={(item, value) => update(() => api.update(item.taskId, value))}
       assign={(item, id) => update(() => api.assign(item.taskId, id))}
       change={(item, completed) => update(() => api.update(item.taskId, { completed }))}
+      step={(item, index, done) => update(() => api.setStep(item.taskId, index, done))}
       logout={session.logout} controls={renderControls(true)} />
   );
 }

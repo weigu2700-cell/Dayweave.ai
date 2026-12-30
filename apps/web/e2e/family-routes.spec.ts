@@ -572,6 +572,9 @@ test("生成失败保留手填，重试后可撤销，确认前不会保存", as
   await page.goto("/families");
   await login(page);
   await title.fill("去超市买牛奶");
+  await button(page, "添加子项").click();
+  const step = page.getByLabel("子项 1", { exact: true });
+  await step.fill("不发给模型");
   const assignee = page.getByLabel("负责人", { exact: true });
   await assignee.selectOption(first.memberId);
   const generate = page.waitForRequest(path + "/task-drafts");
@@ -582,9 +585,11 @@ test("生成失败保留手填，重试后可撤销，确认前不会保存", as
   await button(page, "智能生成").click();
   await expect(title).toHaveValue("买牛奶");
   await expect(assignee).toHaveValue(first.memberId);
+  await expect(step).toHaveValue("不发给模型");
   await expect(page.getByLabel("分类", { exact: true })).toHaveValue("采购");
   await button(page, "撤销生成").click();
   await expect(title).toHaveValue("去超市买牛奶");
+  await expect(step).toHaveValue("不发给模型");
   expect(writes).toBe(0);
 });
 
