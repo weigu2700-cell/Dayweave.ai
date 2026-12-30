@@ -9,6 +9,7 @@ import {
   FamilyInvitationsController,
 } from '../families/family-invitations.controller.js';
 import { FamilyMembersController } from '../families/family-members.controller.js';
+import { FamilyTasksController } from '../families/family-tasks.controller.js';
 import { SessionsModule } from '../sessions/sessions.module.js';
 import { EmailLoginController } from './email-login.controller.js';
 import { EmailLoginRepository } from './email-login.repository.js';
@@ -22,6 +23,7 @@ import { SessionController } from './session.controller.js';
     EmailLoginController,
     SessionController,
     FamiliesController,
+    FamilyTasksController,
     FamilyMembersController,
     FamilyInvitationsController,
     AcceptInvitationController,

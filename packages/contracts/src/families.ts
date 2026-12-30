@@ -12,13 +12,13 @@ const validName = z
   .refine((name) => !name.includes('\0') && !/[\uD800-\uDFFF]/u.test(name));
 
 // u 按 Unicode 码点计数，[\s\S] 包含换行并兼容 Web 的 ES2017 编译目标。
-const familyName = validName.regex(/^[\s\S]{1,100}$/u);
+const shortText = validName.regex(/^[\s\S]{1,100}$/u);
 const memberDisplayName = validName.regex(/^[\s\S]{1,50}$/u);
 
 const token = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 
 export const createFamilyRequestSchema = z.strictObject({
-  name: familyName,
+  name: shortText,
   displayName: memberDisplayName,
 });
 export const addUnlinkedMemberRequestSchema = z.strictObject({
@@ -81,3 +81,16 @@ export type AcceptFamilyInvitationRequest = z.infer<
 export type AcceptFamilyInvitationResponse = z.infer<
   typeof acceptFamilyInvitationResponseSchema
 >;
+
+export const taskDraftSchema = z.strictObject({
+  title: shortText,
+  date: z.iso.date().refine((day) => !day.startsWith('0000')).nullable(),
+  category: z.enum(['家务', '采购', '孩子', '出游', '其他']),
+});
+export const taskCompletionSchema = z.strictObject({ completed: z.boolean() });
+export const familyTaskSchema = taskDraftSchema.extend({
+  taskId: z.uuid(),
+  ...taskCompletionSchema.shape,
+});
+export type TaskDraft = z.infer<typeof taskDraftSchema>;
+export type FamilyTask = z.infer<typeof familyTaskSchema>;
