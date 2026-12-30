@@ -36,6 +36,10 @@ function familyMethods(path: string) {
     return ['PATCH'];
   }
 
+  if (/^\/api\/families\/[^/]+\/task-drafts$/.test(path)) {
+    return ['POST'];
+  }
+
   if (path === '/api/family-invitations/accept') {
     return ['POST'];
   }

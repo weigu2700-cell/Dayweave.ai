@@ -23,6 +23,7 @@ Consider a message like “Piano lesson on Friday at four. Dad will pick me up.�
 | --- | --- |
 | Web and mobile | [Web](apps/web/README.md) supports local email sign-in, family switching, members, invitations, joining and leaving. Mobile still shows a startup screen. |
 | HTTP API | Only `GET /api/health` is enabled by default. [Local email sign-in and session authentication](apps/server/README.md#本机邮箱登录) require explicit opt-in. A local session enables [family creation, queries, member management, invitations, joining, leaving and shared tasks](docs/product/family-http.zh-CN.md). |
+| Local AI | With an explicitly configured [on-device model](apps/server/README.md#本机记事模型), members can generate an editable task draft via HTTP. Generation does not save tasks. |
 | Email sign-in | A single transaction consumes a valid six-digit code, creates or reuses the account and issues a seven-day session. Only an isolated test inbox is connected. Live mail and mobile sign-in are pending. |
 | Account sessions | The server can issue, restore and revoke independent seven-day sessions internally. |
 | Server internals | The server creates a family and its owner in one transaction. Active accounts can view their families and member lists and change their own family display name. Regular members can leave a family. Owners can add and rename members without accounts and remove any non-owner member. |

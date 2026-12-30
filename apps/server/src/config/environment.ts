@@ -13,6 +13,12 @@ const origin = z
     );
   }, 'Expected an exact HTTP(S) origin');
 
+const port = z
+  .string()
+  .regex(/^\d+$/)
+  .transform(Number)
+  .pipe(z.number().min(1).max(65535));
+
 const environment = z.object({
   DATABASE_URL: z
     .string()
@@ -32,12 +38,9 @@ const environment = z.object({
     .enum(['development', 'test', 'production'])
     .default('development'),
   LOCAL_AUTH: z.enum(['true', 'false']).optional(),
-  PORT: z
-    .string()
-    .regex(/^\d+$/)
-    .transform(Number)
-    .pipe(z.number().min(1).max(65535))
-    .default(4000),
+  LOCAL_AI_MODEL: z.string().trim().optional(),
+  LOCAL_AI_PORT: port.optional(),
+  PORT: port.default(4000),
   HOST: z.string().trim().min(1).default('0.0.0.0'),
   LOG_LEVEL: z
     .enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'silent'])
