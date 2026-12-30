@@ -34,3 +34,4 @@
   background: url("../../../../docs/assets/header.svg") 96% center / max(300%, 44rem) auto no-repeat;
   mask-image: linear-gradient(to right, transparent, black 85%);
 }
+.danger { @apply bg-rose-50 text-rose-800 hover:bg-rose-100; }

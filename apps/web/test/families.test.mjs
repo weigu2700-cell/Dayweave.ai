@@ -12,12 +12,12 @@ const family = {
 };
 
 test("only loads accessible family summaries and verifies the selected ID", async (t) => {
-  const results = [[], [family], family, [family], { ...family, familyId: randomUUID() }];
+  const results = [[], [family], family, [], [family], { ...family, familyId: randomUUID() }];
   t.mock.method(globalThis, "fetch", async (url, options) => {
     assert.equal(options.headers.get("Authorization"), "Bearer token");
     return Response.json(results.shift());
   });
-  assert.deepEqual(await overview("token"), { list: [], current: null });
+  assert.deepEqual(await overview("token"), { list: [], current: null, members: [] });
   assert.deepEqual((await overview("token")).current, family);
   await assert.rejects(overview("token", family.familyId), /家庭信息不一致/);
 });
@@ -40,6 +40,7 @@ test("switching fetches the selected family even when both names match", async (
   t.mock.method(globalThis, "fetch", async (url) => {
     const path = new URL(url).pathname;
     if (path === "/api/families") return Response.json([family, next]);
+    if (path === `/api/families/${next.familyId}/members`) return Response.json([]);
     assert.equal(path, `/api/families/${next.familyId}`);
     return Response.json(next);
   });
