@@ -1,0 +1,90 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
+
+async function login(page: Page, email: string) {
+  const { STACK_API, STACK_INBOX } = process.env;
+
+  if (!STACK_INBOX || !STACK_API || !/^http:\/\/127\.0\.0\.1:\d+$/.test(STACK_API)) {
+    throw new Error("请从仓库根目录运行 bun run test:e2e");
+  }
+
+  // 保留客户端固定的来源和 API 地址，仅把网络请求转到测试进程。
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+
+    if (url.origin === "http://localhost:3000") {
+      return route.continue({ url: "http://127.0.0.1:4300" + url.pathname + url.search });
+    }
+
+    if (url.origin === "http://127.0.0.1:4000") {
+      return route.continue({ url: STACK_API + url.pathname + url.search });
+    }
+
+    return route.abort();
+  });
+
+  await page.goto("/login");
+  await page.getByLabel("测试邮箱").fill(email);
+  await button(page, "获取验证码").click();
+  await expect(page.getByRole("status")).toContainText("收件箱");
+  const code = await readFile(join(STACK_INBOX, email), "utf8");
+  await page.getByLabel("邮箱验证码").fill(code);
+  await button(page, "登录").click();
+  await expect(heading(page, "还没有家庭")).toBeVisible();
+  return code;
+}
+
+test("退出后不能重放已经使用的验证码", async ({ page }) => {
+  const email = "session@example.test";
+  const code = await login(page, email);
+  await button(page, "退出登录").click();
+  await expect(page).toHaveURL("/login");
+  await page.getByLabel("测试邮箱").fill(email);
+  await page.getByLabel("邮箱验证码").fill(code);
+  await button(page, "登录").click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("验证码无效或已过期");
+  await page.goto("/families");
+  await expect(page).toHaveURL("/login");
+});
+
+test("邀请加入后双方可见，成员退出后所有者列表同步更新", async ({ page: owner, browser }) => {
+  await login(owner, "owner@example.test");
+  await owner.getByLabel("家庭名称").fill("春日小屋");
+  await owner.getByLabel("我的称呼").fill("小雨");
+  await button(owner, "创建家庭").click();
+  await expect(heading(owner, "春日小屋")).toBeVisible();
+  await owner.reload();
+  await owner.getByRole("link", { name: "邀请管理" }).click();
+  await button(owner, "创建邀请").click();
+  const code = await owner.locator("code").innerText();
+  const member = await browser.newPage();
+
+  try {
+    await login(member, "member@example.test");
+    await member.getByText("加入家庭", { exact: true }).click();
+    await member.getByLabel("邀请码").fill(code);
+    await member.getByLabel("加入后的称呼").fill("小满");
+    await button(member, "确认加入").click();
+    await expect(heading(member, "春日小屋")).toBeVisible();
+
+    for (const page of [owner, member]) {
+      await page.getByRole("link", { name: "家庭成员" }).click();
+    }
+
+    await expect(owner.getByText("小满", { exact: true })).toBeVisible();
+    await expect(member.getByText("小雨", { exact: true })).toBeVisible();
+    await expect(button(member, "移除")).toHaveCount(0);
+    await button(member, "退出家庭").click();
+    await button(member, "确认退出").click();
+    await expect(heading(member, "还没有家庭")).toBeVisible();
+    await owner.reload();
+    await expect(owner.getByText("小雨（我）")).toBeVisible();
+    await expect(owner.getByText("小满", { exact: true })).toHaveCount(0);
+  } finally {
+    await member.close();
+  }
+});

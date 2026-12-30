@@ -92,6 +92,8 @@ Each app declares its own dependencies and keeps its own strict TypeScript confi
 
 Run `bun run check` after setup. It stops at the first failure. Server E2E tests use the test instance above and read `POSTGRES_TEST_PASSWORD` from the environment or `infra/postgres/.env`. They ignore the inherited `DATABASE_URL`. Expo Doctor requires network access.
 
+`bun run test` runs Web unit tests, Server unit and HTTP tests, then `bun run test:e2e`. The latter builds Web and runs both Playwright suites in sequence, first with simulated responses and then against NestJS and PostgreSQL in a temporary test schema. Install Google Chrome and keep loopback port 4300 free.
+
 | Check | Individual commands |
 | --- | --- |
 | Static analysis | `bun run lint` · `bun run typecheck` |

@@ -4,7 +4,8 @@ import { ESLint } from "eslint";
 
 test("route and feature boundaries apply to aliases and relative imports", async () => {
   const eslint = new ESLint();
-  async function rules(filePath, code) {
+
+  async function rules(filePath: string, code: string) {
     const [result] = await eslint.lintText(code, { filePath });
     return result.messages.map((message) => message.ruleId);
   }

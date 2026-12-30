@@ -1,12 +1,18 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { familySummarySchema } from "@dayweave/contracts";
+import { memberIdSchema } from "@dayweave/contracts/identifiers";
 import test from "node:test";
 import { permissions } from "../src/features/members/permissions.ts";
 import { memberApi } from "../src/features/members/api/members.ts";
 
-const owner = { familyId: "home", memberId: "owner", role: "owner" };
-const regular = { familyId: "home", memberId: "me", role: "member" };
+const home = familySummarySchema.parse({
+  familyId: randomUUID(), memberId: randomUUID(), role: "owner", name: "小家", displayName: "小林",
+});
+const owner = { ...home, hasAccount: true };
+const regular = familySummarySchema.parse({ ...home, memberId: randomUUID(), role: "member", displayName: "小夏" });
 const linked = { ...regular, hasAccount: true };
-const unlinked = { ...regular, memberId: "child", hasAccount: false };
+const unlinked = { ...regular, memberId: memberIdSchema.parse(randomUUID()), hasAccount: false };
 
 test("only self and owner-managed unlinked names are editable", () => {
   assert.deepEqual(permissions(owner, linked), { self: false, rename: false, remove: true });
@@ -17,17 +23,21 @@ test("only self and owner-managed unlinked names are editable", () => {
 });
 
 test("remove and leave target different memberships without a body", async (t) => {
-  const calls = [];
-  t.mock.method(globalThis, "fetch", async (url, options) => {
+  const calls: [string, string][] = [];
+
+  t.mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
+    assert.ok(options.headers instanceof Headers);
+    assert.ok(options.method);
     calls.push([options.method, new URL(url).pathname]);
     assert.equal(options.body, undefined);
     assert.equal(options.headers.has("Content-Type"), false);
     return new Response(null, { status: 204 });
   });
-  await memberApi("token", owner).remove("child");
+
+  await memberApi("token", owner).remove(unlinked.memberId);
   await memberApi("token", regular).leave();
   assert.deepEqual(calls, [
-    ["DELETE", "/api/families/home/members/child"],
-    ["POST", "/api/families/home/members/me/leave"],
+    ["DELETE", `/api/families/${owner.familyId}/members/${unlinked.memberId}`],
+    ["POST", `/api/families/${regular.familyId}/members/${regular.memberId}/leave`],
   ]);
 });

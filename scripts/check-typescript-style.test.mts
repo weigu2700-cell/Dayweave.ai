@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkStyle } from "./check-typescript-style.mjs";
+import { checkStyle } from "./check-typescript-style.mts";
 
-const check = (text) => checkStyle("example.tsx", text);
+const check = (text: string) => checkStyle("example.tsx", text);
 
 test("checks nested branches and permits a braced else-if chain", () => {
   assert.equal(check("if (a) if (b) work(); else stop();").length, 3);
