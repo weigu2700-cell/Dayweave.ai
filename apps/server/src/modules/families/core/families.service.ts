@@ -14,7 +14,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { FamilyUnitOfWork } from './family-unit-of-work.js';
+import { FamilyUnitOfWork } from '../persistence/family-unit-of-work.js';
 
 @Injectable()
 export class FamiliesService {

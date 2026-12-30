@@ -6,8 +6,8 @@ import {
 } from '@dayweave/contracts';
 import { sql } from 'drizzle-orm';
 import { withMigrationDatabase } from '../src/database/migrate.js';
-import { FamilyInvitationsService } from '../src/modules/families/family-invitations.service.js';
-import { DrizzleTasksRepository } from '../src/modules/families/family-tasks.repository.js';
+import { FamilyInvitationsService } from '../src/modules/families/invitations/family-invitations.service.js';
+import { DrizzleTasksRepository } from '../src/modules/families/tasks/family-tasks.repository.js';
 import { withFamilyHttp } from './fixtures/family-http.js';
 
 const home = { name: '春日小屋', displayName: '小雨' };

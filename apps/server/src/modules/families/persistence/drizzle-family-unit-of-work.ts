@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { Database } from '../../database/database.provider.js';
-import { DrizzleUsersRepository } from '../users/users.repository.js';
-import { DrizzleFamiliesRepository } from './families.repository.js';
-import { DrizzleInvitationsRepository } from './family-invitations.repository.js';
-import { DrizzleNotesRepository } from './family-notes.repository.js';
-import { DrizzleTasksRepository } from './family-tasks.repository.js';
-import { DrizzleMembersRepository } from './family-members.repository.js';
+import { Database } from '../../../database/database.provider.js';
+import { DrizzleUsersRepository } from '../../users/users.repository.js';
+import { DrizzleFamiliesRepository } from '../core/families.repository.js';
+import { DrizzleInvitationsRepository } from '../invitations/family-invitations.repository.js';
+import { DrizzleNotesRepository } from '../notes/family-notes.repository.js';
+import { DrizzleTasksRepository } from '../tasks/family-tasks.repository.js';
+import { DrizzleMembersRepository } from '../members/family-members.repository.js';
 import {
   type FamilyTransaction,
   FamilyUnitOfWork,
