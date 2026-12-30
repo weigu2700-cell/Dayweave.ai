@@ -6,6 +6,13 @@ import type { ConfigService } from '@nestjs/config';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { Environment } from './environment.js';
 
+// 实际请求使用路由模板，跨域预检使用具体路径。两者共用同一份方法白名单。
+function familyMethods(path: string) {
+  if (path === '/api/families') return ['GET', 'HEAD', 'POST'];
+  if (/^\/api\/families\/[^/]+$/.test(path)) return ['GET', 'HEAD'];
+  return undefined;
+}
+
 export function configureHttpSecurity(
   app: NestFastifyApplication,
   config: ConfigService<Environment, true>,
@@ -26,14 +33,21 @@ export function configureHttpSecurity(
   if (localAuth) {
     // 普通表单无需预检，必须在写入验证码之前拒绝未授权来源。
     const server = app.getHttpAdapter().getInstance();
+    // 正文解析失败时也禁止缓存。
+    server.addHook('onRequest', async (request, reply) => {
+      if (familyMethods(request.routeOptions.url ?? ''))
+        reply.header('Cache-Control', 'no-store');
+    });
     server.addHook('preValidation', async (request) => {
-      const path = request.routeOptions.url;
-      const email = emailPaths.includes(path ?? '');
-      if (!email && path !== sessionPath) return;
+      const path = request.routeOptions.url ?? '';
+      const email = emailPaths.includes(path);
+      const family = familyMethods(path);
+      if (!email && !family && path !== sessionPath) return;
       const { origin, 'content-type': type } = request.headers;
       if (origin !== undefined && !origins.includes(origin))
         throw new ForbiddenException();
-      if (email && (!type || !/^application\/json(?:\s*;|$)/i.test(type)))
+      const needsJson = email || (family && request.body !== undefined);
+      if (needsJson && (!type || !/^application\/json(?:\s*;|$)/i.test(type)))
         throw new UnsupportedMediaTypeException();
     });
   }
@@ -46,7 +60,10 @@ export function configureHttpSecurity(
       const path = request.url.split('?', 1)[0];
       const email = localAuth && emailPaths.includes(path ?? '');
       const session = localAuth && path === sessionPath;
-      const methods = email ? ['POST'] : ['GET', 'HEAD'];
+      const family = localAuth ? familyMethods(path ?? '') : undefined;
+      const methods = family ?? (email ? ['POST'] : ['GET', 'HEAD']);
+      const allowedHeaders = session ? ['Authorization'] : ['Content-Type'];
+      if (family) allowedHeaders.push('Authorization');
       if (session) methods.push('DELETE');
       const origin = request.headers.origin;
       const method =
@@ -62,7 +79,7 @@ export function configureHttpSecurity(
         origin: allowed,
         credentials: false,
         methods,
-        allowedHeaders: session ? ['Authorization'] : ['Content-Type'],
+        allowedHeaders,
         exposedHeaders: ['X-Request-ID'],
       });
     },

@@ -26,6 +26,10 @@
 
 缺失、重复、无效或已失效的凭据返回 401 和 `WWW-Authenticate: Bearer`。未授权来源返回 403。数据库故障返回 500，客户端应保留凭据并稍后重试。会话只标识账号，家庭权限仍由家庭服务检查。
 
+### 家庭接口
+
+沿用上面的本机开关和 Bearer 凭据。登录后可[创建和查询家庭](../../docs/product/family-http.zh-CN.md)。
+
 ## 目录职责
 
 - `src/` 根目录保留生产入口 `main.ts`、应用初始化 `bootstrap.ts` 和根模块 `app.module.ts`。

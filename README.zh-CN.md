@@ -22,7 +22,7 @@ DayWeave.ai 是一个正在开发的家庭协作空间。我们希望家人打�
 | 模块 | 当前能力 |
 | --- | --- |
 | Web 与移动端 | 两端均可显示启动页，尚未连接 API。 |
-| HTTP API | 默认仅开放健康检查 `GET /api/health`。可显式启用[本机邮箱登录与会话鉴权](apps/server/README.md#本机邮箱登录)，家庭接口尚未开放。 |
+| HTTP API | 默认仅开放健康检查 `GET /api/health`。可显式启用[本机邮箱登录与会话鉴权](apps/server/README.md#本机邮箱登录)，登录后可[创建和查询家庭](docs/product/family-http.zh-CN.md)。 |
 | 邮箱登录 | 服务端在同一事务中使用 6 位验证码、创建或复用账号，并签发 7 天会话。当前仅连接隔离测试收件箱，未接入真实邮件或客户端登录。 |
 | 账号会话 | 服务端可在内部签发、恢复和退出独立的 7 天会话。 |
 | 服务端内部逻辑 | 服务端在同一事务中创建家庭和所有者记录。启用的账号可以查询自己已加入的家庭及成员名单，修改自己的家庭称呼。普通成员可主动退出家庭。所有者还可以添加无账号成员并修改其称呼，也可以移除普通成员。 |
@@ -150,7 +150,7 @@ bun run --filter @dayweave/server db:migrate
 | `PORT` | 1～65535 之间的十进制整数 | `4000` |
 | `HOST` | 去除首尾空白后非空的主机地址 | `0.0.0.0` |
 | `LOG_LEVEL` | `trace`、`debug`、`info`、`warn`、`error`、`fatal`、`silent` | `info` |
-| `LOCAL_AUTH` | 仅在 `127.0.0.1` 和对应本机开发或测试库启用隔离收件箱、邮箱和会话接口，生产环境禁止开启 | `false` |
+| `LOCAL_AUTH` | 仅在 `127.0.0.1` 和对应本机开发或测试库启用隔离收件箱、邮箱、会话和家庭接口，生产环境禁止开启 | `false` |
 | `CORS_ORIGINS` | 逗号分隔的精确 HTTP(S) 来源，不含路径。显式留空关闭跨域 | 开发环境为 `http://localhost:3000`，其他环境关闭 |
 
 <details>
@@ -160,7 +160,7 @@ bun run --filter @dayweave/server db:migrate
 
 服务端为每个请求生成独立 UUID。用响应头 `X-Request-ID` 匹配 Fastify 日志中的 `reqId`，即可定位请求方法、路由模板、状态码和耗时。
 
-白名单内的来源可以发起 GET 和 HEAD 请求，携带 `Content-Type` 请求头，并读取响应头 `X-Request-ID`。开启本机认证后，同一白名单可对两个邮箱接口发送带 `Content-Type` 的 POST。只有会话接口允许白名单来源使用带 `Authorization` 的 GET、HEAD 和 DELETE。浏览器自动携带的跨域凭据保持关闭。仅生产环境发送 HSTS，作用于当前主机。
+白名单内的来源可以发起 GET 和 HEAD 请求，携带 `Content-Type` 请求头，并读取响应头 `X-Request-ID`。开启本机认证后，同一白名单可对两个邮箱接口发送带 `Content-Type` 的 POST。会话接口允许白名单来源使用带 `Authorization` 的 GET、HEAD 和 DELETE。家庭接口按[接口表](docs/product/family-http.zh-CN.md)放行对应方法及 `Authorization` 和 `Content-Type` 请求头，读取时也可使用 HEAD。浏览器自动携带的跨域凭据保持关闭。仅生产环境发送 HSTS，作用于当前主机。
 
 </details>
 
