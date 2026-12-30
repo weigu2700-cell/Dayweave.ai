@@ -1,11 +1,11 @@
 # @dayweave/server
 
-按[本地启动说明](../../README.zh-CN.md#本地启动)启动 PostgreSQL 并配置 `DATABASE_URL` 后，从仓库根目录执行 `bun run dev:server`。Nest 使用 Node.js 和 Fastify，默认监听 4000，可用 `PORT` 覆盖。
+按[本地启动说明](../../docs/development.zh-CN.md#本地启动)启动 PostgreSQL 并配置 `DATABASE_URL` 后，从仓库根目录执行 `bun run dev:server`。Nest 使用 Node.js 和 Fastify，默认监听 4000，可用 `PORT` 覆盖。
 `GET /api/health` 返回 HTTP 200 和 `{"status":"ok"}`，仅表示 HTTP 服务可响应。
 
 ## 本机邮箱登录
 
-完成[本地迁移](../../README.zh-CN.md#本地数据库迁移)后，在仓库根目录运行 `HOST=127.0.0.1 LOCAL_AUTH=true bun run dev:server`。保持开发库地址为 `127.0.0.1:55432/dayweave_dev`，用户名与库名相同。生产环境、非回环监听地址或不匹配的数据库会拒绝启动该模式。自动化测试使用独立的 `127.0.0.1:55433/dayweave_test`。
+完成[本地迁移](../../docs/development.zh-CN.md#本地数据库迁移)后，在仓库根目录运行 `HOST=127.0.0.1 LOCAL_AUTH=true bun run dev:server`。保持开发库地址为 `127.0.0.1:55432/dayweave_dev`，用户名与库名相同。生产环境、非回环监听地址或不匹配的数据库会拒绝启动该模式。自动化测试使用独立的 `127.0.0.1:55433/dayweave_test`。
 
 1. 向 `POST /api/auth/email/code` 发送 JSON `{"email":"alex@example.test"}`。只接受以 `.test` 结尾的邮箱，格式错误或附带额外字段返回 400。发码成功或仍在 60 秒冷却期都返回 204。
 2. 启动信息会显示本机临时收件箱目录。打开目录中以小写邮箱命名的文件读取 6 位验证码。每个实例使用独立目录和随机密钥，正常关闭时清理目录。重启后旧码不再有效，冷却期仍按数据库时间计算。
@@ -54,11 +54,11 @@
 - `bun run --filter @dayweave/server test:e2e` 验证启动、健康检查、错误响应及隔离 PostgreSQL 中的家庭业务与契约。
 - `bun run build:server` 编译到 `apps/server/dist`，随后用 `bun run --filter @dayweave/server start:prod` 启动。
 
-模块按 NodeNext 解析，应用内相对导入使用编译后的 `.js` 扩展名。依赖约定见[根目录说明](../../README.md)。
+模块按 NodeNext 解析，应用内相对导入使用编译后的 `.js` 扩展名。依赖约定见[开发指南](../../docs/development.zh-CN.md#仓库结构)。
 
 ## 迁移与恢复
 
-- [本地迁移命令](../../README.zh-CN.md#本地数据库迁移)使用 Drizzle Kit 生成版本化文件，执行时使用独立的 pg 连接，在同一个会话中核实数据库和用户并运行 Drizzle Migrator。开发入口仅允许 `NODE_ENV=development` 或未设置该变量。
+- [本地迁移命令](../../docs/development.zh-CN.md#本地数据库迁移)使用 Drizzle Kit 生成版本化文件，执行时使用独立的 pg 连接，在同一个会话中核实数据库和用户并运行 Drizzle Migrator。开发入口仅允许 `NODE_ENV=development` 或未设置该变量。
 - 测试固定使用 `127.0.0.1:55433/dayweave_test`，按用例创建随机 Schema，表和迁移历史均在其中。仅清理本次创建的对象。测试夹具不进入正式迁移目录。
 - 遇到错误立即停止。检查目标库、SQL 和迁移历史。事务内的待执行 SQL 与对应历史记录会一起回滚，预先创建的元数据表可能保留。确认状态后重试，已应用的版本用新迁移修正。
 - `0001_remove_family_member` 增加可空的 `removed_at`，已有成员保持有效，无需回填。仅有效成员受家庭与账号联合唯一索引约束。先应用迁移并更新所有读写服务，再启用移除功能。产生移除记录后，旧代码会误授访问权限，旧唯一约束也可能与历史记录冲突。恢复时保留移除状态，用兼容该字段的版本和后续迁移修复。

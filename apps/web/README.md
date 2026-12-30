@@ -4,7 +4,7 @@
 首页转至 `/families`，未登录时转至 `/login`。路由组 `(auth)` 和 `(dashboard)` 共用标签页会话，全局样式从 `src/app/globals.css` 引入 Tailwind CSS。
 
 生产构建使用 `bun run build:web`，随后用 `bun run --filter @dayweave/web start` 启动。
-依赖和类型检查约定见[根目录说明](../../README.md)。
+依赖和类型检查约定见[开发指南](../../docs/development.zh-CN.md#仓库结构)。
 
 ## 本机登录
 
@@ -61,7 +61,7 @@
 
 ## 浏览器回归
 
-在仓库根目录运行 `bun run test:e2e`。需要 Google Chrome、空闲的回环端口 4300 和[测试数据库](../../README.zh-CN.md#本地验收)。CI 的 Server 任务使用临时 PostgreSQL 实例执行同一命令。Playwright 自动启动 Web 生产构建，两套测试依次运行。
+在仓库根目录运行 `bun run test:e2e`。需要 Google Chrome、空闲的回环端口 4300 和[测试数据库](../../docs/development.zh-CN.md#本地验收)。CI 的 Server 任务使用临时 PostgreSQL 实例执行同一命令。Playwright 自动启动 Web 生产构建，两套测试依次运行。
 
 - `e2e/` 模拟 HTTP 响应，覆盖路由、窄屏和请求竞态。单独运行时执行 `bun run build:web` 和 `bun run --filter @dayweave/web test:browser`，无需数据库。
 - `stack/` 通过真实 HTTP 访问随机回环端口上的 NestJS。浏览器保留本机联调来源，只改写请求目标。服务端在测试库中创建临时 schema 并执行迁移，验证码写入临时收件箱。测试结束后关闭应用并清理数据。已有当前 Web 构建时，可单独运行 `bun run --filter @dayweave/server test:stack`。
