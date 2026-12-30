@@ -1,7 +1,8 @@
 import { createMemberLabel } from "@dayweave/ui";
 import { matchDraftAssignee } from "@dayweave/contracts/draft-assignee";
 import { localDay } from "@dayweave/contracts/days";
-import type { CreateTask, FamilyTask } from "@dayweave/contracts";
+import { ApiError } from "@/lib/http/client";
+import { editableTask, type CreateTask, type FamilyTask, type TaskEdit } from "@dayweave/contracts";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRequiredSession } from "@/features/auth/session/session-provider";
 import { useLocalDay } from "../hooks/use-local-day";
@@ -17,6 +18,8 @@ export function TaskBoard({ family, token, members, run, busy, title, renderCont
   const session = useRequiredSession();
   const today = useLocalDay();
   const [tasks, setTasks] = useState<Item[]>();
+  const [undo, setUndo] = useState<{ task: FamilyTask; previous: TaskEdit }>();
+  const [undoError, setUndoError] = useState("");
   const [failed, setFailed] = useState(false);
   const initialLoad = useRef<Promise<void> | null>(null);
 
@@ -63,16 +66,44 @@ export function TaskBoard({ family, token, members, run, busy, title, renderCont
     return draft;
   }
 
-  async function update(request: () => Promise<FamilyTask>) {
-    let saved = false;
+  async function edit(task: FamilyTask, draft: TaskEdit, reverting = false) {
+    let message = "未能确认，请刷新后核对。";
 
+    await run(async () => {
+      try {
+        const saved = await api.update(task.taskId, draft);
+        setTasks((items) => items?.map((item) => item.taskId === saved.taskId ? saved : item));
+        const previous = { ...editableTask(task), version: saved.version };
+        setUndo(reverting ? undefined : { task: saved, previous });
+        setUndoError("");
+        message = "";
+      } catch (error) {
+        if (!(error instanceof ApiError && [404, 409].includes(error.status))) {
+          throw error;
+        }
+
+        // 目标家人离组也会返回 404。重新验证当前用户仍有权限后保留编辑稿。
+        setTasks(await api.list());
+
+        if (reverting) {
+          message = "记事或成员已更新，无法撤销。";
+          return;
+        }
+
+        message = error.status === 409
+          ? "记事已更新，请关闭后重新打开核对。"
+          : "负责人已失效，请重新选择。";
+      }
+    });
+
+    return message;
+  }
+
+  async function update(request: () => Promise<FamilyTask>) {
     await run(async () => {
       const next = await request();
       setTasks((items) => items?.map((item) => item.taskId === next.taskId ? next : item));
-      saved = true;
     });
-
-    return saved;
   }
 
   if (failed) {
@@ -98,8 +129,18 @@ export function TaskBoard({ family, token, members, run, busy, title, renderCont
   return (
     <Desk note={note} title={title} people={people} items={items ?? []} busy={!tasks || busy || session.busy}
       today={today} save={save} generate={generate}
-      schedule={(item, value) => update(() => api.update(item.taskId, { ...value, version: item.version }))}
-      assign={(item, id) => update(() => api.assign(item.taskId, id, item.version))}
+      edit={edit}
+      undo={undo && (
+        <div className="flex items-center gap-3 rounded-lg border border-blue-100 bg-white px-3 py-2 text-sm shadow-md">
+          <span className="max-w-52 truncate">已修改「{undo.task.title}」</span>
+          {undoError ? <span role="alert">{undoError}</span> : (
+            <button disabled={busy} className="text-blue-600" onClick={async () => {
+              setUndoError(await edit(undo.task, undo.previous, true));
+            }}>撤销修改</button>
+          )}
+          <button aria-label="关闭撤销提示" disabled={busy} onClick={() => setUndo(undefined)}>×</button>
+        </div>
+      )}
       change={(item, completed) => update(() => api.update(item.taskId, { completed }))}
       step={(item, index, done) => update(() => api.setStep(item.taskId, index, done))}
       logout={session.logout} controls={renderControls(true)} />

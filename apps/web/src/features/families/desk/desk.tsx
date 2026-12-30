@@ -1,7 +1,6 @@
 import { categoryNames as names } from "@dayweave/ui";
 import { Dialog } from "@base-ui/react/dialog";
 import type { CreateTask } from "@dayweave/contracts";
-import { memberIdSchema, type MemberId } from "@dayweave/contracts/identifiers";
 import { ChevronDown, Layers, LayoutGrid, List, Plus, Sparkles } from "lucide-react";
 import { useRef, useState, type ComponentProps, type ReactNode } from "react";
 import type { SyncNote } from "../api/note";
@@ -9,7 +8,7 @@ import { DeskHeader } from "./desk-header";
 import { Composer, type Seed } from "./composer";
 import { DayRail } from "./day-rail";
 import { Navigation } from "./navigation";
-import { ScheduleEditor, type ScheduleTask } from "./task-schedule";
+import { TaskEditor, type EditTask } from "./task-editor";
 import { TaskTiles } from "./task-tiles";
 import type { Category, Item, Person } from "./types";
 import { deskView } from "./view";
@@ -21,16 +20,16 @@ type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
   items: Item[];
   people: Person[];
   today: string;
-  schedule?: ScheduleTask;
+  edit?: EditTask;
+  undo?: ReactNode;
   change: (item: Item, completed: boolean) => void;
-  assign?: (item: Item, assigneeId: MemberId | null) => void;
   step: (item: Item, index: number, done: boolean) => void;
   updateDemo?: (item: Item) => void;
   controls?: ReactNode;
   logout?: () => void;
 };
 
-export function Desk({ note, title, items, today, people, busy, generate, save, change, step, assign, schedule, updateDemo, controls, logout }: Props) {
+export function Desk({ note, title, items, today, people, busy, generate, save, change, step, edit, undo, updateDemo, controls, logout }: Props) {
   const demo = !!updateDemo;
   const [view, setView] = useState({ selected: "今天", query: "" });
   const { selected, query } = view;
@@ -114,7 +113,7 @@ export function Desk({ note, title, items, today, people, busy, generate, save, 
             </span>
           </div>
           {selected === "搜索" && <input autoFocus aria-label="搜索安排" className="mb-3" value={query} onChange={(e) => setView({ selected, query: e.target.value })} />}
-          <Composer assignees={assign && people} seed={seed} busy={busy} generate={generate} save={confirm} />
+          <Composer assignees={edit && people} seed={seed} busy={busy} generate={generate} save={confirm} />
           <div className={styles.tools}>
             <button onClick={() => setPanel("生活空间")}><Layers size={15} />按空间<ChevronDown size={13} /></button>
             <button className="ml-auto text-blue-600" onClick={() => action("智能添加")}><Sparkles size={14} />智能添加</button>
@@ -131,31 +130,22 @@ export function Desk({ note, title, items, today, people, busy, generate, save, 
       </div>
       <DayRail busy={busy} note={note} calendar={calendar} people={people} items={items} today={today} date={date} demo={demo} select={choose}
         assist={(text) => add("其他", text)} inspect={inspect} coordinate={() => choose("待协调")} />
+      {undo && <div className="fixed bottom-5 left-1/2 z-10 -translate-x-1/2">{undo}</div>}
       <Dialog.Root open={!!panel} onOpenChange={(open) => !open && setPanel("")}>
         <Dialog.Portal>
           <Dialog.Backdrop className="fixed inset-0 z-20 bg-slate-900/20" />
-          <Dialog.Popup className="panel fixed top-1/2 left-1/2 z-30 grid max-h-[85vh] w-[min(92vw,420px)] -translate-1/2 gap-4 overflow-auto">
+          <Dialog.Popup className="panel fixed top-1/2 left-1/2 z-30 grid max-h-[85vh] w-[min(92vw,476px)] -translate-1/2 gap-4 overflow-auto">
             <Dialog.Title>{panel}</Dialog.Title>
             {panel === "生活空间" ? Object.entries(names).map(([key, name]) =>
               <Dialog.Close key={key} onClick={() => choose(key)}>{name}</Dialog.Close>
             ) : panel === "记事详情" && detail ? (
               <>
-                <button onClick={() => choose(detail.date ?? "稍后安排")}>{detail.title} · {detail.date ?? "稍后安排"}</button>
-                {schedule && (
-                  <ScheduleEditor key={detail.taskId} item={detail} busy={busy} save={schedule} close={() => setPanel("")} />
-                )}
-                {assign && (
-                  <fieldset disabled={busy} className="grid gap-2">
-                    <legend className="mb-2 text-sm text-muted">负责人</legend>
-                    {people.map((p) => (
-                      <Dialog.Close key={p.id} disabled={p.id === detail.assigneeId}
-                        onClick={() => assign(detail, memberIdSchema.parse(p.id))}>
-                        {p.id === detail.assigneeId ? `${p.name}（当前）` : `交给${p.name}`}
-                      </Dialog.Close>
-                    ))}
-                    {detail.assigneeId && <Dialog.Close onClick={() => assign(detail, null)}>取消分配</Dialog.Close>}
-                  </fieldset>
-                )}
+                <button className="justify-self-start" onClick={() => choose(detail.date ?? "稍后安排")}>
+                  {detail.date ?? "稍后安排"}
+                </button>
+                {edit ? (
+                  <TaskEditor key={detail.taskId} item={detail} busy={busy} people={people} save={edit} close={() => setPanel("")} />
+                ) : <span>{detail.title}</span>}
                 {updateDemo && people.map((p) => (
                   <Dialog.Close key={p.id} onClick={() => updateDemo({ ...detail, person: p, conflict: undefined })}>
                     交给{p.name}
