@@ -9,7 +9,11 @@ import { login, sendCode, type Session } from "../api/session";
 
 export function Login() {
   const { session, signIn } = useSession();
-  if (session) redirect(routes.families);
+
+  if (session) {
+    redirect(routes.families);
+  }
+
   return <LoginForm onLogin={signIn} />;
 }
 
@@ -21,7 +25,10 @@ function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!wait) return;
+    if (!wait) {
+      return;
+    }
+
     const timer = setTimeout(() => setWait(wait - 1), 1000);
     return () => clearTimeout(timer);
   }, [wait]);
@@ -29,6 +36,7 @@ function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) {
   async function submit(verify: boolean) {
     setError("");
     setBusy(true);
+
     try {
       if (verify) {
         onLogin(await login(email, code));
@@ -37,11 +45,13 @@ function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) {
         setWait(60);
       }
     } catch (cause) {
-      if (cause instanceof ApiError && cause.status === 401)
+      if (cause instanceof ApiError && cause.status === 401) {
         setError("验证码无效或已过期，请重新输入。");
-      else if (cause instanceof ApiError && cause.status === 400)
+      } else if (cause instanceof ApiError && cause.status === 400) {
         setError("请使用以 .test 结尾的有效邮箱。");
-      else setError("操作未完成，请检查本机服务和浏览器存储。");
+      } else {
+        setError("操作未完成，请检查本机服务和浏览器存储。");
+      }
     } finally {
       setBusy(false);
     }

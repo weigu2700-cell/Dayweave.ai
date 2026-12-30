@@ -19,6 +19,10 @@ export function FamilyNavigation({ children }: { children: React.ReactNode }) {
 
 export function usePendingCompletion() {
   const pending = use(CompletionContext);
-  if (!pending) throw new Error("缺少 FamilyNavigation");
+
+  if (!pending) {
+    throw new Error("缺少 FamilyNavigation");
+  }
+
   return pending;
 }

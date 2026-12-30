@@ -14,8 +14,15 @@ export async function request(
   token?: string,
 ): Promise<unknown> {
   const headers = new Headers();
-  if (token) headers.set("Authorization", `Bearer ${token}`);
-  if (body !== undefined) headers.set("Content-Type", "application/json");
+
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  if (body !== undefined) {
+    headers.set("Content-Type", "application/json");
+  }
+
   const response = await fetch(`http://127.0.0.1:4000/api/${path}`, {
     method,
     headers,
@@ -25,6 +32,12 @@ export async function request(
     cache: "no-store",
     signal: AbortSignal.timeout(15000),
   });
-  if (!response.ok) throw new ApiError(response.status);
-  if (response.status !== 204) return response.json();
+
+  if (!response.ok) {
+    throw new ApiError(response.status);
+  }
+
+  if (response.status !== 204) {
+    return response.json();
+  }
 }

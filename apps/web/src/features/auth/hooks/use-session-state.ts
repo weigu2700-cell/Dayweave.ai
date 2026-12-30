@@ -18,13 +18,18 @@ export function useSessionState() {
 
   function signOut(token: string | null) {
     // 迟到的退出响应只能清理发起请求的会话，浏览器存储可能已被清空。
-    if (activeToken.current !== token) return;
+    if (activeToken.current !== token) {
+      return;
+    }
+
     activeToken.current = null;
+
     try {
       sessionStorage.removeItem(key);
     } catch {
       // 存储权限可能已撤回，仍需立即清空页面身份。
     }
+
     setBusy(false);
     setSession(null);
     setMessage("");
@@ -32,47 +37,76 @@ export function useSessionState() {
 
   useEffect(() => {
     let active = true;
+
     async function resume() {
       if (location.origin !== "http://localhost:3000") {
         setMessage("请从 http://localhost:3000 打开本机工作区。");
         return;
       }
+
       try {
         const token = sessionStorage.getItem(key);
         const current = token ? await restore(token) : null;
-        if (!active) return;
+
+        if (!active) {
+          return;
+        }
+
         activeToken.current = token;
         setSession(current);
       } catch (error) {
-        if (!active) return;
-        if (error instanceof ApiError && error.status === 401) signOut(null);
-        else setMessage("暂时无法恢复登录，请检查本机服务和浏览器存储。");
+        if (!active) {
+          return;
+        }
+
+        if (error instanceof ApiError && error.status === 401) {
+          signOut(null);
+        } else {
+          setMessage("暂时无法恢复登录，请检查本机服务和浏览器存储。");
+        }
       }
     }
+
     void resume();
+
     return () => {
       active = false;
     };
   }, []);
 
   useEffect(() => {
-    if (!session) return;
+    if (!session) {
+      return;
+    }
+
     const timeout = setTimeout(() => signOut(session.token), Date.parse(session.expiresAt) - Date.now());
     return () => clearTimeout(timeout);
   }, [session]);
 
   async function logout() {
-    if (!session) return;
+    if (!session) {
+      return;
+    }
+
     setBusy(true);
+
     try {
       await revokeSession(session.token);
       signOut(session.token);
     } catch (error) {
-      if (activeToken.current !== session.token) return;
-      if (error instanceof ApiError && error.status === 401) signOut(session.token);
-      else setMessage("未能退出，请检查本机服务后重试。");
+      if (activeToken.current !== session.token) {
+        return;
+      }
+
+      if (error instanceof ApiError && error.status === 401) {
+        signOut(session.token);
+      } else {
+        setMessage("未能退出，请检查本机服务后重试。");
+      }
     } finally {
-      if (activeToken.current === session.token) setBusy(false);
+      if (activeToken.current === session.token) {
+        setBusy(false);
+      }
     }
   }
 

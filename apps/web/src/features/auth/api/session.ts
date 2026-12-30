@@ -9,7 +9,10 @@ const loginSchema = z.strictObject({
 export type Session = z.infer<typeof loginSchema>;
 
 export async function restore(token: string): Promise<Session> {
-  if (!loginSchema.shape.token.safeParse(token).success) throw new ApiError(401);
+  if (!loginSchema.shape.token.safeParse(token).success) {
+    throw new ApiError(401);
+  }
+
   const data = await request("auth/session", "GET", undefined, token);
   const current = z.strictObject({ userId: z.uuid(), expiresAt }).parse(data);
   return { token, expiresAt: current.expiresAt };
