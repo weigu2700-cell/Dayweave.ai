@@ -21,7 +21,7 @@ Consider a message like “Piano lesson on Friday at four. Dad will pick me up.�
 
 | Layer | Available today |
 | --- | --- |
-| Web and mobile | [Web](apps/web/README.md) supports local email sign-in, session recovery and logout. Mobile still shows a startup screen. |
+| Web and mobile | [Web](apps/web/README.md) supports local sign-in, recovery, logout, family creation and switching. Mobile still shows a startup screen. |
 | HTTP API | Only `GET /api/health` is enabled by default. [Local email sign-in and session authentication](apps/server/README.md#本机邮箱登录) require explicit opt-in. A local session enables [family creation, queries, member management, invitations, joining and leaving](docs/product/family-http.zh-CN.md). |
 | Email sign-in | A single transaction consumes a valid six-digit code, creates or reuses the account and issues a seven-day session. Only an isolated test inbox is connected. Live mail and mobile sign-in are pending. |
 | Account sessions | The server can issue, restore and revoke independent seven-day sessions internally. |
