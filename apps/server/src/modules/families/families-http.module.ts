@@ -1,0 +1,29 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { SessionsModule } from '../sessions/sessions.module.js';
+import { FamiliesController } from './core/families.controller.js';
+import { FamiliesModule } from './families.module.js';
+import {
+  AcceptInvitationController,
+  FamilyInvitationsController,
+} from './invitations/family-invitations.controller.js';
+import { FamilyMembersController } from './members/family-members.controller.js';
+import { FamilyNotesController } from './notes/family-notes.controller.js';
+import { FamilyTasksController } from './tasks/family-tasks.controller.js';
+import { TaskDraftsController } from './drafts/task-drafts.controller.js';
+import { TaskDraftsService } from './drafts/task-drafts.service.js';
+
+@Module({
+  imports: [ConfigModule, SessionsModule, FamiliesModule],
+  controllers: [
+    FamiliesController,
+    FamilyNotesController,
+    FamilyTasksController,
+    TaskDraftsController,
+    FamilyMembersController,
+    FamilyInvitationsController,
+    AcceptInvitationController,
+  ],
+  providers: [TaskDraftsService],
+})
+export class FamiliesHttpModule {}
