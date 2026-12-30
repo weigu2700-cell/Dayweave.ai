@@ -28,7 +28,7 @@
 
 ### 家庭接口
 
-沿用上面的本机开关和 Bearer 凭据。登录后可[创建和查询家庭](../../docs/product/family-http.zh-CN.md)。
+沿用上面的本机开关和 Bearer 凭据。登录后可[创建和查询家庭、管理成员或主动退出](../../docs/product/family-http.zh-CN.md)。
 
 ## 目录职责
 

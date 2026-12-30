@@ -8,7 +8,7 @@ import { FamilyMembersService } from './family-members.service.js';
 
 @Module({
   imports: [DatabaseModule],
-  exports: [FamiliesService],
+  exports: [FamiliesService, FamilyMembersService],
   providers: [
     { provide: FamilyUnitOfWork, useClass: DrizzleFamilyUnitOfWork },
     FamiliesService,
