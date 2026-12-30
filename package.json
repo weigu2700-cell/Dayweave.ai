@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "dev": "bun run --parallel --filter \"./apps/*\" dev",
+    "demo": "cd apps/web && NEXT_PUBLIC_DESK_PREVIEW=1 bun run next dev --hostname 127.0.0.1 --port 4317",
     "dev:web": "bun run --filter @dayweave/web dev",
     "dev:mobile": "bun run --filter @dayweave/mobile dev",
     "dev:server": "bun run --filter @dayweave/server dev",
