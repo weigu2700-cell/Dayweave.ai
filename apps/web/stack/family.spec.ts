@@ -58,6 +58,7 @@ test("邀请加入后双方可见，成员退出后所有者列表同步更新",
   await button(owner, "创建家庭").click();
   await expect(heading(owner, "春日小屋")).toBeVisible();
   await owner.reload();
+  await button(owner, "切换家庭").click();
   await owner.getByRole("link", { name: "邀请管理" }).click();
   await button(owner, "创建邀请").click();
   const code = await owner.locator("code").innerText();
@@ -70,6 +71,8 @@ test("邀请加入后双方可见，成员退出后所有者列表同步更新",
     await member.getByLabel("加入后的称呼").fill("小满");
     await button(member, "确认加入").click();
     await expect(heading(member, "春日小屋")).toBeVisible();
+
+    await button(member, "切换家庭").click();
 
     for (const page of [owner, member]) {
       await page.getByRole("link", { name: "家庭成员" }).click();

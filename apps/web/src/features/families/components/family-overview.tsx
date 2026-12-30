@@ -1,7 +1,12 @@
 "use client";
 
+import { TaskBoard } from "./task-board";
 import { Workspace } from "./workspace";
 
 export function FamilyOverview() {
-  return <Workspace />;
+  return (
+    <Workspace withMembers desk>
+      {(props) => <TaskBoard key={props.family.memberId} {...props} />}
+    </Workspace>
+  );
 }

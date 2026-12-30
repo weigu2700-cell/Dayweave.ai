@@ -1,0 +1,23 @@
+@reference "tailwindcss";
+
+.frame { margin-bottom: 18px; }
+.bar {
+  @apply flex h-[47px] items-center gap-[9px] rounded-[11px] border border-[#e5eaf4] bg-[#f4f7fe] pr-2.5 pl-3;
+}
+.bar:focus-within { border-color: #95b0f1; box-shadow: 0 0 0 3px #f0f5ff; background: white; }
+.bar input { @apply m-0 h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-sm outline-none; }
+.bar input::placeholder { color: #888e99; }
+.bar button { flex: none; width: 26px; min-height: 26px; color: #818da7; }
+.bar button:first-child { color: #3970f5; }
+.bar button:last-child { width: 27px; min-height: 27px; background: #4779ee; color: white; border-radius: 8px; }
+.bar .example { color: #5273ba; font-size: 12px; width: auto; padding: 0 9px; border-radius: 6px; background: #eaf0fc; }
+.options { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; }
+.options input, .options select { margin: 0; width: auto; height: 32px; border: 1px solid #dce3f0; border-radius: 8px; padding: 0 8px; font-size: inherit; }
+.options button { gap: 4px; color: #3970f5; }
+@container center (max-width: 480px) {
+  .bar .example { display: none; }
+}
+@media (max-height: 830px) {
+  .bar { height: 39px; }
+  .frame { margin-bottom: 12px; }
+}

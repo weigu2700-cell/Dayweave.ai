@@ -1,0 +1,45 @@
+@reference "tailwindcss";
+
+.rail {
+  @apply flex h-full min-w-0 flex-col border-l border-[#e9ebf0] bg-white;
+  --edge: clamp(18px, 1.65vw, 32px);
+}
+
+.scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--edge) 20px; }
+.actions { display: flex; gap: 9px; margin-top: 14px; }
+.actions button { gap: 6px; height: 33px; padding: 0 12px; background: #f5f6f9; font-size: 13px; font-weight: 510; border-radius: 8px; }
+.actions button:first-child { background: #edf3ff; color: #3566d1; }
+.actions button:hover { background: #e1ebff; }
+
+.month { display: flex; height: 55px; align-items: center; gap: 3px; }
+.month button { width: 25px; min-height: 26px; color: #636b79; font-size: 13px; }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 1px; text-align: center; }
+.days button { min-height: clamp(31px, 3.9vh, 42px); flex-direction: column; gap: 1px; font-size: 13px; }
+.days b { font-weight: 450; border-radius: 50%; display: grid; place-items: center; width: 27px; height: 27px; }
+.days [aria-current] b { color: #3970f5; font-weight: 650; }
+.days [aria-pressed="true"] b { color: white; background: #3970f5; }
+
+.paper {
+  @apply mt-5 overflow-hidden rounded-[13px] bg-linear-to-b from-[#fffef9] to-[#fffdf6];
+  box-shadow: 0 1px 4px #232e4610, 0 0 0 1px #ebecef;
+}
+
+.cover { height: clamp(58px, 8.5vh, 108px); background: url("/desk/cover.webp") 50% 64% / cover; }
+.event { width: 100%; gap: 12px; padding: 8px 0; border-bottom: 1px solid #eceef1; border-radius: 0; text-align: left; }
+
+.ask {
+  @apply flex h-12 items-center gap-[9px] rounded-[14px] border border-[#dce3f0] pr-2.5 pl-3;
+  margin: 12px var(--edge) 18px;
+  box-shadow: 0 2px 12px #213e700b;
+}
+
+.ask input { margin: 0; padding: 0; font-size: 14px; flex: 1; min-width: 0; height: 100%; border: 0; outline: none; }
+.ask:focus-within { border-color: #8daffa; box-shadow: 0 0 0 3px #f0f5ff; }
+.ask button { width: 27px; height: 27px; color: white; background: #4779ee; border-radius: 8px; }
+
+@media (max-height: 820px) {
+  .month { height: 44px; }
+  .days button { min-height: 27px; }
+  .days b { width: 23px; height: 23px; }
+  .ask { height: 40px; }
+}

@@ -10,7 +10,10 @@ import { FamilyBanner } from "./family-banner";
 import { FamilyMenu } from "./family-menu";
 import { FamilyList } from "./family-list";
 
-type FamilyPanel = {
+export type FamilyPanel = {
+  busy: boolean;
+  title: string;
+  renderControls: (inDialog?: boolean) => React.ReactNode;
   token: string;
   family: FamilySummary;
   members: FamilyMemberSummary[];
@@ -18,10 +21,11 @@ type FamilyPanel = {
 
 type WorkspaceProps = {
   withMembers?: boolean;
-  children?: (props: FamilyPanel) => React.ReactNode;
+  desk?: boolean;
+  children: (props: FamilyPanel) => React.ReactNode;
 };
 
-export function Workspace({ withMembers = false, children }: WorkspaceProps) {
+export function Workspace({ withMembers = false, children, desk }: WorkspaceProps) {
   const params = useParams<{ familyId?: string }>();
   const familyId = params.familyId?.toLowerCase();
   const { token, onExpired } = useRequiredSession();
@@ -44,7 +48,6 @@ export function Workspace({ withMembers = false, children }: WorkspaceProps) {
       : family.name;
   }
 
-  const showPanel = Boolean(current && children);
   const switcher = (
     <section className="grid min-w-0 gap-3">
       <div className="flex items-center justify-between gap-2">
@@ -60,13 +63,44 @@ export function Workspace({ withMembers = false, children }: WorkspaceProps) {
     </section>
   );
 
+  const renderControls = (inDialog = false) => (
+    <fieldset disabled={busy} className="min-w-0">
+      {inDialog && error && <p role="alert">{error}</p>}
+      {desk && current && <FamilyMenu family={current} />}
+      {switcher}
+      <div className="mt-5 grid min-w-0 items-start gap-3">
+        <CreateFamilyForm
+          token={token}
+          empty={data?.list.length === 0}
+          run={run}
+          refresh={refresh}
+        />
+        <JoinFamily
+          key={current?.memberId ?? "empty"}
+          token={token}
+          run={run}
+          refresh={refresh}
+        />
+      </div>
+    </fieldset>
+  );
+  const panel = current && data && children({
+    busy, token, family: current, members: data.members, run, refresh, title: label(current), renderControls,
+  });
+
+  const notice = error && (
+    <p role="alert" className="rounded-xl bg-rose-50 p-4">
+      {error} {familyId && <Link className="underline" href={routes.families}>返回我的家庭</Link>}
+    </p>
+  );
+
+  if (desk && panel) {
+    return <>{notice}{panel}</>;
+  }
+
   return (
     <fieldset disabled={busy} className="min-w-0">
-      {error && (
-        <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-4">
-          {error} {familyId && <Link className="underline" href={routes.families}>返回我的家庭</Link>}
-        </p>
-      )}
+      {notice}
       {data && <FamilyBanner family={data.current} title={current ? label(current) : "还没有家庭"} />}
       <div
         className={current
@@ -74,27 +108,13 @@ export function Workspace({ withMembers = false, children }: WorkspaceProps) {
           : "mx-auto mt-5 max-w-xl"}
       >
         {current && <FamilyMenu family={current} />}
-        {current && data && children && (
+        {current && data && (
           <div className="min-w-0 md:col-start-2 md:row-span-2 md:row-start-1">
-            {children({ token, family: current, members: data.members, run, refresh })}
+            {panel}
           </div>
         )}
-        <div className={showPanel ? "min-w-0 border-t border-line pt-3" : "min-w-0"}>
-          {switcher}
-          <div className="mt-5 grid min-w-0 items-start gap-3">
-            <CreateFamilyForm
-              token={token}
-              empty={data?.list.length === 0}
-              run={run}
-              refresh={refresh}
-            />
-            <JoinFamily
-              key={current?.memberId ?? "empty"}
-              token={token}
-              run={run}
-              refresh={refresh}
-            />
-          </div>
+        <div className={current ? "min-w-0 border-t border-line pt-3" : "min-w-0"}>
+          {renderControls()}
         </div>
       </div>
     </fieldset>

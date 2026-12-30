@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, use, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { redirect } from "next/navigation";
 import { Brand } from "@/components/ui/brand";
 import { routes } from "@/config/routes";
@@ -8,7 +9,15 @@ import { useSessionState } from "../hooks/use-session-state";
 
 const SessionContext = createContext<ReturnType<typeof useSessionState> | null>(null);
 
+const Preview = process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_DESK_PREVIEW === "1"
+  ? dynamic(() => import("../../../../e2e/fixtures/desk-preview").then((module) => module.Preview))
+  : null;
+
 export function SessionProvider({ children }: { children: ReactNode }) {
+  return Preview ? <Preview /> : <SessionBoundary>{children}</SessionBoundary>;
+}
+
+function SessionBoundary({ children }: { children: ReactNode }) {
   const state = useSessionState();
 
   if (state.session === undefined) {

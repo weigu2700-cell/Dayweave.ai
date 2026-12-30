@@ -1,0 +1,83 @@
+import { localDay } from "@dayweave/contracts/days";
+import type { TaskDraft } from "@dayweave/contracts";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useRequiredSession } from "@/features/auth/session/session-provider";
+import { useLocalDay } from "../hooks/use-local-day";
+import { taskApi } from "../api/tasks";
+import { Desk } from "../desk/desk";
+import type { Item } from "../desk/types";
+import type { FamilyPanel } from "./workspace";
+
+export function TaskBoard({ family, token, members, run, busy, title, renderControls }: FamilyPanel) {
+  const api = taskApi(token, family.familyId);
+  const session = useRequiredSession();
+  const today = useLocalDay();
+  const [tasks, setTasks] = useState<Item[]>();
+  const [failed, setFailed] = useState(false);
+  const initialLoad = useRef<Promise<void> | null>(null);
+
+  const load = () => run(async () => {
+    try {
+      setTasks(await api.list());
+      setFailed(false);
+    } catch (error) {
+      setFailed(true);
+      throw error;
+    }
+  });
+
+  const start = useEffectEvent(load);
+
+  useEffect(() => {
+    // 同一成员面板只请求一次，避免旧列表覆盖后续勾选。
+    initialLoad.current ??= start();
+  }, []);
+
+  async function save(draft: TaskDraft) {
+    let saved = false;
+
+    await run(async () => {
+      const task = await api.create(draft);
+      setTasks((items) => [task, ...(items ?? [])]);
+      saved = true;
+    });
+
+    return saved;
+  }
+
+  async function generate(text: string) {
+    let draft: TaskDraft | undefined;
+
+    await run(async () => {
+      draft = await api.generate(text, localDay(new Date()));
+    });
+
+    return draft;
+  }
+
+  function change(task: Item, completed: boolean) {
+    void run(async () => {
+      const next = await api.setCompleted(task.taskId, completed);
+      setTasks((items) => items?.map((item) => item.taskId === next.taskId ? next : item));
+    });
+  }
+
+  if (failed) {
+    return (
+      <div className="mx-auto grid max-w-lg gap-4 p-6">
+        <h1>{title}</h1>
+        <button disabled={busy} onClick={load}>{busy ? "读取中…" : "重新加载记事"}</button>
+        {renderControls()}
+      </div>
+    );
+  }
+
+  const people = members.map((member) => ({ id: member.memberId, name: member.displayName }));
+  people.sort((a, b) => Number(b.id === family.memberId) - Number(a.id === family.memberId));
+
+  return (
+    <Desk title={title} people={people} items={tasks ?? []} busy={!tasks || busy || session.busy}
+      today={today} save={save} generate={generate} change={change}
+      logout={session.logout} controls={renderControls(true)} />
+  );
+}
