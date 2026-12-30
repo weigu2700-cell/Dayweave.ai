@@ -1,4 +1,4 @@
-import { maxTaskSteps, createTaskSchema, taskDraftSchema, type CreateTask, type TaskDraft } from "@dayweave/contracts";
+import { maxTaskSteps, createTaskSchema, taskDraftSchema, type CreateTask, type GeneratedTaskDraft } from "@dayweave/contracts";
 import { memberIdSchema } from "@dayweave/contracts/identifiers";
 import { StepEditor } from "@dayweave/ui/web/step-editor";
 import { ScheduleFields } from "@dayweave/ui/web/schedule-fields";
@@ -8,11 +8,12 @@ import type { Category, Person } from "./types";
 import styles from "./composer.module.css";
 
 export type Seed = { text: string; category: Category; date: string | null; generate?: boolean };
+type ManualFields = Partial<Omit<CreateTask, "title">>;
 type ComposerProps = {
   seed?: Seed;
   assignees?: Person[];
   busy: boolean;
-  generate: (text: string) => Promise<TaskDraft | undefined>;
+  generate: (text: string) => Promise<GeneratedTaskDraft | undefined>;
   save: (draft: CreateTask) => Promise<boolean>;
 };
 
@@ -23,7 +24,7 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
   const input = useRef<HTMLInputElement>(null);
   const revision = useRef(0);
   const [draft, setDraft] = useState<CreateTask>(empty);
-  const [steps, setSteps] = useState<string[]>([]);
+  const manual = useRef<ManualFields>({});
   const [undo, setUndo] = useState<CreateTask>();
   const [expanded, setExpanded] = useState(false);
   const [pending, setPending] = useState(false);
@@ -35,6 +36,12 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
     setExpanded(next !== empty);
     setPending(false);
     setError("");
+  }
+
+  function changeFields(fields: ManualFields) {
+    // 手动清空的字段也要保留，不能被建议或入口默认值填回。
+    manual.current = { ...manual.current, ...fields };
+    edit({ ...draft, ...fields });
   }
 
   async function suggest(source: CreateTask) {
@@ -53,15 +60,14 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
     }
 
     setPending(false);
-    const parsed = taskDraftSchema.safeParse(result);
 
-    if (!parsed.success) {
+    if (!result) {
       setError("未能生成，请手填或重试。");
       return;
     }
 
     setUndo(source);
-    edit({ ...source, ...parsed.data, date: source.time ? source.date : parsed.data.date });
+    edit({ ...result, ...manual.current });
   }
 
   const applySeed = useEffectEvent((value: Seed) => {
@@ -80,13 +86,9 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
       return;
     }
 
-    const next = {
-      ...draft,
-      title: value.text || draft.title,
-      category: value.category,
-      date: value.date,
-      time: value.date ? draft.time : undefined,
-    };
+    const next = value.text
+      ? { ...draft, title: value.text }
+      : { ...draft, category: value.category, date: value.date, time: undefined, ...manual.current };
     setUndo(undefined);
     edit(next);
     input.current?.focus();
@@ -104,7 +106,7 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
   }, [seed]);
 
   async function submit() {
-    const parsed = createTaskSchema.safeParse({ ...draft, steps: steps.length ? steps : undefined });
+    const parsed = createTaskSchema.safeParse(draft);
 
     if (!parsed.success) {
       const [field, index] = parsed.error.issues[0].path;
@@ -118,7 +120,7 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
 
     if (saved && submitted === revision.current) {
       setUndo(undefined);
-      setSteps([]);
+      manual.current = {};
       edit(empty);
     }
   }
@@ -145,30 +147,28 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
       </div>
       {expanded && (
         <div className={styles.options}>
-          <ScheduleFields value={draft} onChange={({ date, time }) => edit({ ...draft, date, time: time ?? undefined })} />
+          <ScheduleFields value={draft} onChange={({ date, time }) => changeFields({ date, time: time ?? undefined })} />
           <select aria-label="分类" value={draft.category}
-            onChange={(event) => edit({ ...draft, category: categories.parse(event.target.value) })}>
+            onChange={(event) => changeFields({ category: categories.parse(event.target.value) })}>
             {categories.options.map((name) => <option key={name}>{name}</option>)}
           </select>
           {assignees && (
             <select aria-label="负责人" className="max-w-44" value={draft.assigneeId ?? ""}
-              onChange={(event) => edit({ ...draft, assigneeId: memberIdSchema.safeParse(event.target.value).data })}>
+              onChange={(event) => changeFields({ assigneeId: memberIdSchema.safeParse(event.target.value).data })}>
               <option value="">待认领</option>
               {assignees.map((p, i) => <option key={p.id} value={p.id}>{p.name}{i === 0 && "（我）"}</option>)}
             </select>
           )}
           {undo && (
             <button onClick={() => {
-              edit(undo);
+              edit({ ...undo, ...manual.current });
               setUndo(undefined);
             }}>
               <Undo2 size={15} />撤销生成
             </button>
           )}
-          <StepEditor limit={maxTaskSteps} steps={steps} busy={busy} change={(next) => {
-            setSteps(next);
-            setError("");
-          }} />
+          <StepEditor limit={maxTaskSteps} steps={draft.steps ?? []} busy={busy}
+            change={(steps) => changeFields({ steps: steps.length ? steps : undefined })} />
         </div>
       )}
       {error && <p role="alert">{error}</p>}

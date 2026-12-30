@@ -1,0 +1,100 @@
+import { generatedTaskDraftSchema, type GeneratedTaskDraft } from '@dayweave/contracts';
+import { shiftDay } from '@dayweave/contracts/days';
+
+// 本机小模型可能把“后天”算错，或把“周末”擅自定成周日。
+function resolveDate(text: string, today: string, suggestion: string | null) {
+  const relative = /大后天|后天|明天|今天|[今明][早晚晨夜]/u.exec(text)?.[0];
+
+  if (relative) {
+    const offset = ['今天', '明天', '后天', '大后天'].indexOf(relative.replace(/[早晚晨夜]/u, '天'));
+    return shiftDay(today, offset);
+  }
+
+  const weekday = /(下|本|这)?(?:周|星期|礼拜)([一二三四五六日天])/u.exec(text);
+
+  if (weekday?.[2]) {
+    const target = '一二三四五六日'.indexOf(weekday[2].replace('天', '日'));
+    const current = (new Date(today).getUTCDay() + 6) % 7;
+    const delta = target - current;
+    const week = weekday[1];
+
+    if (!week) {
+      return shiftDay(today, (delta + 7) % 7);
+    }
+
+    return shiftDay(today, week === '下' ? delta + 7 : delta);
+  }
+
+  const explicit = /(?:(\d{4})[-年/](\d{1,2})[-月/]|(\d{1,2})月)(\d{1,2})/u.exec(text);
+  const month = explicit?.[2] ?? explicit?.[3];
+
+  if (month && explicit?.[4]) {
+    const day = month.padStart(2, '0') + '-' + explicit[4].padStart(2, '0');
+    const year = explicit[1] ?? suggestion?.slice(0, 4);
+
+    if (!year || (!explicit[1] && year + '-' + day < today)) {
+      return null;
+    }
+
+    return year + '-' + day;
+  }
+
+  if (/周末|星期末|礼拜末/u.test(text)) {
+    return null;
+  }
+
+  const calendarDay = /[0-9一二三四五六七八九十]+[日号]/u;
+  return calendarDay.test(text) ? suggestion : null;
+}
+
+const hourNames = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
+
+function resolveTime(text: string, suggestion: GeneratedTaskDraft['time']) {
+  const pattern = /(凌晨|上午|中午|下午|傍晚|晚上|早上|晚)?\s*(\d{1,2}|十[一二]?|[零一二两三四五六七八九])(?:[:：](\d{2})|点(半|\d{1,2}分?|[一三]刻|[零一二两三四五六七八九十]+分?)?)/gu;
+  // “买一点牛奶”中的数量不能遮住后面真正的钟点。
+  const clock = Array.from(text.matchAll(pattern)).find(([, period, hour, , part]) =>
+    period || hour !== '一' || part,
+  );
+
+  if (!clock?.[2]) {
+    return /[0-9一二三四五六七八九十]+时/u.test(text) ? suggestion : null;
+  }
+
+  const [, period, rawHour, minutes, fraction] = clock;
+
+  // 中文分钟或刻钟沿用模型的完整建议，不截断成整点。
+  if (fraction && fraction !== '半' && !/^\d/u.test(fraction)) {
+    return suggestion;
+  }
+
+  let hour = hourNames.indexOf(clock[2].replace('两', '二'));
+
+  if (hour < 0) {
+    hour = Number(rawHour);
+  }
+
+  if (period === '凌晨' && hour === 12) {
+    hour = 0;
+  }
+
+  if (period && (/下午|傍晚|晚/u.test(period) || (period === '中午' && hour < 6)) && hour < 12) {
+    hour += 12;
+  }
+
+  const minute = minutes ?? (fraction === '半' ? '30' : fraction?.replace('分', '') ?? '00');
+  return String(hour).padStart(2, '0') + ':' + minute.padStart(2, '0');
+}
+
+export function reconcileDraft(text: string, today: string, draft: GeneratedTaskDraft) {
+  const date = resolveDate(text, today, draft.date);
+  const time = date ? resolveTime(text, draft.time) : null;
+  const clock = time === null && draft.time === undefined ? undefined : time;
+
+  // 标题省掉目的地时，优先保留原文的地点和动作。
+  const trip = /[去到在]([^去到在，。；\n]{1,20}?)(?=买|接|取|还|办|野餐|复诊|散步)/u.exec(text);
+  const title = trip?.[1] && !draft.title.includes(trip[1]) && !/[点时]/u.test(trip[1])
+    ? trip[0] + draft.title
+    : draft.title;
+
+  return generatedTaskDraftSchema.parse({ ...draft, title, date, time: clock });
+}

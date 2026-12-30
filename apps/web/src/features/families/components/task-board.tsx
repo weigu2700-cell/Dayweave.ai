@@ -1,6 +1,6 @@
 import { createMemberLabel } from "@dayweave/ui";
 import { localDay } from "@dayweave/contracts/days";
-import type { CreateTask, FamilyTask, TaskDraft } from "@dayweave/contracts";
+import type { CreateTask, FamilyTask, GeneratedTaskDraft } from "@dayweave/contracts";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRequiredSession } from "@/features/auth/session/session-provider";
 import { useLocalDay } from "../hooks/use-local-day";
@@ -49,7 +49,7 @@ export function TaskBoard({ family, token, members, run, busy, title, renderCont
   }
 
   async function generate(text: string) {
-    let draft: TaskDraft | undefined;
+    let draft: GeneratedTaskDraft | undefined;
 
     await run(async () => {
       draft = await api.generate(text, localDay(new Date()));

@@ -95,6 +95,54 @@ it('checks membership, origin and fields before sending only the draft input', (
     expect(logs.join('')).not.toContain(draft.title);
   }));
 
+it('grounds the draft in the supplied day, clock and destination without saving', () =>
+  withFamilyHttp(async ({ owner }) => {
+    const created = await owner('POST', '/api/families', home);
+    const { familyId } = createFamilyResponseSchema.parse(created.json());
+    const family = '/api/families/' + familyId;
+    const today = '2026-12-30';
+
+    for (const [text, date, time] of [
+      ['明天下午四点去超市买桃子', '2026-12-31', '16:00'],
+      ['后天晚上七点半去超市买桃子', '2027-01-01', '19:30'],
+      ['周六9:05去超市买桃子', '2027-01-02', '09:05'],
+      ['下周日去超市买桃子', '2027-01-10', null],
+      ['2027年1月8日去超市买桃子', '2027-01-08', null],
+      ['明天去超市买一点桃子', '2026-12-31', null],
+      ['周末下午三点去超市买桃子', null, null],
+      ['去超市买桃子', null, null],
+    ]) {
+      content = JSON.stringify({ ...draft, time: '14:00' });
+      const response = await owner('POST', family + '/task-drafts', { text, today });
+      expect(response.statusCode).toBe(201);
+      expect(response.json()).toEqual({ ...draft, title: '去超市买桃子', date, time });
+    }
+
+    expect((await owner('GET', family + '/tasks')).json()).toEqual([]);
+  }));
+
+it('preserves details and never treats quantities as dates or clocks', () =>
+  withFamilyHttp(async ({ owner }) => {
+    const created = await owner('POST', '/api/families', home);
+    const { familyId } = createFamilyResponseSchema.parse(created.json());
+
+    for (const [text, title, date, time, expected] of [
+      ['周末去湖边野餐，带风筝和折叠椅', '野餐，带风筝和折叠椅', null, null, '去湖边野餐，带风筝和折叠椅'],
+      ['明天上午九点二十取快递', '取快递', draft.date, '09:20', '取快递'],
+      ['明天买一点牛奶，下午四点取', '买一点牛奶', draft.date, '16:00', '买一点牛奶'],
+      ['明天下午四点零五分取快递', '取快递', draft.date, '16:05', '取快递'],
+      ['明天在下午四点去超市买牛奶', '去超市买牛奶', draft.date, '16:00', '去超市买牛奶'],
+      ['周末带孩子去一号公园散步', '去一号公园散步', null, null, '去一号公园散步'],
+      ['明天下午四点十五分取快递', '取快递', draft.date, '16:15', '取快递'],
+      ['周末去图书馆借3-5本书', '去图书馆借3-5本书', null, null, '去图书馆借3-5本书'],
+    ]) {
+      content = JSON.stringify({ ...draft, title, time });
+      const body = { ...input, text };
+      const result = await owner('POST', '/api/families/' + familyId + '/task-drafts', body);
+      expect(result.json()).toEqual({ ...draft, title: expected, date, time });
+    }
+  }));
+
 it('never follows redirects or publishes invalid or unavailable model results', () =>
   withFamilyHttp(async ({ app, owner, logs }) => {
     const created = await owner('POST', '/api/families', home);
@@ -104,6 +152,9 @@ it('never follows redirects or publishes invalid or unavailable model results', 
 
     for (const [code, value] of [
       [200, '无效输出'], [200, JSON.stringify({ ...draft, completed: true })],
+      [200, JSON.stringify({ ...draft, time: '24:01' })],
+      [200, JSON.stringify({ ...draft, date: null, time: '12:00' })],
+      [200, JSON.stringify({ ...draft, assigneeId: familyId })],
       [200, JSON.stringify(draft).padEnd(65_537)],
       [302, JSON.stringify(draft)], [500, JSON.stringify(draft)],
     ] as const) {
@@ -116,6 +167,6 @@ it('never follows redirects or publishes invalid or unavailable model results', 
 
     app.get(ConfigService).set('LOCAL_AI_MODEL', '');
     expect((await generate()).statusCode).toBe(503);
-    expect(calls).toHaveLength(5);
+    expect(calls).toHaveLength(8);
     expect((await owner('GET', family + '/tasks')).json()).toEqual([]);
   }));

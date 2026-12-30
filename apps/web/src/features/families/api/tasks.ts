@@ -1,4 +1,4 @@
-import { familyTaskSchema, generateTaskDraftRequestSchema, taskDraftSchema, type CreateTask, type TaskChange } from "@dayweave/contracts";
+import { familyTaskSchema, generatedTaskDraftSchema, generateTaskDraftRequestSchema, type CreateTask, type TaskChange } from "@dayweave/contracts";
 import type { FamilyId, MemberId } from "@dayweave/contracts/identifiers";
 import { ApiError, request } from "@/lib/http/client";
 
@@ -18,7 +18,7 @@ export function taskApi(token: string, familyId: FamilyId) {
 
       try {
         const result = await request(`families/${familyId}/task-drafts`, "POST", input.data, token);
-        return taskDraftSchema.safeParse(result).data;
+        return generatedTaskDraftSchema.safeParse(result).data;
       } catch (error) {
         if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
           throw error;
