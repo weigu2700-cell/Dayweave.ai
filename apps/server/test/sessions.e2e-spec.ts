@@ -162,3 +162,32 @@ it('revokes a session inserted while disabling waits for the account lock', () =
     );
     expect(revoked.rowCount).toBe(1);
   }));
+
+it('rejects logout if the session expires while waiting for its row lock', () =>
+  withSessions(async (db, service) => {
+    const [user] = await db.insert(users).values({}).returning();
+    assert(user);
+    const { token } = await service.issue(user.id);
+
+    await withPeer(db, async (peer, waitForBlock) => {
+      await db.update(sessions).set({
+        expiresAt: sql`clock_timestamp() + interval '1 second'`,
+      });
+      const { pending } = await peer.transaction(async (tx) => {
+        await tx.select().from(sessions).for('update');
+        const pending = Promise.allSettled([service.logout(token)]);
+        await waitForBlock();
+        const active = await tx.execute(
+          sql`SELECT 1 FROM sessions WHERE expires_at > clock_timestamp()`,
+        );
+        expect(active.rowCount).toBe(1);
+        await tx.execute(sql`SELECT pg_sleep_until(expires_at) FROM sessions`);
+        return { pending };
+      });
+      expect(await pending).toMatchObject([
+        { status: 'rejected', reason: { status: 401 } },
+      ]);
+    });
+    const [session] = await db.select().from(sessions);
+    expect(session?.revokedAt).toBeNull();
+  }));
