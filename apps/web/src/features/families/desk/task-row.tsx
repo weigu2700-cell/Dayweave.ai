@@ -1,5 +1,5 @@
-import { Checkbox } from "@base-ui/react/checkbox";
-import { Check, ChevronRight, TriangleAlert } from "lucide-react";
+import { Tick } from "@dayweave/ui/web/tick";
+import { ChevronRight, TriangleAlert } from "lucide-react";
 import { Avatar } from "./avatar";
 import type { Item } from "./types";
 import styles from "./task-tiles.module.css";
@@ -13,27 +13,12 @@ type RowProps = {
   step: (task: Item, index: number) => void;
 };
 
-function Tick({ title, done, busy, toggle }: {
-  title: string;
-  done: boolean;
-  busy: boolean;
-  toggle: (checked: boolean) => void;
-}) {
-  return (
-    <Checkbox.Root aria-label={title} checked={done} disabled={busy} onCheckedChange={toggle}
-      className={`grid size-4 flex-none place-items-center ${styles.tick}`}
-    >
-      <Checkbox.Indicator><Check size={12} aria-hidden /></Checkbox.Indicator>
-    </Checkbox.Root>
-  );
-}
-
 export function TaskRow({ item, busy, demo, change, inspect, step }: RowProps) {
   return (
     <li className={styles.item}>
       <div className="flex items-center gap-2.5">
         <label className={styles.line}>
-          <Tick title={item.title} done={item.completed} busy={busy} toggle={(done) => change(item, done)} />
+          <Tick className={styles.tick} title={item.title} done={item.completed} busy={busy} toggle={(done) => change(item, done)} />
           <span className="truncate" title={item.title}>{item.title}</span>
           <time className="ml-auto shrink-0 text-xs text-[#707889] tabular-nums">{item.time ?? item.date}</time>
         </label>
@@ -55,7 +40,7 @@ export function TaskRow({ item, busy, demo, change, inspect, step }: RowProps) {
         <div className={`grid grid-cols-2 gap-[3px] rounded-[10px] ${styles.steps}`}>
           {item.steps.map(({ title, done }, index) => (
             <label className={styles.line} key={index}>
-              <Tick title={title} done={done} busy={busy} toggle={() => step(item, index)} />
+              <Tick className={styles.tick} title={title} done={done} busy={busy} toggle={() => step(item, index)} />
               <span className="truncate" title={title}>{title}</span>
             </label>
           ))}

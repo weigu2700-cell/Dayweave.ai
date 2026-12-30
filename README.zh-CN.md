@@ -84,6 +84,7 @@ bun run --filter @dayweave/server db:migrate
 | [apps/mobile](apps/mobile) | 使用 React Native 和 Expo Router 构建移动端界面与导航 |
 | [apps/server](apps/server) | 基于 NestJS 和 Fastify 处理输入校验、权限控制和 Drizzle 事务 |
 | [packages/contracts](packages/contracts) | 家庭请求与响应的 Schema 和推导类型，以及用户、家庭、成员和邀请各自的 ID 类型 |
+| [packages/ui](packages/ui) | Web 与 Expo 共享品牌和分类配色。按平台从 `@dayweave/ui/web/*` 或 `@dayweave/ui/native/*` 引入组件。 |
 | [infra/postgres](infra/postgres) | 分别提供开发和测试用的 PostgreSQL 实例 |
 
 各应用独立声明依赖，保留各自的严格 TypeScript 配置。只需要类型时，通过 `import type` 从 `@dayweave/contracts` 引入。服务端负责请求校验和权限判断，数据库模型仅在服务端使用。修改依赖后，在根目录运行 `bun install`，只更新一份 [bun.lock](bun.lock)。

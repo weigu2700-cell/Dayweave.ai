@@ -13,7 +13,7 @@
     "dev:server": "bun run --filter @dayweave/server dev",
     "lint:style": "node --test scripts/check-typescript-style.test.mts && node scripts/check-typescript-style.mts",
     "lint": "bun run lint:style && bun run --filter \"./apps/*\" lint",
-    "typecheck": "tsc --noEmit --strict --skipLibCheck --types node --module nodenext --allowImportingTsExtensions scripts/*.mts && bun run --filter \"./apps/*\" --filter @dayweave/contracts typecheck",
+    "typecheck": "tsc --noEmit --strict --skipLibCheck --types node --module nodenext --allowImportingTsExtensions scripts/*.mts && bun run --filter \"./apps/*\" --filter @dayweave/contracts --filter @dayweave/ui typecheck",
     "build:web": "bun run --filter @dayweave/web build",
     "build:server": "bun run --filter @dayweave/server build",
     "test:server": "bun run --filter @dayweave/server test",

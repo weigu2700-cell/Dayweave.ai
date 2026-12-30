@@ -1,7 +1,8 @@
+import { categoryNames as names } from "@dayweave/ui";
 import { Ellipsis, GraduationCap, House, Mountain, Plus, Shapes, ShoppingBag, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { TaskRow } from "./task-row";
-import { names, type Category, type Item } from "./types";
+import type { Category, Item } from "./types";
 import styles from "./task-tiles.module.css";
 
 const themes = {

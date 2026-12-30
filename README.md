@@ -84,6 +84,7 @@ Run `bun run dev` for all three apps, or choose one command below.
 | [apps/mobile](apps/mobile) | Native screens and navigation with React Native and Expo Router |
 | [apps/server](apps/server) | NestJS on Fastify, input validation, access control and Drizzle transactions |
 | [packages/contracts](packages/contracts) | Family request and response schemas, inferred types and distinct IDs for users, families, members and invitations |
+| [packages/ui](packages/ui) | Shared brand and task palette. Import platform components from `@dayweave/ui/web/*` or `@dayweave/ui/native/*`. |
 | [infra/postgres](infra/postgres) | Separate PostgreSQL instances for development and tests |
 
 Each app declares its own dependencies and keeps its own strict TypeScript configuration. Use `import type` from `@dayweave/contracts` when only types are needed. Server validates requests and enforces permissions. Its database models stay private. After changing dependencies, run `bun install` at the root and update the single [bun.lock](bun.lock).

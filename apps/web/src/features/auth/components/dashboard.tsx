@@ -1,6 +1,6 @@
 "use client";
 
-import { Brand } from "@/components/ui/brand";
+import { Brand } from "@dayweave/ui/web/brand";
 import { useRequiredSession } from "../session/session-provider";
 
 export function Dashboard({ children }: { children: React.ReactNode }) {

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../../../../packages/ui/src/web";
 
 @theme {
   --color-paper: #faf9f5;

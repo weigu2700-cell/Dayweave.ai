@@ -1,3 +1,4 @@
+import { categoryNames as names } from "@dayweave/ui";
 import { Dialog } from "@base-ui/react/dialog";
 import type { TaskDraft } from "@dayweave/contracts";
 import { ChevronDown, Layers, LayoutGrid, List, Plus, Sparkles } from "lucide-react";
@@ -7,7 +8,7 @@ import { Composer, type Seed } from "./composer";
 import { DayRail } from "./day-rail";
 import { Navigation } from "./navigation";
 import { TaskTiles } from "./task-tiles";
-import { names, type Category, type Item, type Person } from "./types";
+import type { Category, Item, Person } from "./types";
 import { deskView } from "./view";
 import styles from "./desk.module.css";
 
