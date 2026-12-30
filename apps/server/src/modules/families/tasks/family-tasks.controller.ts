@@ -7,10 +7,8 @@ import {
 } from '@dayweave/contracts';
 import {
   BadRequestException,
-  ConflictException,
   Controller,
   Get,
-  NotFoundException,
   Param,
   Patch,
   Post,
@@ -23,7 +21,7 @@ import {
   SessionGuard,
 } from '../../auth/session.guard.js';
 import type { TaskChange } from '../persistence/family-unit-of-work.js';
-import { FamilyMembersService } from '../members/family-members.service.js';
+import { FamilyTasksService } from './family-tasks.service.js';
 
 const stepIndex = z.string().regex(/^(0|[1-9][0-9]*)$/).transform(Number)
   .pipe(z.int().lt(maxTaskSteps));
@@ -31,13 +29,11 @@ const stepIndex = z.string().regex(/^(0|[1-9][0-9]*)$/).transform(Number)
 @Controller('families/:familyId/tasks')
 @UseGuards(SessionGuard)
 export class FamilyTasksController {
-  constructor(private readonly members: FamilyMembersService) {}
+  constructor(private readonly tasks: FamilyTasksService) {}
 
   @Get()
   list(@Req() req: AuthenticatedRequest, @Param('familyId') family: string) {
-    return this.members.withMember(req.session.userId, family, (tx, id) =>
-      tx.tasks.list(id),
-    );
+    return this.tasks.list(req.session.userId, family);
   }
 
   @Post()
@@ -48,12 +44,7 @@ export class FamilyTasksController {
       throw new BadRequestException();
     }
 
-    return this.members.withTargetMember(
-      req.session.userId,
-      family,
-      draft.data.assigneeId,
-      (tx, id) => tx.tasks.create(id, draft.data),
-    );
+    return this.tasks.create(req.session.userId, family, draft.data);
   }
 
   @Patch(':taskId/steps/:index')
@@ -70,15 +61,13 @@ export class FamilyTasksController {
       throw new BadRequestException();
     }
 
-    return this.members.withMember(req.session.userId, family, async (tx, id) => {
-      const task = await tx.tasks.setStep(id, taskId, index.data, change.data.done);
-
-      if (!task) {
-        throw new NotFoundException();
-      }
-
-      return task;
-    });
+    return this.tasks.setStep(
+      req.session.userId,
+      family,
+      taskId,
+      index.data,
+      change.data.done,
+    );
   }
 
   @Patch(':taskId')
@@ -119,27 +108,6 @@ export class FamilyTasksController {
       throw new BadRequestException();
     }
 
-    return this.members.withTargetMember(
-      req.session.userId,
-      family,
-      'assigneeId' in change ? change.assigneeId : null,
-      async (tx, id) => {
-        const task = await tx.tasks.update(id, taskId, change);
-
-        if (task === 'invalid-steps') {
-          throw new BadRequestException();
-        }
-
-        if (task === 'conflict') {
-          throw new ConflictException();
-        }
-
-        if (!task) {
-          throw new NotFoundException();
-        }
-
-        return task;
-      },
-    );
+    return this.tasks.update(req.session.userId, family, taskId, change);
   }
 }

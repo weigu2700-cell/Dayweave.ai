@@ -1,7 +1,6 @@
 import { familyNoteUpdateSchema } from '@dayweave/contracts';
 import {
   BadRequestException,
-  ConflictException,
   Controller,
   Get,
   Param,
@@ -13,18 +12,16 @@ import {
   type AuthenticatedRequest,
   SessionGuard,
 } from '../../auth/session.guard.js';
-import { FamilyMembersService } from '../members/family-members.service.js';
+import { FamilyNotesService } from './family-notes.service.js';
 
 @Controller('families/:familyId/note')
 @UseGuards(SessionGuard)
 export class FamilyNotesController {
-  constructor(private readonly members: FamilyMembersService) {}
+  constructor(private readonly notes: FamilyNotesService) {}
 
   @Get()
   read(@Req() req: AuthenticatedRequest, @Param('familyId') family: string) {
-    return this.members.withMember(req.session.userId, family, (tx, id) =>
-      tx.notes.read(id),
-    );
+    return this.notes.read(req.session.userId, family);
   }
 
   @Patch()
@@ -35,14 +32,6 @@ export class FamilyNotesController {
       throw new BadRequestException();
     }
 
-    return this.members.withMember(req.session.userId, family, async (tx, id, editor) => {
-      const saved = await tx.notes.save(id, editor, update.data);
-
-      if (!saved) {
-        throw new ConflictException();
-      }
-
-      return saved;
-    });
+    return this.notes.save(req.session.userId, family, update.data);
   }
 }
