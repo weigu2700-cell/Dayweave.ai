@@ -17,6 +17,10 @@
     "./identifiers": "./src/identifiers.ts",
     "./draft-assignee": "./src/draft-assignee.ts",
     "./days": "./src/days.ts",
-    ".": "./src/families.ts"
+    "./text": "./src/text.ts",
+    "./families": "./src/families.ts",
+    "./tasks": "./src/tasks.ts",
+    "./notes": "./src/notes.ts",
+    ".": "./src/index.ts"
   }
 }
