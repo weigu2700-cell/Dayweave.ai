@@ -192,6 +192,31 @@ test("旧账号的退出响应不能清空新会话或提前解除退出按钮�
   expect(await page.evaluate(() => sessionStorage.getItem("dayweave.session"))).toBe("b".repeat(43));
 });
 
+test("发码和验证期间只在对应按钮显示进度，失败后可重试", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("测试邮箱").fill("one@example.test");
+
+  await page.route(api + "/auth/email/code", async (route) => {
+    await expect(button(page, "发送中…")).toBeDisabled();
+    await expect(button(page, "登录")).toBeDisabled();
+    await route.fulfill({ status: 204 });
+  });
+
+  await button(page, "获取验证码").click();
+  await expect(page.getByRole("status")).toContainText("5 分钟");
+  await page.getByLabel("邮箱验证码").fill("123456");
+
+  await page.route(api + "/auth/email/login", async (route) => {
+    await expect(button(page, "登录中…")).toBeDisabled();
+    await expect(page.getByLabel("测试邮箱")).toBeDisabled();
+    await route.fulfill({ status: 401 });
+  });
+
+  await button(page, "登录").click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("验证码无效");
+  await expect(button(page, "登录")).toBeEnabled();
+});
+
 test("窄屏登录可以发码、更换邮箱，并在验证失败后重试", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
 
