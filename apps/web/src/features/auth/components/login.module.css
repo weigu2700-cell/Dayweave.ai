@@ -1,0 +1,13 @@
+/* 仅展示品牌横幅右侧的日落和房子，左侧字标由表单呈现。 */
+.sunset {
+  background: #11263e url("../../../../../../docs/assets/header.svg") right 60% / max(290%, 38rem) auto no-repeat;
+  min-height: clamp(8rem, 34vw, 13rem);
+}
+
+@media (width >= 48rem) {
+  .sunset {
+    min-height: 34rem;
+    background-size: auto 100%;
+    background-position: 91.5% center;
+  }
+}
