@@ -86,6 +86,8 @@ Read the [full product vision](docs/product/product-overview.zh-CN.md) and [road
 
 ## Try DayWeave
 
+**Try the demo without an account.** After [installing dependencies](docs/development.md#run-locally), run `bun run demo` from the repository root and open [the local demo](http://127.0.0.1:4317/). It uses sample data and simulated AI. Refresh to reset. Stop it with Ctrl+C before starting the regular web app.
+
 **The web app is currently a local preview for desktop browsers.** Sign-in codes go to a test inbox on your computer. The mobile app has a welcome screen only.
 
 1. Follow the [local setup guide](docs/development.md#run-locally) and sign in with a test email address.
