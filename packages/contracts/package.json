@@ -14,6 +14,7 @@
   },
   "exports": {
     "./identifiers": "./src/identifiers.ts",
+    "./days": "./src/days.ts",
     ".": "./src/families.ts"
   }
 }

@@ -82,9 +82,15 @@ export type AcceptFamilyInvitationResponse = z.infer<
   typeof acceptFamilyInvitationResponseSchema
 >;
 
+const taskDate = z.iso.date().refine((day) => !day.startsWith('0000'));
+export const generateTaskDraftRequestSchema = z.strictObject({
+  text: validName.regex(/^[\s\S]{1,500}$/u),
+  today: taskDate,
+});
+
 export const taskDraftSchema = z.strictObject({
   title: shortText,
-  date: z.iso.date().refine((day) => !day.startsWith('0000')).nullable(),
+  date: taskDate.nullable(),
   category: z.enum(['家务', '采购', '孩子', '出游', '其他']),
 });
 export const taskCompletionSchema = z.strictObject({ completed: z.boolean() });
