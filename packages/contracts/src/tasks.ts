@@ -1,0 +1,82 @@
+import { z } from 'zod';
+import { memberIdSchema } from '@dayweave/contracts/identifiers';
+import { shortText, validName } from '@dayweave/contracts/text';
+
+const taskDate = z.iso.date().refine((day) => !day.startsWith('0000'));
+export const generateTaskDraftRequestSchema = z.strictObject({
+  text: validName.regex(/^[\s\S]{1,500}$/u),
+  today: taskDate,
+});
+
+export const taskDraftSchema = z.strictObject({
+  title: shortText,
+  date: taskDate.nullable(),
+  category: z.enum(['家务', '采购', '孩子', '出游', '其他']),
+});
+export const maxTaskSteps = 20;
+export const taskStepChangeSchema = z.strictObject({ done: z.boolean() });
+const taskStepSchema = taskStepChangeSchema.extend({ title: shortText });
+export type TaskStep = z.infer<typeof taskStepSchema>;
+const taskTime = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/);
+const schedule = { date: taskDate.nullable(), time: taskTime.nullable() };
+export const taskAdjustmentRequestSchema = generateTaskDraftRequestSchema.extend({ kind: z.literal('adjust') });
+export const taskAdjustmentSchema = z.strictObject(schedule);
+export type TaskAdjustment = z.infer<typeof taskAdjustmentSchema>;
+type Schedule = { date: string | null; time?: string | null | undefined };
+const validSchedule = (input: Schedule) => input.time == null || input.date !== null;
+
+export const taskScheduleSchema = z.strictObject(schedule).refine(validSchedule);
+const taskVersion = z.int32().positive();
+export const taskAssignmentSchema = z.strictObject({
+  version: taskVersion,
+  assigneeId: memberIdSchema.nullable(),
+});
+export type TaskAssignment = z.infer<typeof taskAssignmentSchema>;
+const taskFields = taskDraftSchema
+  .extend({
+    time: schedule.time.optional(),
+    assigneeId: taskAssignmentSchema.shape.assigneeId.optional(),
+  })
+  .refine(validSchedule);
+export type TaskSchedule = z.infer<typeof taskScheduleSchema>;
+
+export const taskCompletionSchema = z.strictObject({ completed: z.boolean() });
+export const taskEditSchema = taskDraftSchema.extend({
+  version: taskVersion,
+  time: schedule.time,
+  assigneeId: taskAssignmentSchema.shape.assigneeId,
+  stepTitles: z.array(shortText).max(maxTaskSteps),
+}).refine(validSchedule);
+export type TaskEdit = z.infer<typeof taskEditSchema>;
+export const taskChangeSchema = z.union([
+  taskEditSchema,
+  taskCompletionSchema,
+  taskScheduleSchema.safeExtend({ version: taskVersion }),
+]);
+export type TaskChange = z.infer<typeof taskChangeSchema>;
+export const createTaskSchema = taskFields.safeExtend({
+  steps: z.array(shortText).max(maxTaskSteps).optional(),
+});
+// 生成结果和正式记事分开校验，模型不能指定成员 ID 或完成状态。
+export const generatedTaskDraftSchema = taskDraftSchema
+  .extend({ time: schedule.time.optional(), steps: createTaskSchema.shape.steps })
+  .refine(validSchedule);
+export type GeneratedTaskDraft = z.infer<typeof generatedTaskDraftSchema>;
+
+export const familyTaskSchema = taskFields.safeExtend({
+  version: taskVersion,
+  taskId: z.uuid(),
+  steps: z.array(taskStepSchema).max(maxTaskSteps).optional(),
+  ...taskCompletionSchema.shape,
+});
+export type TaskDraft = z.infer<typeof taskDraftSchema>;
+export type CreateTask = z.infer<typeof createTaskSchema>;
+export type FamilyTask = z.infer<typeof familyTaskSchema>;
+
+export function editableTask(task: FamilyTask): TaskEdit {
+  const { version, title, category, date, time, assigneeId, steps } = task;
+  return {
+    version, title, category, date, time: time ?? null, assigneeId: assigneeId ?? null,
+    stepTitles: steps?.map((step) => step.title) ?? [],
+  };
+}
