@@ -1,5 +1,5 @@
-import { Workspace } from "@/features/families/components/workspace";
+import { FamilyOverview } from "@/features/families/components/family-overview";
 
-export default function FamiliesPage() {
-  return <Workspace />;
+export default function FamilyOverviewPage() {
+  return <FamilyOverview />;
 }

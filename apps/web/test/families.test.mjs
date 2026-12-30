@@ -12,7 +12,7 @@ const family = {
 };
 
 test("only loads accessible family summaries and verifies the selected ID", async (t) => {
-  const results = [[], [family], family, [], [family], { ...family, familyId: randomUUID() }];
+  const results = [[], [family], family, [family], { ...family, familyId: randomUUID() }];
   t.mock.method(globalThis, "fetch", async (url, options) => {
     assert.equal(options.headers.get("Authorization"), "Bearer token");
     return Response.json(results.shift());
@@ -37,12 +37,24 @@ test("validates before creating once and sends no user identity", async (t) => {
 
 test("switching fetches the selected family even when both names match", async (t) => {
   const next = { ...family, familyId: randomUUID(), memberId: randomUUID() };
-  t.mock.method(globalThis, "fetch", async (url) => {
+  const requests = t.mock.method(globalThis, "fetch", async (url) => {
     const path = new URL(url).pathname;
     if (path === "/api/families") return Response.json([family, next]);
     if (path === `/api/families/${next.familyId}/members`) return Response.json([]);
     assert.equal(path, `/api/families/${next.familyId}`);
     return Response.json(next);
   });
-  assert.deepEqual((await overview("token", next.familyId)).current, next);
+  assert.deepEqual((await overview("token", next.familyId, true)).current, next);
+  assert.equal(requests.mock.callCount(), 3);
+});
+
+test("invalid and inaccessible routes never fetch another family", async (t) => {
+  const requests = t.mock.method(globalThis, "fetch", async (url) => {
+    assert.equal(new URL(url).pathname, "/api/families");
+    return Response.json([family]);
+  });
+  await assert.rejects(overview("token", "../auth/session"), { status: 404 });
+  assert.equal(requests.mock.callCount(), 0);
+  await assert.rejects(overview("token", randomUUID()), { status: 404 });
+  assert.equal(requests.mock.callCount(), 1);
 });

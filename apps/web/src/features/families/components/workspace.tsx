@@ -1,28 +1,46 @@
-"use client";
-
+import type { FamilyMemberSummary, FamilySummary } from "@dayweave/contracts";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { routes } from "@/config/routes";
 import { useRequiredSession } from "@/features/auth/session/session-provider";
-import { Invitations } from "@/features/invitations/components/invitations";
 import { JoinFamily } from "@/features/invitations/components/join-family";
-import { Members } from "@/features/members/components/members";
 import { createFamily } from "../api/families";
 import { useWorkspace } from "../hooks/use-workspace";
 import { roleLabel } from "../role-label";
 
-export function Workspace() {
+type FamilyPanel = {
+  token: string;
+  family: FamilySummary;
+  members: FamilyMemberSummary[];
+} & Pick<ReturnType<typeof useWorkspace>, "run" | "refresh">;
+
+type WorkspaceProps = {
+  withMembers?: boolean;
+  children?: (props: FamilyPanel) => React.ReactNode;
+};
+
+export function Workspace({ withMembers = false, children }: WorkspaceProps) {
+  const params = useParams<{ familyId?: string }>();
+  const familyId = params.familyId?.toLowerCase();
   const { token, onExpired } = useRequiredSession();
-  const { data, current, busy, error, run, refresh } = useWorkspace(token, onExpired);
+  const { data, current, busy, error, run, refresh } = useWorkspace(
+    token,
+    onExpired,
+    familyId,
+    withMembers,
+  );
 
   return (
     <fieldset disabled={busy} className="min-w-0">
       <div className="mb-4 flex items-center justify-between">
         <h1>我的家庭</h1>
-        <button onClick={() => run(() => refresh(current?.familyId))}>
+        <button onClick={() => run(() => refresh(familyId))}>
           {busy ? "同步中…" : "刷新列表"}
         </button>
       </div>
       {error && (
         <p role="alert" className="mb-4">
-          {error}
+          {error} {familyId && <Link href={routes.families}>返回我的家庭</Link>}
         </p>
       )}
       <div className="grid items-start gap-5 md:grid-cols-[18rem_minmax(0,1fr)]">
@@ -30,11 +48,11 @@ export function Workspace() {
           {!!data?.list.length && (
             <nav aria-label="切换家庭" className="panel grid gap-2">
               {data.list.map((family) => (
-                <button
+                <Link
                   key={family.familyId}
-                  aria-pressed={family.familyId === current?.familyId}
-                  className="grid gap-1 py-3 text-left break-all aria-pressed:bg-teal-800 aria-pressed:text-white"
-                  onClick={() => run(() => refresh(family.familyId))}
+                  href={routes.family(family.familyId)}
+                  aria-current={family.familyId === current?.familyId ? "true" : undefined}
+                  className="grid gap-1 rounded-xl px-4 py-3 break-all aria-[current]:bg-teal-800 aria-[current]:text-white"
                 >
                   {family.name}
                   {data.list.some(
@@ -43,7 +61,7 @@ export function Workspace() {
                   <span className="text-xs font-normal">
                     {family.displayName} · {roleLabel(family)}
                   </span>
-                </button>
+                </Link>
               ))}
             </nav>
           )}
@@ -95,23 +113,15 @@ export function Workspace() {
               </div>
             </div>
             {current && (
-              <Members
-                key={current.memberId}
-                token={token}
-                family={current}
-                members={data.members}
-                run={run}
-                refresh={refresh}
-              />
+              <nav className="panel flex flex-wrap gap-5 text-teal-800" aria-label="家庭管理">
+                <Link href={routes.family(current.familyId)}>家庭概览</Link>
+                <Link href={routes.members(current.familyId)}>家庭成员</Link>
+                {current.role === "owner" && (
+                  <Link href={routes.invitations(current.familyId)}>邀请管理</Link>
+                )}
+              </nav>
             )}
-            {current?.role === "owner" && (
-              <Invitations
-                key={`invitations-${current.memberId}`}
-                token={token}
-                familyId={current.familyId}
-                run={run}
-              />
-            )}
+            {current && children?.({ token, family: current, members: data.members, run, refresh })}
           </section>
         )}
       </div>
