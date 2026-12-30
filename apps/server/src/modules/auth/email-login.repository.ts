@@ -2,6 +2,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { emailCodes } from '../../database/schema/email-codes.js';
 import { users } from '../../database/schema/families.js';
+import { insertSessionForLockedUser } from '../sessions/sessions.repository.js';
 
 export class EmailLoginRepository {
   constructor(private readonly db: NodePgDatabase) {}
@@ -25,7 +26,7 @@ export class EmailLoginRepository {
     return result.rowCount === 1;
   }
 
-  async consume(email: string, digest: string) {
+  async signIn(email: string, digest: string, tokenHash: string) {
     return this.db.transaction(async (tx) => {
       // 等待行锁时可能过期，取得锁后再由下一条语句判断有效期。
       const locked = await tx.execute(sql`
@@ -52,7 +53,8 @@ export class EmailLoginRepository {
         .from(users)
         .where(and(eq(users.email, email), eq(users.status, 'active')))
         .for('share');
-      return account;
+      if (!account) return undefined;
+      return insertSessionForLockedUser(tx, account.userId, tokenHash);
     });
   }
 }
