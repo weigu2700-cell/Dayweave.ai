@@ -26,8 +26,15 @@
     {
       "idx": 3,
       "version": "7",
-      "when": 1798378748137,
-      "tag": "0003_email_verification",
+      "when": 1798377907650,
+      "tag": "0003_account_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798594985433,
+      "tag": "0004_email_verification",
       "breakpoints": true
     }
   ]

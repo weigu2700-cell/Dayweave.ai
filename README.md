@@ -24,8 +24,9 @@ Consider a message like â€œPiano lesson on Friday at four. Dad will pick me up.â
 | Web and mobile | Both apps display a startup screen. Neither connects to the API yet. |
 | HTTP API | Only `GET /api/health` is exposed. Sign-in and family endpoints are pending. |
 | Email verification | The internal service verifies six-digit codes and creates the account on first verification. Only an isolated test inbox is connected. Live mail and client sign-in are pending. |
+| Account sessions | The server can issue, restore and revoke independent seven-day sessions internally. |
 | Server internals | The server creates a family and its owner in one transaction. Active accounts can view their families and member lists and change their own family display name. Regular members can leave a family. Owners can add and rename members without accounts and remove any non-owner member. |
-| Data and contracts | PostgreSQL stores users, families, memberships and family invitations. Server validates family requests with shared Zod schemas. Web and Mobile can import the inferred types. |
+| Data and contracts | PostgreSQL stores users, sessions, families, memberships and family invitations. Server validates family requests with shared Zod schemas. Web and Mobile can import the inferred types. |
 
 Shared calendars, task assignment and AI suggestions are still in planning.
 
@@ -104,6 +105,8 @@ Run `bun run check` after setup. It stops at the first failure. Server E2E tests
 The [server guide](apps/server/README.md) covers module structure, builds and migration recovery.
 
 Email addresses are trimmed and lowercased. Codes expire after five minutes, after five failed attempts or on successful use. Resending is limited to once per minute and replaces the previous code. Disabled accounts cannot sign in.
+
+[SessionsService](apps/server/src/modules/sessions/sessions.service.ts) issues tokens only for verified active accounts. The database stores the token digest and session metadata. Signing out revokes only the current session. Disabling an account revokes all its sessions, so reactivation requires a fresh sign-in.
 
 <details>
 <summary>Family access rules</summary>
