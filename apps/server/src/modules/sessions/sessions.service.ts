@@ -10,14 +10,19 @@ function tokenHash(token: unknown): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
+export function createSessionCredential() {
+  const token = randomBytes(32).toString('base64url');
+  return { token, hash: tokenHash(token) };
+}
+
 @Injectable()
 export class SessionsService {
   constructor(private readonly sessions: SessionsRepository) {}
 
   // 只允许已验证身份的内部登录流程签发，用户 ID 不取自客户端请求。
   async issue(userId: UserId) {
-    const token = randomBytes(32).toString('base64url');
-    const created = await this.sessions.create(userId, tokenHash(token));
+    const { token, hash } = createSessionCredential();
+    const created = await this.sessions.create(userId, hash);
     if (!created) throw new UnauthorizedException();
     return { token, expiresAt: created.expiresAt };
   }

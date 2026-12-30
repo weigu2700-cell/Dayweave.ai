@@ -1,6 +1,7 @@
 import { createHmac, randomInt, type KeyObject } from 'node:crypto';
 import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { z } from 'zod';
+import { createSessionCredential } from '../sessions/sessions.service.js';
 import { EmailLoginRepository } from './email-login.repository.js';
 
 const emailAddress = z.string().trim().toLowerCase().max(254).pipe(z.email());
@@ -37,13 +38,18 @@ export class EmailLoginService {
     if (issued) await this.sendCode(email, code);
   }
 
-  async verify(input: unknown) {
+  async signIn(input: unknown) {
     const parsed = verification.safeParse(input);
     if (!parsed.success) throw new UnauthorizedException();
     const { email, code } = parsed.data;
-    const user = await this.repository.consume(email, this.digest(email, code));
+    const { token, hash } = createSessionCredential();
+    const session = await this.repository.signIn(
+      email,
+      this.digest(email, code),
+      hash,
+    );
     // 在事务提交后拒绝，避免错误次数或停用账号已用过的验证码被回滚。
-    if (!user) throw new UnauthorizedException();
-    return user;
+    if (!session) throw new UnauthorizedException();
+    return { token, expiresAt: session.expiresAt };
   }
 }

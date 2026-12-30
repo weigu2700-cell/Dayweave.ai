@@ -1,6 +1,7 @@
 import type { UserId } from '@dayweave/contracts/identifiers';
 import { Injectable } from '@nestjs/common';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Database } from '../../database/database.provider.js';
 import { users } from '../../database/schema/families.js';
 import { sessions } from '../../database/schema/sessions.js';
@@ -12,6 +13,20 @@ const validSession = (tokenHash: string) =>
     isNull(sessions.revokedAt),
     gt(sessions.expiresAt, sql`statement_timestamp()`),
   );
+
+// 两条签发路径都先锁定启用账号，再用同一事务写入会话。
+export async function insertSessionForLockedUser(
+  tx: NodePgDatabase,
+  userId: UserId,
+  tokenHash: string,
+) {
+  const [created] = await tx
+    .insert(sessions)
+    .values({ userId, tokenHash })
+    .returning({ expiresAt: sessions.expiresAt });
+  if (!created) throw new Error('会话写入失败');
+  return created;
+}
 
 @Injectable()
 export class SessionsRepository {
@@ -25,11 +40,7 @@ export class SessionsRepository {
       );
       if (!user) return undefined;
 
-      const [created] = await tx
-        .insert(sessions)
-        .values({ userId, tokenHash })
-        .returning({ expiresAt: sessions.expiresAt });
-      return created;
+      return insertSessionForLockedUser(tx, userId, tokenHash);
     });
   }
 

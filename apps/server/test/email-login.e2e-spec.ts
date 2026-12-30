@@ -6,6 +6,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { withMigrationDatabase } from '../src/database/migrate.js';
 import { emailCodes } from '../src/database/schema/email-codes.js';
 import { users } from '../src/database/schema/families.js';
+import { sessions } from '../src/database/schema/sessions.js';
 import { EmailLoginRepository } from '../src/modules/auth/email-login.repository.js';
 import { EmailLoginService } from '../src/modules/auth/email-login.service.js';
 import { withFamilySchema } from './fixtures/family-schema.js';
@@ -48,19 +49,26 @@ it('normalizes the mailbox and only creates an account after verification', () =
       .update(`${email}\0${message.code}`)
       .digest('hex');
     expect(await db.select().from(emailCodes)).toMatchObject([{ digest }]);
-    await denied(login.verify({ ...message, email: 'other@example.test' }));
-    await denied(login.verify({ ...message, userId: 'other' }));
+    await denied(login.signIn({ ...message, email: 'other@example.test' }));
+    await denied(login.signIn({ ...message, userId: 'other' }));
     expect(await db.$count(users)).toBe(0);
-    const account = await login.verify({
+    expect(await db.$count(sessions)).toBe(0);
+    const first = await login.signIn({
       ...message,
       email: email.toUpperCase(),
     });
-    await denied(login.verify(message));
+    const [account] = await db.select().from(users);
+    assert(account);
+    expect(account.email).toBe(email);
+    await denied(login.signIn(message));
     await ageCode(db, '60 seconds');
     await login.requestCode(email);
-    expect(await login.verify(messages[1])).toEqual(account);
-    expect(await db.select().from(users)).toMatchObject([
-      { id: account.userId, email },
+    const second = await login.signIn(messages[1]);
+    expect(second.token).not.toBe(first.token);
+    expect(await db.$count(users)).toBe(1);
+    expect(await db.select().from(sessions)).toMatchObject([
+      { userId: account.id },
+      { userId: account.id },
     ]);
   }));
 
@@ -72,8 +80,8 @@ it('invalidates replaced, exhausted and expired codes without creating users', (
     await login.requestCode(email);
     const [old, current] = messages;
     assert(old && current);
-    for (let i = 0; i < 5; i++) await denied(login.verify(old));
-    await denied(login.verify(current));
+    for (let i = 0; i < 5; i++) await denied(login.signIn(old));
+    await denied(login.signIn(current));
     const [row] = await db.select().from(emailCodes);
     expect(row?.failures).toBe(5);
 
@@ -83,8 +91,9 @@ it('invalidates replaced, exhausted and expired codes without creating users', (
     const [refreshed] = await db.select().from(emailCodes);
     expect(refreshed?.failures).toBe(0);
     await ageCode(db, '5 minutes');
-    await denied(login.verify(messages[2]));
+    await denied(login.signIn(messages[2]));
     expect(await db.$count(users)).toBe(0);
+    expect(await db.$count(sessions)).toBe(0);
   }));
 
 it('consumes a valid code for a disabled account without signing it in', () =>
@@ -93,9 +102,10 @@ it('consumes a valid code for a disabled account without signing it in', () =>
     const { login, messages } = mailbox(db);
     await login.requestCode(email);
     assert(messages[0]);
-    await denied(login.verify(messages[0]));
+    await denied(login.signIn(messages[0]));
+    expect(await db.$count(sessions)).toBe(0);
     await db.update(users).set({ status: 'active' });
-    await denied(login.verify(messages[0]));
+    await denied(login.signIn(messages[0]));
     expect(await db.$count(users)).toBe(1);
   }));
 
@@ -106,12 +116,33 @@ it('rolls back consumption if first account creation fails', () =>
     await db.execute(
       sql`ALTER TABLE users ADD CONSTRAINT reject_email CHECK (email IS NULL)`,
     );
-    await expect(login.verify(messages[0])).rejects.toMatchObject({
+    await expect(login.signIn(messages[0])).rejects.toMatchObject({
       cause: { constraint: 'reject_email' },
     });
     await db.execute(sql`ALTER TABLE users DROP CONSTRAINT reject_email`);
-    await login.verify(messages[0]);
+    await login.signIn(messages[0]);
     expect(await db.$count(users)).toBe(1);
+  }));
+
+it('rolls back code consumption and first signup when session insertion fails', () =>
+  withFamilySchema(async (db) => {
+    const { login, messages } = mailbox(db);
+    await login.requestCode(email);
+    const [message] = messages;
+    assert(message);
+    await db.execute(
+      sql`ALTER TABLE sessions ADD CONSTRAINT no_issue CHECK (false)`,
+    );
+    await expect(login.signIn(message)).rejects.toMatchObject({
+      cause: { constraint: 'no_issue' },
+    });
+    expect(await db.$count(users)).toBe(0);
+    const codes = await db.select().from(emailCodes);
+    expect(codes).toMatchObject([{ usedAt: null }]);
+    await db.execute(sql`ALTER TABLE sessions DROP CONSTRAINT no_issue`);
+    await login.signIn(message);
+    expect(await db.$count(users)).toBe(1);
+    expect(await db.$count(sessions)).toBe(1);
   }));
 
 it('rejects a code expiring under lock and allows only one consumer after resend', () =>
@@ -134,7 +165,7 @@ it('rejects a code expiring under lock and allows only one consumer after resend
       await ageCode(db, '299 seconds');
       const { pending } = await peer.transaction(async (tx) => {
         await tx.select().from(emailCodes).for('update');
-        const pending = Promise.allSettled([login.verify(messages[0])]);
+        const pending = Promise.allSettled([login.signIn(messages[0])]);
         await vi.waitFor(async () => {
           const blocked = await tx.execute(sql`SELECT 1 FROM email_codes
             WHERE pg_backend_pid() = ANY(pg_blocking_pids(${schema.pid}))
@@ -150,6 +181,7 @@ it('rejects a code expiring under lock and allows only one consumer after resend
         { status: 'rejected', reason: { status: 401 } },
       ]);
       expect(await db.$count(users)).toBe(0);
+      expect(await db.$count(sessions)).toBe(0);
       expect(await db.select().from(emailCodes)).toMatchObject([
         { usedAt: null },
       ]);
@@ -157,12 +189,47 @@ it('rejects a code expiring under lock and allows only one consumer after resend
       await login.requestCode(email);
       expect(messages).toHaveLength(2);
       const attempts = await Promise.allSettled(
-        clients.map((client) => client.verify(messages[1])),
+        clients.map((client) => client.signIn(messages[1])),
       );
       expect(attempts.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
       expect(attempts.find((r) => r.status === 'rejected')).toMatchObject({
         reason: { status: 401 },
       });
       expect(await db.$count(users)).toBe(1);
+      expect(await db.$count(sessions)).toBe(1);
     });
+  }));
+
+it('rejects a real sign-in waiting for account disable to commit', () =>
+  withFamilySchema(async (db) => {
+    await db.insert(users).values({ email });
+    const { login, messages } = mailbox(db);
+    await login.requestCode(email);
+    const {
+      rows: [connection],
+    } = await db.execute<{ schema: string; pid: number }>(
+      sql`SELECT current_schema() AS schema, pg_backend_pid() AS pid`,
+    );
+    assert(connection);
+    await withMigrationDatabase('test', async (peer) => {
+      const { pending } = await peer.transaction(async (tx) => {
+        await tx.execute(
+          sql`SET LOCAL search_path TO ${sql.identifier(connection.schema)}`,
+        );
+        await tx.update(users).set({ status: 'disabled' });
+        const pending = Promise.allSettled([login.signIn(messages[0])]);
+        await vi.waitFor(async () => {
+          const blocked = await tx.execute(sql`SELECT 1
+            WHERE pg_backend_pid() = ANY(pg_blocking_pids(${connection.pid}))`);
+          expect(blocked.rowCount).toBe(1);
+        });
+        return { pending };
+      });
+      expect(await pending).toMatchObject([
+        { status: 'rejected', reason: { status: 401 } },
+      ]);
+    });
+    await db.update(users).set({ status: 'active' });
+    await denied(login.signIn(messages[0]));
+    expect(await db.$count(sessions)).toBe(0);
   }));
