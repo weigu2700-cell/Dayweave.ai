@@ -1,5 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { ZodError } from "zod";
+import { Invitations } from "./invitations";
+import { JoinFamily } from "./join-family";
 import { Members } from "./members";
 import { ApiError } from "./api";
 import { createFamily, overview, roleLabel } from "./family-api";
@@ -22,7 +24,7 @@ export function Workspace({ token, onExpired }: WorkspaceProps) {
       if (cause instanceof ApiError && cause.status === 401) onExpired();
       else if (cause instanceof ApiError && cause.status === 404) {
         setData(undefined);
-        setError("家庭或成员已不可访问，请刷新列表。");
+        setError("家庭或成员已不可访问，或邀请已失效，请刷新列表。");
       } else if (cause instanceof ApiError && cause.status === 403) {
         setData(undefined);
         setError("当前账号无权操作，请刷新列表核对权限。");
@@ -128,6 +130,12 @@ export function Workspace({ token, onExpired }: WorkspaceProps) {
               <button className="primary">创建家庭</button>
             </form>
           </details>
+          <JoinFamily
+            key={current?.memberId ?? "empty"}
+            token={token}
+            run={run}
+            refresh={refresh}
+          />
         </aside>
         {data && (
           <section className="grid min-w-0 gap-5">
@@ -139,7 +147,7 @@ export function Workspace({ token, onExpired }: WorkspaceProps) {
                 <p className="mt-2 text-sm">
                   {current
                     ? `${current.displayName} · ${roleLabel(current)}`
-                    : "创建家庭，开启共同生活的空间。"}
+                    : "创建家庭，或用邀请码加入。"}
                 </p>
               </div>
             </div>
@@ -151,6 +159,14 @@ export function Workspace({ token, onExpired }: WorkspaceProps) {
                 members={data.members}
                 run={run}
                 refresh={refresh}
+              />
+            )}
+            {current?.role === "owner" && (
+              <Invitations
+                key={`invitations-${current.memberId}`}
+                token={token}
+                familyId={current.familyId}
+                run={run}
               />
             )}
           </section>

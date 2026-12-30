@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { randomUUID } from "node:crypto";
+import { ZodError } from "zod";
+import { invitationApi, joinFamily } from "../src/app/invitation-api.ts";
+
+const invitationId = randomUUID();
+const secret = "a".repeat(43);
+
+test("only creation accepts a token in the invitation response", async (t) => {
+  const summary = {
+    invitationId,
+    createdAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + 86400000).toISOString(),
+  };
+  const record = { ...summary, token: secret };
+  const path = "http://127.0.0.1:4000/api/families/home/invitations";
+  const calls = [];
+  const lists = [[summary], [record]];
+  const api = invitationApi("session", "home");
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(options.body, undefined);
+    assert.equal(options.headers.get("Authorization"), "Bearer session");
+    calls.push([options.method, url]);
+    if (options.method === "GET") return Response.json(lists.shift());
+    if (options.method === "POST") return Response.json(record);
+    return new Response(null, { status: 204 });
+  });
+  assert.equal((await api.create()).token, secret);
+  assert.deepEqual(await api.list(), [summary]);
+  await assert.rejects(api.list(), ZodError);
+  await api.revoke(invitationId);
+  assert.deepEqual(calls, [
+    ["POST", path],
+    ["GET", path],
+    ["GET", path],
+    ["DELETE", `${path}/${invitationId}`],
+  ]);
+});
+
+test("join keeps the invitation in JSON, independent of the session", async (t) => {
+  const form = new FormData();
+  form.set("displayName", " 新成员 ");
+  const submit = t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(options.method, "POST");
+    assert.equal(url, "http://127.0.0.1:4000/api/family-invitations/accept");
+    assert.equal(options.headers.get("Authorization"), "Bearer session");
+    assert.deepEqual(JSON.parse(options.body), { displayName: "新成员", token: secret });
+    return new Response(null, { status: 409 });
+  });
+  await assert.rejects(joinFamily("session", form), { status: 400 });
+  form.set("token", secret);
+  await assert.rejects(joinFamily("session", form), { status: 409 });
+  assert.equal(submit.mock.callCount(), 1);
+});
