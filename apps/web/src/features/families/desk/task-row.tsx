@@ -1,5 +1,5 @@
 import { Tick } from "@dayweave/ui/web/tick";
-import { ChevronRight, TriangleAlert } from "lucide-react";
+import { ChevronRight, Pencil, TriangleAlert } from "lucide-react";
 import { Avatar } from "./avatar";
 import type { Item } from "./types";
 import styles from "./task-tiles.module.css";
@@ -20,6 +20,10 @@ export function TaskRow({ item, busy, change, inspect, step }: RowProps) {
           <Tick className={styles.tick} title={item.title} done={item.completed} busy={busy} toggle={(done) => change(item, done)} />
           <span className="truncate" title={item.title}>{item.title}</span>
         </label>
+        <button className="size-7 shrink-0 text-slate-400" disabled={busy}
+          aria-label={`编辑记事：${item.title}`} onClick={() => inspect(item)}>
+          <Pencil size={14} />
+        </button>
         <button className="min-h-8 shrink-0 text-xs text-[#707889] tabular-nums"
           aria-label={`调整安排：${item.title}`} onClick={() => inspect(item)}>
           {item.time ?? item.date ?? "待安排"}

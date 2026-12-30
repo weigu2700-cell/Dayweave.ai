@@ -1,7 +1,6 @@
-import { maxTaskSteps, createTaskSchema, taskDraftSchema, type CreateTask } from "@dayweave/contracts";
-import { memberIdSchema } from "@dayweave/contracts/identifiers";
+import { maxTaskSteps, createTaskSchema, type CreateTask } from "@dayweave/contracts";
 import { StepEditor } from "@dayweave/ui/web/step-editor";
-import { ScheduleFields } from "@dayweave/ui/web/schedule-fields";
+import { TaskFields } from "@dayweave/ui/web/task-fields";
 import { ArrowUp, CalendarDays, LoaderCircle, Sparkles, Undo2 } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Category, Person } from "./types";
@@ -18,7 +17,6 @@ type ComposerProps = {
 };
 
 const empty: CreateTask = { title: "", category: "其他", date: null };
-const categories = taskDraftSchema.shape.category;
 
 export function Composer({ seed, busy, generate, save, assignees }: ComposerProps) {
   const input = useRef<HTMLInputElement>(null);
@@ -147,18 +145,7 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
       </div>
       {expanded && (
         <div className={styles.options}>
-          <ScheduleFields value={draft} onChange={({ date, time }) => changeFields({ date, time: time ?? undefined })} />
-          <select aria-label="分类" value={draft.category}
-            onChange={(event) => changeFields({ category: categories.parse(event.target.value) })}>
-            {categories.options.map((name) => <option key={name}>{name}</option>)}
-          </select>
-          {assignees && (
-            <select aria-label="负责人" className="max-w-44" value={draft.assigneeId ?? ""}
-              onChange={(event) => changeFields({ assigneeId: memberIdSchema.safeParse(event.target.value).data })}>
-              <option value="">待认领</option>
-              {assignees.map((p, i) => <option key={p.id} value={p.id}>{p.name}{i === 0 && "（我）"}</option>)}
-            </select>
-          )}
+          <TaskFields value={draft} assignees={assignees} onChange={changeFields} />
           {undo && (
             <button onClick={() => {
               edit({ ...undo, ...manual.current });

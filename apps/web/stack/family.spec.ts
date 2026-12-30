@@ -140,8 +140,8 @@ test("家庭记事的钟点在刷新后保留，清除日期也会清除时间",
   }, { times: 1 });
 
   await dialog.getByLabel("安排时间").fill("17:30");
-  await button(page, "保存安排").click();
-  await expect(button(page, "保存安排")).toBeDisabled();
+  await button(page, "确认修改").click();
+  await expect(button(page, "确认修改")).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
@@ -158,7 +158,7 @@ test("家庭记事的钟点在刷新后保留，清除日期也会清除时间",
   await dialog.getByLabel("安排日期").fill("");
   await expect(dialog.getByLabel("安排时间")).toBeDisabled();
   await expect(dialog.getByLabel("安排时间")).toHaveValue("");
-  await button(page, "保存安排").click();
+  await button(page, "确认修改").click();
   await expect(dialog).toBeHidden();
   await page.reload();
   await page.getByRole("button", { name: /^稍后安排/ }).click();
@@ -188,17 +188,20 @@ test("分配给无账号家人后可按成员筛选、转交自己和取消分�
   await page.getByRole("button", { name: /小满.*1/ }).click();
   await expect(heading(page, "小满")).toBeVisible();
   await assigned.click();
-  await button(page, "交给小雨").click();
+  const person = page.getByRole("dialog").getByLabel("负责人", { exact: true });
+  await person.selectOption({ label: "小雨（我）" });
+  await button(page, "确认修改").click();
   await expect(assigned).toHaveCount(0);
   await page.getByRole("button", { name: /小雨.*1/ }).click();
   await button(page, "浇花的负责人：小雨").click();
-  await button(page, "取消分配").click();
+  await person.selectOption({ label: "待认领" });
+  await button(page, "确认修改").click();
   await expect(button(page, "浇花的负责人：小雨")).toHaveCount(0);
   await page.reload();
   await expect(button(page, "浇花的负责人：待认领")).toBeVisible();
 });
 
-test("创建时增删子项，刷新后主任务和子项仍独立勾选", async ({ page }) => {
+test("增删草稿子项，独立勾选，预览和撤销已完成记事的修改", async ({ page }) => {
   await login(page, "steps@example.test");
   await page.getByLabel("家庭名称").fill("小屋");
   await page.getByLabel("我的称呼").fill("小雨");
@@ -232,4 +235,32 @@ test("创建时增删子项，刷新后主任务和子项仍独立勾选", async
   await eggs.click();
   await expect(eggs).not.toBeChecked();
   await expect(task).toBeChecked();
+
+  await button(page, "调整安排：超市采购").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("记事标题").fill("野餐准备");
+  await dialog.getByLabel("分类", { exact: true }).selectOption("出游");
+  await dialog.getByLabel("子项 2", { exact: true }).fill("水果");
+  const preview = dialog.getByRole("region", { name: "变更预览" });
+  await expect(preview).toContainText("超市采购");
+  await expect(preview).toContainText("野餐准备");
+  await expect(preview).toContainText("鸡蛋");
+  await expect(preview).toContainText("水果");
+  await button(page, "确认修改").click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("checkbox", { name: "野餐准备" })).toBeChecked();
+  const fruit = page.getByRole("checkbox", { name: "水果" });
+  await expect(fruit).not.toBeChecked();
+
+  // 撤销只恢复编辑字段，保留保存之后发生的勾选。
+  await fruit.click();
+  await expect(fruit).toBeChecked();
+  await button(page, "撤销修改").click();
+  await expect(task).toBeChecked();
+  await expect(button(page, "撤销修改")).toHaveCount(0);
+  await page.reload();
+  await expect(task).toBeChecked();
+  await expect(eggs).toBeChecked();
+  await button(page, "调整安排：超市采购").click();
+  await expect(dialog.getByLabel("分类", { exact: true })).toHaveValue("采购");
 });

@@ -101,7 +101,7 @@ export interface FamilyTasksRepository {
     familyId: FamilyId,
     taskId: string,
     change: TaskChange,
-  ): Promise<FamilyTask | 'conflict' | undefined>;
+  ): Promise<FamilyTask | 'conflict' | 'invalid-steps' | undefined>;
 }
 
 export interface FamilyNotesRepository {

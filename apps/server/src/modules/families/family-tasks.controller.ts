@@ -126,6 +126,10 @@ export class FamilyTasksController {
       async (tx, id) => {
         const task = await tx.tasks.update(id, taskId, change);
 
+        if (task === 'invalid-steps') {
+          throw new BadRequestException();
+        }
+
         if (task === 'conflict') {
           throw new ConflictException();
         }

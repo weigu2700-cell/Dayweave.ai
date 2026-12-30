@@ -118,7 +118,15 @@ const taskFields = taskDraftSchema
 export type TaskSchedule = z.infer<typeof taskScheduleSchema>;
 
 export const taskCompletionSchema = z.strictObject({ completed: z.boolean() });
+export const taskEditSchema = taskDraftSchema.extend({
+  version: taskVersion,
+  time: schedule.time,
+  assigneeId: taskAssignmentSchema.shape.assigneeId,
+  stepTitles: z.array(shortText).max(maxTaskSteps),
+}).refine(validSchedule);
+export type TaskEdit = z.infer<typeof taskEditSchema>;
 export const taskChangeSchema = z.union([
+  taskEditSchema,
   taskCompletionSchema,
   taskScheduleSchema.safeExtend({ version: taskVersion }),
 ]);
@@ -141,6 +149,14 @@ export const familyTaskSchema = taskFields.safeExtend({
 export type TaskDraft = z.infer<typeof taskDraftSchema>;
 export type CreateTask = z.infer<typeof createTaskSchema>;
 export type FamilyTask = z.infer<typeof familyTaskSchema>;
+
+export function editableTask(task: FamilyTask): TaskEdit {
+  const { version, title, category, date, time, assigneeId, steps } = task;
+  return {
+    version, title, category, date, time: time ?? null, assigneeId: assigneeId ?? null,
+    stepTitles: steps?.map((step) => step.title) ?? [],
+  };
+}
 
 export const familyNoteUpdateSchema = z.strictObject({
   text: validText.regex(/^[\s\S]{0,500}$/u),

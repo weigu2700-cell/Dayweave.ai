@@ -536,10 +536,11 @@ test("分类添加、勾选、取消完成与切换家庭", async ({ page }) => 
 test("改期冲突保留编辑内容，转交也必须使用原版本", async ({ page }) => {
   const url = api + "/families/" + first.familyId + "/tasks";
   const task = { title: "买燕麦", taskId: randomUUID(), category: "采购", date: null, completed: false, version: 7 };
-  const target = url + "/" + task.taskId;
   const writes: unknown[] = [];
-
-  await page.route(url, (route) => route.fulfill({ json: [task] }));
+  const latest = { ...task, version: 8, assigneeId: randomUUID() };
+  const member = { memberId: first.memberId, displayName: "待认领", role: "owner", hasAccount: true };
+  await page.route(api + "/families/" + first.familyId + "/members", (route) => route.fulfill({ json: [member] }));
+  await page.route(url, (route) => route.fulfill({ json: [writes.length ? latest : task] }));
 
   await page.route(url + "/**", (route) => {
     writes.push(route.request().postDataJSON());
@@ -553,20 +554,49 @@ test("改期冲突保留编辑内容，转交也必须使用原版本", async ({
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("安排日期").fill("2027-01-12");
   await dialog.getByLabel("安排时间").fill("16:30");
-  await button(page, "保存安排").click();
-  await expect(dialog.getByRole("alert")).toContainText("刷新后核对");
+  await dialog.getByLabel("负责人", { exact: true }).selectOption(first.memberId);
+  await expect(dialog.getByRole("region", { name: "变更预览" })).toContainText("家人「待认领」");
+  expect(writes).toHaveLength(0);
+  await button(page, "确认修改").click();
+  await expect(dialog.getByRole("alert")).toContainText("记事已更新");
   await expect(dialog.getByLabel("安排日期")).toHaveValue("2027-01-12");
   await expect(dialog.getByLabel("安排时间")).toHaveValue("16:30");
-  const assigned = page.waitForResponse(target + "/assignee");
-  await button(page, "交给小雨").click();
-  await assigned;
-  await expect(page.getByRole("alert").filter({ hasText: "内容已更新" })).toBeVisible();
+  await expect(dialog.getByLabel("负责人", { exact: true })).toHaveValue(first.memberId);
+  await button(page, "关闭").click();
   await expect(button(page, "调整安排：买燕麦")).toHaveText("待安排");
-  await expect(button(page, "买燕麦的负责人：待认领")).toBeVisible();
-  expect(writes).toEqual([
-    { version: 7, date: "2027-01-12", time: "16:30" },
-    { version: 7, assigneeId: first.memberId },
-  ]);
+  await button(page, "编辑记事：买燕麦").click();
+  await expect(dialog.getByLabel("负责人", { exact: true })).toHaveValue(latest.assigneeId);
+  expect(writes).toEqual([{
+    version: 7, date: "2027-01-12", time: "16:30", assigneeId: first.memberId,
+    title: task.title, category: task.category, stepTitles: [],
+  }]);
+});
+
+test("撤销使用保存后的版本，不能覆盖随后发生的编辑", async ({ page }) => {
+  const url = api + "/families/" + first.familyId + "/tasks";
+  const task = { title: "买菜", taskId: randomUUID(), category: "采购", date: null, completed: false, version: 1 };
+  const latest = { ...task, title: "家人改过", version: 3 };
+  const writes: unknown[] = [];
+
+  await page.route(url, (route) => route.fulfill({ json: [writes.length ? latest : task] }));
+
+  await page.route(url + "/" + task.taskId, (route) => {
+    writes.push(route.request().postDataJSON());
+    return route.fulfill(writes.length === 1
+      ? { json: { ...task, title: "买水果", version: 2 } }
+      : { status: 409 });
+  });
+
+  await page.goto("/families");
+  await login(page);
+  await page.getByRole("button", { name: /^稍后安排/ }).click();
+  await button(page, "编辑记事：买菜").click();
+  await page.getByRole("dialog").getByLabel("记事标题").fill("买水果");
+  await button(page, "确认修改").click();
+  await button(page, "撤销修改").click();
+  await expect(button(page, "编辑记事：家人改过")).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "已更新" })).toBeVisible();
+  expect(writes).toMatchObject([{ version: 1, title: "买水果" }, { version: 2, title: "买菜" }]);
 });
 
 test("切换后到达的旧列表不会覆盖当前家庭", async ({ page }) => {

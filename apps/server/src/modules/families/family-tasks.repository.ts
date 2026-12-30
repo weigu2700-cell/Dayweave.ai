@@ -60,10 +60,12 @@ export class DrizzleTasksRepository {
   async update(familyId: FamilyId, taskId: string, change: TaskChange) {
     const target = and(eq(tasks.familyId, familyId), eq(tasks.taskId, taskId));
 
+    let values: Partial<typeof tasks.$inferInsert> = change;
+
     if ('version' in change) {
       // 在成员事务里锁住当前版本，区分家庭内的并发编辑和不可见的记事。
       const [current] = await this.db
-        .select({ version: tasks.version })
+        .select({ version: tasks.version, steps: tasks.steps })
         .from(tasks)
         .where(target)
         .for('update');
@@ -75,11 +77,28 @@ export class DrizzleTasksRepository {
       if (change.version !== current.version) {
         return 'conflict';
       }
+
+      if ('stepTitles' in change) {
+        const { stepTitles, ...fields } = change;
+
+        if (stepTitles.length !== current.steps.length) {
+          return 'invalid-steps';
+        }
+
+        // 勾选不改变编辑版本，改名时沿用等到行锁之后读到的最新勾选状态。
+        const steps = stepTitles.map((title, index) => {
+          const step = current.steps[index];
+          assert(step);
+          return { title, done: step.done };
+        });
+
+        values = { ...fields, steps };
+      }
     }
 
     const [task] = await this.db
       .update(tasks)
-      .set('version' in change ? { ...change, version: change.version + 1 } : change)
+      .set('version' in change ? { ...values, version: change.version + 1 } : change)
       .where(target)
       .returning(summary);
     return task;
