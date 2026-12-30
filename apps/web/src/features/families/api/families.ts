@@ -3,19 +3,23 @@ import {
   createFamilyResponseSchema,
   familySummarySchema,
 } from "@dayweave/contracts";
+import { familyIdSchema } from "@dayweave/contracts/identifiers";
 import { memberApi } from "../../members/api/members.ts";
 import { ApiError, request } from "../../../lib/http/client.ts";
 
-export async function overview(token: string, selected?: string) {
+export async function overview(token: string, selected?: string, withMembers = false) {
+  const route = familyIdSchema.optional().safeParse(selected);
+  if (!route.success) throw new ApiError(404);
   const list = familySummarySchema
     .array()
     .parse(await request("families", "GET", undefined, token));
-  const id = selected ?? list[0]?.familyId;
+  const id = route.data ?? list[0]?.familyId;
+  if (id && !list.some((family) => family.familyId === id)) throw new ApiError(404);
   if (!id) return { list, current: null, members: [] };
   const data = await request(`families/${id}`, "GET", undefined, token);
   const current = familySummarySchema.parse(data);
   if (current.familyId !== id) throw new Error("家庭信息不一致");
-  const members = await memberApi(token, current).list();
+  const members = withMembers ? await memberApi(token, current).list() : [];
   return { list, current, members };
 }
 

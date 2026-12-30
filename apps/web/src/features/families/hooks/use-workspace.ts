@@ -1,11 +1,24 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { ZodError } from "zod";
+import { routes } from "@/config/routes";
 import { ApiError } from "@/lib/http/client";
+import { usePendingCompletion } from "../components/family-navigation";
 import { overview } from "../api/families";
 
 type Overview = Awaited<ReturnType<typeof overview>>;
 
-export function useWorkspace(token: string, onExpired: () => void) {
+export function useWorkspace(
+  token: string,
+  onExpired: () => void,
+  familyId: string | undefined,
+  withMembers: boolean,
+) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const completionRef = usePendingCompletion();
+  const active = useRef(false);
+  const [navigating, navigate] = useTransition();
   const [data, setData] = useState<Overview>();
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
@@ -34,36 +47,61 @@ export function useWorkspace(token: string, onExpired: () => void) {
   }
 
   async function refresh(id?: string, completed?: string) {
+    // 已切走的页面即使写入成功，也不能把用户带回原家庭。
+    if (!active.current) return;
     setData(undefined);
+    if (id !== familyId) {
+      const destination = id ? routes.family(id) : routes.families;
+      completionRef.current = completed ? { destination, message: completed } : null;
+      navigate(() => router.replace(destination));
+      return;
+    }
     try {
-      setData(await overview(token, id));
+      setData(await overview(token, id, withMembers));
     } catch (cause) {
       if (!completed || (cause instanceof ApiError && cause.status === 401)) throw cause;
       setError(`${completed}，但未能加载最新数据，请刷新列表。`);
     }
   }
 
-  const loadFailed = useEffectEvent((cause: unknown) => {
-    if (cause instanceof ApiError && cause.status === 401) onExpired();
-    else setError("无法加载家庭，请刷新列表。");
-  });
+  const expireSession = useEffectEvent(onExpired);
+
+  useLayoutEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
 
   useEffect(() => {
-    let active = true;
-    overview(token)
-      .then((result) => {
-        if (active) setData(result);
-      })
-      .catch((cause) => {
-        if (active) loadFailed(cause);
-      })
-      .finally(() => {
-        if (active) setBusy(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [token]);
+    let cancelled = false;
+    const notice = completionRef.current;
+    const completed = notice?.destination === pathname ? notice.message : null;
 
-  return { data, current, busy, error, run, refresh };
+    async function load() {
+      try {
+        const result = await overview(token, familyId, withMembers);
+        if (!cancelled) setData(result);
+      } catch (cause) {
+        // 身份失效属于发起请求的会话，即使页面已经切换也要处理。
+        if (cause instanceof ApiError && cause.status === 401) expireSession();
+        else if (cancelled) return;
+        else if (completed) setError(`${completed}，但未能加载最新数据，请刷新列表。`);
+        else if (cause instanceof ApiError && cause.status === 404) setError("此家庭已不可访问。");
+        else setError("无法加载家庭，请刷新列表。");
+      } finally {
+        if (!cancelled) {
+          if (completionRef.current === notice) completionRef.current = null;
+          setBusy(false);
+        }
+      }
+    }
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [token, familyId, withMembers, completionRef, pathname]);
+
+  return { data, current, busy: busy || navigating, error, run, refresh };
 }
