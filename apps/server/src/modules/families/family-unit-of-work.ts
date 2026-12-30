@@ -1,6 +1,8 @@
 import type {
   FamilyInvitationSummary,
   FamilyMemberSummary,
+  FamilyNote,
+  FamilyNoteUpdate,
   FamilyRole,
   FamilyTask,
   CreateTask,
@@ -102,7 +104,17 @@ export interface FamilyTasksRepository {
   ): Promise<FamilyTask | undefined>;
 }
 
+export interface FamilyNotesRepository {
+  read(familyId: FamilyId): Promise<FamilyNote>;
+  save(
+    familyId: FamilyId,
+    editor: MemberId,
+    update: FamilyNoteUpdate,
+  ): Promise<FamilyNote | undefined>;
+}
+
 export interface FamilyTransaction {
+  readonly notes: FamilyNotesRepository;
   readonly tasks: FamilyTasksRepository;
   readonly users: UsersRepository;
   readonly families: FamiliesRepository;

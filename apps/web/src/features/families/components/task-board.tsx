@@ -4,6 +4,7 @@ import type { CreateTask, FamilyTask, TaskDraft } from "@dayweave/contracts";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRequiredSession } from "@/features/auth/session/session-provider";
 import { useLocalDay } from "../hooks/use-local-day";
+import { noteApi } from "../api/note";
 import { taskApi } from "../api/tasks";
 import { Desk } from "../desk/desk";
 import type { Item } from "../desk/types";
@@ -11,6 +12,7 @@ import type { FamilyPanel } from "./workspace";
 
 export function TaskBoard({ family, token, members, run, busy, title, renderControls }: FamilyPanel) {
   const api = taskApi(token, family.familyId);
+  const note = noteApi(token, family.familyId, (error) => run(() => Promise.reject(error)));
   const session = useRequiredSession();
   const today = useLocalDay();
   const [tasks, setTasks] = useState<Item[]>();
@@ -89,7 +91,7 @@ export function TaskBoard({ family, token, members, run, busy, title, renderCont
   }));
 
   return (
-    <Desk title={title} people={people} items={items ?? []} busy={!tasks || busy || session.busy}
+    <Desk note={note} title={title} people={people} items={items ?? []} busy={!tasks || busy || session.busy}
       today={today} save={save} generate={generate}
       schedule={(item, value) => update(() => api.update(item.taskId, value))}
       assign={(item, id) => update(() => api.assign(item.taskId, id))}

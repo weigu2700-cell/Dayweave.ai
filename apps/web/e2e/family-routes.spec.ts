@@ -52,6 +52,10 @@ test.beforeEach(async ({ page }) => {
       return route.fulfill({ json: [{ memberId, displayName, role, hasAccount: true }] });
     }
 
+    if (request.method() === "GET" && path.endsWith("/note")) {
+      return route.fulfill({ json: { text: "", version: 0, editorMemberId: null } });
+    }
+
     if (request.method() === "GET" && path.endsWith("/tasks")) {
       return route.fulfill({ json: [] });
     }
@@ -539,10 +543,15 @@ test("切换后到达的旧列表不会覆盖当前家庭", async ({ page }) => 
     await route.fulfill({ json: [old] });
   });
 
+  const note = { text: "旧家庭便签", version: 1, editorMemberId: first.memberId };
+  await page.route(api + "/families/" + first.familyId + "/note", (route) => route.fulfill({ json: note }));
   const loading = page.waitForRequest(url);
   await page.goto("/families");
   await login(page);
   await loading;
+  await expect(page.getByLabel("家庭便签")).toHaveValue(note.text);
+  await expect(page.getByLabel("家庭便签")).toBeDisabled();
+  await expect(button(page, "转为待办")).toBeDisabled();
   await button(page, "切换家庭").click();
   await page.getByRole("link", { name: new RegExp(second.name) }).click();
   await expect(page.getByRole("heading", { name: second.name })).toBeVisible();
@@ -552,6 +561,8 @@ test("切换后到达的旧列表不会覆盖当前家庭", async ({ page }) => 
   await (await received).finished();
   await expect(page.getByText(old.title)).toHaveCount(0);
   await expect(page.getByLabel("记事标题")).toHaveValue("新家庭草稿");
+  await expect(page.getByLabel("家庭便签")).toBeEnabled();
+  await expect(page.getByLabel("家庭便签")).toHaveValue("");
 });
 
 test("生成失败保留手填，重试后可撤销，确认前不会保存", async ({ page }) => {
@@ -611,4 +622,33 @@ test("读取失败先重试，跨日后新建使用本地今天", async ({ page 
   await page.clock.fastForward(61_000);
   await button(page, "添加采购记事").click();
   await expect(page.getByLabel("安排日期")).toHaveValue("2026-01-01");
+});
+
+test("共享便签冲突保留草稿，核对新版后手动保存", async ({ page }) => {
+  const url = api + "/families/" + first.familyId + "/note";
+  const note = { version: 1, text: "家人补充的内容", editorMemberId: first.memberId };
+  const text = "我的草稿";
+  let saves = 0;
+
+  await page.route(url, (route) => {
+    if (route.request().method() === "GET") {
+      return saves ? route.fulfill({ json: note }) : route.fallback();
+    }
+
+    expect(route.request().postDataJSON()).toEqual({ text, version: saves++ });
+    return saves === 1 ? route.fulfill({ status: 409 }) : route.fulfill({ json: { ...note, version: 2, text } });
+  });
+
+  await page.goto("/families");
+  await login(page);
+  const editor = page.getByLabel("家庭便签");
+  await editor.fill(text);
+  await button(page, "保存便签").click();
+  await expect(page.getByText(note.text)).toBeVisible();
+  await expect(editor).toHaveValue(text);
+  await button(page, "保留草稿").click();
+  expect(saves).toBe(1);
+  await button(page, "保存便签").click();
+  await expect(button(page, "保存便签")).toHaveCount(0);
+  expect(saves).toBe(2);
 });

@@ -1,0 +1,34 @@
+import { familyNoteSchema, type FamilyNoteUpdate } from "@dayweave/contracts";
+import type { FamilyId } from "@dayweave/contracts/identifiers";
+import { ApiError, request } from "@/lib/http/client";
+
+export function noteApi(token: string, familyId: FamilyId, denied: (error: ApiError) => Promise<void>) {
+  const path = `families/${familyId}/note`;
+
+  async function transfer(update?: FamilyNoteUpdate) {
+    try {
+      const result = await request(path, update ? "PATCH" : "GET", update, token);
+      return familyNoteSchema.parse(result);
+    } catch (error) {
+      if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
+        await denied(error);
+      }
+
+      throw error;
+    }
+  }
+
+  return async (update?: FamilyNoteUpdate) => {
+    try {
+      return { note: await transfer(update), conflict: false };
+    } catch (error) {
+      if (update && error instanceof ApiError && error.status === 409) {
+        return { note: await transfer(), conflict: true };
+      }
+
+      throw error;
+    }
+  };
+}
+
+export type SyncNote = ReturnType<typeof noteApi>;

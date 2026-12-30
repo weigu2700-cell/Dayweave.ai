@@ -6,10 +6,11 @@ import {
 } from '@dayweave/contracts/identifiers';
 
 // PostgreSQL text 不接受 NUL，孤立代理项在 UTF-8 编码时会被替换。
-const validName = z
+const validText = z
   .string()
-  .trim()
   .refine((name) => !name.includes('\0') && !/[\uD800-\uDFFF]/u.test(name));
+
+const validName = validText.trim();
 
 // u 按 Unicode 码点计数，[\s\S] 包含换行并兼容 Web 的 ES2017 编译目标。
 const shortText = validName.regex(/^[\s\S]{1,100}$/u);
@@ -128,3 +129,13 @@ export const familyTaskSchema = taskFields.safeExtend({
 export type TaskDraft = z.infer<typeof taskDraftSchema>;
 export type CreateTask = z.infer<typeof createTaskSchema>;
 export type FamilyTask = z.infer<typeof familyTaskSchema>;
+
+export const familyNoteUpdateSchema = z.strictObject({
+  text: validText.regex(/^[\s\S]{0,500}$/u),
+  version: z.int32().nonnegative(),
+});
+export const familyNoteSchema = familyNoteUpdateSchema.extend({
+  editorMemberId: memberIdSchema.nullable(),
+});
+export type FamilyNoteUpdate = z.infer<typeof familyNoteUpdateSchema>;
+export type FamilyNote = z.infer<typeof familyNoteSchema>;

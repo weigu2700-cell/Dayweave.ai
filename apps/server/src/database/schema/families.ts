@@ -12,6 +12,7 @@ import {
   date,
   foreignKey,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -170,5 +171,26 @@ export const familyTasks = pgTable(
       'task_category',
       sql`${t.category} IN ('家务','采购','孩子','出游','其他')`,
     ),
+  ],
+);
+
+export const familyNotes = pgTable(
+  'family_notes',
+  {
+    familyId: uuid('family_id')
+      .$type<FamilyId>()
+      .primaryKey()
+      .references(() => families.id),
+    text: varchar({ length: 500 }).notNull(),
+    version: integer().notNull(),
+    editorMemberId: uuid('editor_member_id').$type<MemberId>().notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'family_note_editor',
+      columns: [t.familyId, t.editorMemberId],
+      foreignColumns: [familyMembers.familyId, familyMembers.id],
+    }),
+    check('family_note_version', sql`${t.version} > 0`),
   ],
 );

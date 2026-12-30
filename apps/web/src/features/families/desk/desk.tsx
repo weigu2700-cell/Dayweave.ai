@@ -4,6 +4,7 @@ import type { CreateTask } from "@dayweave/contracts";
 import { memberIdSchema, type MemberId } from "@dayweave/contracts/identifiers";
 import { ChevronDown, Layers, LayoutGrid, List, Plus, Sparkles } from "lucide-react";
 import { useRef, useState, type ComponentProps, type ReactNode } from "react";
+import type { SyncNote } from "../api/note";
 import { DeskHeader } from "./desk-header";
 import { Composer, type Seed } from "./composer";
 import { DayRail } from "./day-rail";
@@ -15,6 +16,7 @@ import { deskView } from "./view";
 import styles from "./desk.module.css";
 
 type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
+  note?: SyncNote;
   title: string;
   items: Item[];
   people: Person[];
@@ -28,7 +30,7 @@ type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
   logout?: () => void;
 };
 
-export function Desk({ title, items, today, people, busy, generate, save, change, step, assign, schedule, updateDemo, controls, logout }: Props) {
+export function Desk({ note, title, items, today, people, busy, generate, save, change, step, assign, schedule, updateDemo, controls, logout }: Props) {
   const demo = !!updateDemo;
   const [view, setView] = useState({ selected: "今天", query: "" });
   const { selected, query } = view;
@@ -127,7 +129,7 @@ export function Desk({ title, items, today, people, busy, generate, save, change
             step={step} />
         </div>
       </div>
-      <DayRail calendar={calendar} people={people} items={items} today={today} date={date} demo={demo} select={choose}
+      <DayRail busy={busy} note={note} calendar={calendar} people={people} items={items} today={today} date={date} demo={demo} select={choose}
         assist={(text) => add("其他", text)} inspect={inspect} coordinate={() => choose("待协调")} />
       <Dialog.Root open={!!panel} onOpenChange={(open) => !open && setPanel("")}>
         <Dialog.Portal>

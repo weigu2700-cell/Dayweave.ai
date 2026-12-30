@@ -51,7 +51,29 @@ test("退出后不能重放已经使用的验证码", async ({ page }) => {
   await expect(page).toHaveURL("/login");
 });
 
-test("邀请加入后双方可见，成员退出后所有者列表同步更新", async ({ page: owner, browser }) => {
+async function verifySharedNote(owner: Page, member: Page) {
+  await owner.getByRole("link", { name: "家庭概览" }).click();
+  const first = owner.getByLabel("家庭便签");
+  const second = member.getByLabel("家庭便签");
+  await second.fill("准备水果");
+  await first.fill("带上水壶");
+  await button(owner, "保存便签").click();
+  await expect(button(owner, "保存便签")).toHaveCount(0);
+  await button(member, "保存便签").click();
+  await expect(member.getByText("家人已更新便签")).toBeVisible();
+  await expect(second).toHaveValue("准备水果");
+  await button(member, "采用新版").click();
+  await expect(second).toHaveValue("带上水壶");
+  await second.fill("");
+  await button(member, "确认清空").click();
+  await expect(button(member, "确认清空")).toHaveCount(0);
+  await owner.reload();
+  await expect(first).toBeEnabled();
+  await expect(first).toHaveValue("");
+  await button(owner, "切换家庭").click();
+}
+
+test("成员加入后可协作编辑便签，退出后所有者列表同步更新", async ({ page: owner, browser }) => {
   await login(owner, "owner@example.test");
   await owner.getByLabel("家庭名称").fill("春日小屋");
   await owner.getByLabel("我的称呼").fill("小雨");
@@ -72,6 +94,7 @@ test("邀请加入后双方可见，成员退出后所有者列表同步更新",
     await button(member, "确认加入").click();
     await expect(heading(member, "春日小屋")).toBeVisible();
 
+    await verifySharedNote(owner, member);
     await button(member, "切换家庭").click();
 
     for (const page of [owner, member]) {
