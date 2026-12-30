@@ -4,7 +4,7 @@ import {
   createFamilyInvitationResponseSchema,
   familyInvitationSummarySchema,
 } from "@dayweave/contracts";
-import { ApiError, request } from "./api.ts";
+import { ApiError, request } from "../../../lib/http/client.ts";
 
 export function invitationApi(token: string, familyId: string) {
   const path = `families/${familyId}/invitations`;

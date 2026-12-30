@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { CreateFamilyInvitationResponse, FamilyInvitationSummary } from "@dayweave/contracts";
-import { invitationApi } from "./invitation-api";
+import { invitationApi } from "../api/invitations";
 
 type InvitationsProps = {
   token: string;

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FamilyMemberSummary, FamilySummary } from "@dayweave/contracts";
-import { memberApi, permissions } from "./member-api";
+import { memberApi } from "../api/members";
+import { permissions } from "../permissions";
 
 type MemberProps = {
   token: string;

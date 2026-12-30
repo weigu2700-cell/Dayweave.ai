@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ApiError } from "./api";
-import { joinFamily } from "./invitation-api";
+import { ApiError } from "@/lib/http/client";
+import { joinFamily } from "../api/invitations";
 
 type JoinProps = {
   token: string;

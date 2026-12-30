@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
 import { ZodError } from "zod";
-import { invitationApi, joinFamily } from "../src/app/invitation-api.ts";
+import { invitationApi, joinFamily } from "../src/features/invitations/api/invitations.ts";
 
 const invitationId = randomUUID();
 const secret = "a".repeat(43);

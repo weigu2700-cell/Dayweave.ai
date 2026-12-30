@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ApiError, loginSchema, request, type Session } from "./api";
+import { ApiError } from "@/lib/http/client";
+import { login, sendCode, type Session } from "../api/session";
 
 export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
   const [email, setEmail] = useState("");
@@ -14,15 +15,14 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
     return () => clearTimeout(timer);
   }, [wait]);
 
-  async function submit(login: boolean) {
+  async function submit(verify: boolean) {
     setError("");
     setBusy(true);
     try {
-      if (login) {
-        const data = await request("auth/email/login", "POST", { email, code });
-        onLogin(loginSchema.parse(data));
+      if (verify) {
+        onLogin(await login(email, code));
       } else {
-        await request("auth/email/code", "POST", { email });
+        await sendCode(email);
         setWait(60);
       }
     } catch (cause) {
