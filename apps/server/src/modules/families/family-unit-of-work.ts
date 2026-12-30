@@ -6,6 +6,7 @@ import type {
   FamilyRole,
   FamilyTask,
   CreateTask,
+  TaskAssignment,
   TaskChange as TaskPatch,
   FamilySummary,
 } from '@dayweave/contracts';
@@ -85,8 +86,7 @@ export interface FamilyInvitationsRepository {
   revoke(familyId: FamilyId, invitationId: InvitationId): Promise<boolean>;
 }
 
-export type TaskChange =
-  TaskPatch | { version: number; assigneeId: MemberId | null };
+export type TaskChange = TaskPatch | TaskAssignment;
 
 export interface FamilyTasksRepository {
   list(familyId: FamilyId): Promise<FamilyTask[]>;

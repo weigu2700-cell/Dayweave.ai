@@ -1,14 +1,11 @@
 import { createHmac, randomInt, type KeyObject } from 'node:crypto';
 import { BadRequestException, UnauthorizedException } from '@nestjs/common';
-import { z } from 'zod';
+import {
+  emailCodeRequestSchema,
+  emailLoginRequestSchema,
+} from '@dayweave/contracts/auth';
 import { createSessionCredential } from '../sessions/sessions.service.js';
 import { EmailLoginRepository } from './email-login.repository.js';
-
-const emailAddress = z.string().trim().toLowerCase().max(254).pipe(z.email());
-const verification = z.strictObject({
-  email: emailAddress,
-  code: z.string().regex(/^[0-9]{6}$/),
-});
 
 export class EmailLoginService {
   constructor(
@@ -24,7 +21,7 @@ export class EmailLoginService {
   }
 
   async requestCode(input: unknown): Promise<void> {
-    const parsed = emailAddress.safeParse(input);
+    const parsed = emailCodeRequestSchema.shape.email.safeParse(input);
 
     if (!parsed.success) {
       throw new BadRequestException();
@@ -48,7 +45,7 @@ export class EmailLoginService {
   }
 
   async signIn(input: unknown) {
-    const parsed = verification.safeParse(input);
+    const parsed = emailLoginRequestSchema.safeParse(input);
 
     if (!parsed.success) {
       throw new UnauthorizedException();

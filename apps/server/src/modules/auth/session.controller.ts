@@ -1,3 +1,4 @@
+import type { SessionResponse } from '@dayweave/contracts/auth';
 import {
   Controller,
   Delete,
@@ -23,8 +24,9 @@ export class SessionController {
   @Get()
   @UseGuards(SessionGuard)
   @Header('Cache-Control', 'no-store')
-  current(@Req() request: AuthenticatedRequest) {
-    return request.session;
+  current(@Req() request: AuthenticatedRequest): SessionResponse {
+    const { userId, expiresAt } = request.session;
+    return { userId, expiresAt: expiresAt.toISOString() };
   }
 
   @Delete()
