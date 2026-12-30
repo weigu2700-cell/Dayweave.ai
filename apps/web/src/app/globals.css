@@ -60,3 +60,6 @@
     @apply mr-2 size-8;
   }
 }
+
+main:has([data-desk]) { padding: 0; width: 100%; max-width: none; }
+main:has([data-desk]) > header { display: none; }
