@@ -13,7 +13,7 @@ const origin = z
     );
   }, 'Expected an exact HTTP(S) origin');
 
-export const environmentSchema = z.object({
+const environment = z.object({
   DATABASE_URL: z
     .string()
     .trim()
@@ -30,6 +30,7 @@ export const environmentSchema = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
     .default('development'),
+  LOCAL_AUTH: z.enum(['true', 'false']).optional(),
   PORT: z
     .string()
     .regex(/^\d+$/)
@@ -47,5 +48,24 @@ export const environmentSchema = z.object({
     .pipe(z.array(origin))
     .optional(),
 });
+
+export const environmentSchema = environment.refine(
+  ({ LOCAL_AUTH, NODE_ENV, HOST, DATABASE_URL }) => {
+    if (LOCAL_AUTH !== 'true') return true;
+    if (NODE_ENV === 'production' || HOST !== '127.0.0.1') return false;
+
+    // 测试投递不能连接任意数据库，连接参数也不能改写目标。
+    const db = URL.parse(DATABASE_URL);
+    const name = NODE_ENV === 'test' ? 'dayweave_test' : 'dayweave_dev';
+    const port = NODE_ENV === 'test' ? '55433' : '55432';
+    return (
+      db?.host === `127.0.0.1:${port}` &&
+      db.username === name &&
+      db.pathname === '/' + name &&
+      !db.search
+    );
+  },
+  { path: ['LOCAL_AUTH'], message: '仅允许回环地址和本机开发或测试库' },
+);
 
 export type Environment = z.infer<typeof environmentSchema>;

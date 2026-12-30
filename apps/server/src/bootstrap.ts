@@ -16,13 +16,21 @@ import { configureHttpSecurity } from './config/http-security.js';
 export async function createApp(stream?: FastifyLoggerOptions['stream']) {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
-    new FastifyAdapter({
-      logger: { base: null, ...(stream && { stream }) },
-      logController: new LogController({ disableRequestLogging: true }),
-      requestIdHeader: false,
-      genReqId: () => randomUUID(),
-    }),
+    createAdapter(stream),
   );
+  return configureApp(app);
+}
+
+export function createAdapter(stream?: FastifyLoggerOptions['stream']) {
+  return new FastifyAdapter({
+    logger: { base: null, ...(stream && { stream }) },
+    logController: new LogController({ disableRequestLogging: true }),
+    requestIdHeader: false,
+    genReqId: () => randomUUID(),
+  });
+}
+
+export function configureApp(app: NestFastifyApplication) {
   const config = app.get(ConfigService<Environment, true>);
   configureHttpSecurity(app, config);
   const server = app.getHttpAdapter().getInstance();
