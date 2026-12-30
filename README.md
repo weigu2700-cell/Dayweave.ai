@@ -22,7 +22,7 @@ Consider a message like “Piano lesson on Friday at four. Dad will pick me up.�
 | Layer | Available today |
 | --- | --- |
 | Web and mobile | Both apps display a startup screen. Neither connects to the API yet. |
-| HTTP API | Only `GET /api/health` is enabled by default. [Local email sign-in and session authentication](apps/server/README.md#本机邮箱登录) require explicit opt-in. [Creating and viewing families](docs/product/family-http.zh-CN.md) requires a local session. |
+| HTTP API | Only `GET /api/health` is enabled by default. [Local email sign-in and session authentication](apps/server/README.md#本机邮箱登录) require explicit opt-in. A local session enables [family creation, queries, member management and leaving a family](docs/product/family-http.zh-CN.md). |
 | Email sign-in | A single transaction consumes a valid six-digit code, creates or reuses the account and issues a seven-day session. Only an isolated test inbox is connected. Live mail and client sign-in are pending. |
 | Account sessions | The server can issue, restore and revoke independent seven-day sessions internally. |
 | Server internals | The server creates a family and its owner in one transaction. Active accounts can view their families and member lists and change their own family display name. Regular members can leave a family. Owners can add and rename members without accounts and remove any non-owner member. |
