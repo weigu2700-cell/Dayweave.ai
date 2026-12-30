@@ -38,6 +38,20 @@
   .primary { @apply bg-pine text-white enabled:hover:bg-teal-900; }
   .danger { @apply bg-rose-50 text-danger enabled:hover:bg-rose-100; }
   .panel { @apply min-w-0 rounded-[1.25rem] border border-line bg-white p-5; }
+  details.panel { @apply rounded-2xl px-4 py-3; }
+
+  details.panel > summary {
+    @apply flex min-h-11 list-none items-center justify-between gap-2 text-base;
+  }
+
+  details.panel > summary::-webkit-details-marker { display: none; }
+
+  details.panel > summary::after {
+    content: "";
+    @apply mr-1 size-2 rotate-45 border-r-2 border-b-2 border-pine;
+  }
+
+  details.panel[open] > summary::after { @apply -rotate-[135deg]; }
   .brand { @apply inline-flex items-center text-xl font-bold tracking-tight; }
 
   .brand::before {
@@ -45,10 +59,4 @@
     background: url("../../../../docs/assets/logo.svg") center / contain no-repeat;
     @apply mr-2 size-8;
   }
-}
-
-.scenery {
-  @apply absolute inset-y-0 right-0 w-1/2;
-  background: url("../../../../docs/assets/header.svg") 96% center / max(300%, 44rem) auto no-repeat;
-  mask-image: linear-gradient(to right, transparent, black 85%);
 }

@@ -199,3 +199,24 @@ test("窄屏登录可以发码、更换邮箱，并在验证失败后重试", as
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await login(page, "two@example.test");
 });
+
+test("窄屏下同名家庭可按编号区分，普通成员看不到邀请入口", async ({ page }) => {
+  const namesakes = families.map((item) => ({ ...item, name: first.name, role: "member" }));
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.route(api + "/families", (route) => route.fulfill({ json: namesakes }));
+
+  for (const family of namesakes) {
+    await page.route(api + "/families/" + family.familyId, (route) => route.fulfill({ json: family }));
+  }
+
+  await page.goto("/families");
+  await login(page);
+  await expect(page.getByRole("link", { name: "家庭概览" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "邀请管理" })).toHaveCount(0);
+  const selected = page.getByRole("link", { name: new RegExp(second.familyId.slice(0, 8)) });
+  await selected.click();
+  await expect(page).toHaveURL(familyPath);
+  await expect(selected).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(second.familyId.slice(0, 8));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
