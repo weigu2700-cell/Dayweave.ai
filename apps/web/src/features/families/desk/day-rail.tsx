@@ -8,6 +8,7 @@ import { Avatar } from "./avatar";
 import { Month } from "./month";
 import type { Item, Person } from "./types";
 import styles from "./day-rail.module.css";
+import composer from "./composer.module.css";
 
 type RailProps = {
   calendar: React.RefObject<HTMLButtonElement | null>;
@@ -24,9 +25,9 @@ type RailProps = {
   coordinate: () => void;
 };
 
-function Brief({ items, today, select, demo, assist, coordinate }: RailProps) {
+function Brief({ items, today, select, demo, assist, coordinate, calendar }: RailProps) {
   const pending = items.filter((item) => item.date === today && !item.completed);
-  const conflict = pending.find((item) => item.conflict);
+  const conflicts = pending.filter((item) => item.conflict);
   const tomorrow = shiftDay(today, 1) ?? today;
   const next = items.filter((item) => item.date === tomorrow && !item.completed).length;
   const done = items.filter((item) => item.date === today && item.completed).length;
@@ -36,22 +37,25 @@ function Brief({ items, today, select, demo, assist, coordinate }: RailProps) {
       <h2 className="flex h-[68px] items-center gap-2 text-[17px]">
         <Sparkles size={21} className="text-[#3970f5]" />今日简报
       </h2>
-      <button className="text-[17px] font-semibold" onClick={conflict ? coordinate : () => select(today)}>
-        {conflict ? `${conflict.time ?? ""} 的接送需要协调` : `今日待办 ${pending.length}`}
-      </button>
-      <div className="mt-2 flex min-h-11 flex-wrap items-center gap-3 text-sm text-slate-500">
-        {conflict && <button onClick={coordinate}>时间冲突 {pending.filter((item) => item.conflict).length}</button>}
-        <button onClick={() => select(today)}>{done} 项已完成</button>
-        <button onClick={() => select(tomorrow)}>明日 {next} 项</button>
+      <div className={styles.summary}>
+        <button onClick={() => calendar.current?.click()} title="查看今天">
+          <span>今日待办<strong className={styles.pending}>{pending.length}</strong></span>
+          <span>已完成<strong>{done}</strong></span>
+        </button>
+        <button onClick={() => select(tomorrow)} title="查看明天">
+          <span>明天待办<strong>{next}</strong></span>
+        </button>
       </div>
-      <div className={styles.actions}>
-        {conflict ? (
-          <button onClick={coordinate}>协调分工 <ArrowRight size={15} /></button>
-        ) : (
-          <button onClick={() => select(today)}>查看今天 <ArrowRight size={15} /></button>
-        )}
-        <button onClick={() => demo ? assist("周末去湖边野餐") : select(tomorrow)}>{demo ? "规划周末" : "查看明天"}</button>
-      </div>
+      {demo && (
+        <div className={styles.actions}>
+          {conflicts.length > 0 && (
+            <button onClick={coordinate} title={`时间冲突 ${conflicts.length}`}>
+              {conflicts[0].time} 协调分工 <ArrowRight size={15} />
+            </button>
+          )}
+          <button onClick={() => assist("周末去湖边野餐")}>规划周末</button>
+        </div>
+      )}
     </section>
   );
 }
@@ -95,7 +99,7 @@ export function DayRail(props: RailProps) {
         <FamilyNoteCard {...props} />
         <Upcoming {...props} />
       </div>
-      <form className={styles.ask} onSubmit={(event) => {
+      <form className={`${composer.bar} ${styles.ask}`} onSubmit={(event) => {
         event.preventDefault();
         props.assist(text.trim());
       }}>

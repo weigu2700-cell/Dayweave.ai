@@ -15,20 +15,20 @@ type RowProps = {
 export function TaskRow({ item, busy, change, inspect, step }: RowProps) {
   return (
     <li className={styles.item}>
-      <div className="flex items-center gap-2.5">
+      <div className={styles.row}>
         <label className={styles.line}>
           <Tick className={styles.tick} title={item.title} done={item.completed} busy={busy} toggle={(done) => change(item, done)} />
-          <span className="truncate" title={item.title}>{item.title}</span>
+          <span className="line-clamp-2 wrap-anywhere" title={item.title}>{item.title}</span>
         </label>
-        <button className="size-7 shrink-0 text-slate-400" disabled={busy}
+        <button className="size-7 shrink-0 text-slate-500" disabled={busy}
           aria-label={`编辑记事：${item.title}`} onClick={() => inspect(item)}>
           <Pencil size={14} />
         </button>
-        <button className="min-h-8 shrink-0 text-xs text-[#707889] tabular-nums"
+        <button className="min-h-8 shrink-0 px-1 text-xs text-[#555f71] tabular-nums"
           aria-label={`调整安排：${item.title}`} onClick={() => inspect(item)}>
           {item.time ?? item.date ?? "待安排"}
         </button>
-        <button className="min-h-8 w-6 shrink-0 text-xs" disabled={busy} onClick={() => inspect(item)}
+        <button className="size-8 shrink-0 text-xs" disabled={busy} onClick={() => inspect(item)}
           aria-label={`${item.title}的负责人：${item.person?.name ?? "待认领"}`}>
           {item.person ? <Avatar person={item.person} size={24} /> : "认领"}
         </button>
@@ -36,7 +36,7 @@ export function TaskRow({ item, busy, change, inspect, step }: RowProps) {
       {item.conflict && !item.completed && (
         <div className="ml-6 flex items-center gap-1 pb-1.5 text-xs text-[#985a32]">
           <TriangleAlert size={14} aria-hidden />{item.conflict}
-          <button className="min-h-[21px] shrink-0 text-blue-600" onClick={() => inspect(item)}>
+          <button className="min-h-7 shrink-0 text-blue-600" disabled={busy} onClick={() => inspect(item)}>
             查看方案<ChevronRight size={12} aria-hidden />
           </button>
         </div>
@@ -46,7 +46,7 @@ export function TaskRow({ item, busy, change, inspect, step }: RowProps) {
           {item.steps.map(({ title, done }, index) => (
             <label className={styles.line} key={index}>
               <Tick className={styles.tick} title={title} done={done} busy={busy} toggle={(checked) => step(item, index, checked)} />
-              <span className="truncate" title={title}>{title}</span>
+              <span className="line-clamp-2 wrap-anywhere" title={title}>{title}</span>
             </label>
           ))}
         </div>

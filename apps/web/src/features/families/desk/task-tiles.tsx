@@ -1,16 +1,17 @@
 import { categoryNames as names } from "@dayweave/ui";
-import { Ellipsis, GraduationCap, House, Mountain, Plus, Shapes, ShoppingBag, Sparkles } from "lucide-react";
+import { CategoryIcon } from "@dayweave/ui/web/category-icon";
+import { ChevronDown, ChevronRight, Plus, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { TaskRow } from "./task-row";
 import type { Category, Item } from "./types";
 import styles from "./task-tiles.module.css";
 
 const themes = {
-  孩子: { icon: GraduationCap, color: styles.child, action: "协调接送" },
-  家务: { icon: House, color: styles.home, action: "建议分工" },
-  采购: { icon: ShoppingBag, color: styles.shop, action: "补全采购清单" },
-  出游: { icon: Mountain, color: styles.trip, action: "规划周末" },
-  其他: { icon: Shapes, color: styles.other, action: "整理记事" },
+  孩子: { color: styles.child, action: "协调接送" },
+  家务: { color: styles.home, action: "建议分工" },
+  采购: { color: styles.shop, action: "补全采购清单" },
+  出游: { color: styles.trip, action: "规划周末" },
+  其他: { color: styles.other, action: "整理记事" },
 };
 
 type TileProps = {
@@ -28,7 +29,8 @@ type TileProps = {
 
 function TaskTile({ category, items, add, assist, ...actions }: TileProps & { category: Category }) {
   const [collapsed, setCollapsed] = useState(false);
-  const { icon: Icon, color, action } = themes[category];
+  const { color, action } = themes[category];
+  const Disclosure = collapsed ? ChevronRight : ChevronDown;
   const remaining = items.filter((item) => !item.completed).length;
   const steps = items.flatMap((item) => item.steps ?? []);
   const label = (collapsed ? "展开" : "收起") + names[category];
@@ -36,14 +38,14 @@ function TaskTile({ category, items, add, assist, ...actions }: TileProps & { ca
   return (
     <section aria-label={names[category]} className={`${styles.tile} ${color} ${collapsed ? "self-start" : ""}`}>
       <header className="flex min-h-[35px] items-center gap-[3px]">
-        <span className={styles.icon}><Icon aria-hidden size={18} strokeWidth={1.7} /></span>
+        <CategoryIcon category={category} size={22} />
         <h2 className="mx-1.5 text-base text-[#282f3c]">{names[category]}</h2>
-        <span className="mr-auto text-[13px] font-medium">{remaining}</span>
+        <span className="mr-auto rounded-md bg-white/65 px-1.5 text-xs leading-5 font-medium tabular-nums">{remaining}</span>
         <button aria-label={`添加${category}记事`} onClick={() => add(category)}>
           <Plus aria-hidden size={17} strokeWidth={1.5} />
         </button>
         <button aria-label={label} title={label} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
-          <Ellipsis aria-hidden size={17} />
+          <Disclosure aria-hidden size={16} />
         </button>
       </header>
       {!collapsed && (
