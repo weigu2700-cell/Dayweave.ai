@@ -1,4 +1,4 @@
-import { generateTaskDraftRequestSchema } from '@dayweave/contracts';
+import { generateTaskDraftRequestSchema, taskAdjustmentRequestSchema } from '@dayweave/contracts';
 import {
   BadRequestException,
   Controller,
@@ -15,7 +15,9 @@ import {
   SessionGuard,
 } from '../auth/session.guard.js';
 import { FamiliesService } from './families.service.js';
-import { generateTaskDraft } from './local-task-model.js';
+import { generateTaskAdjustment, generateTaskDraft } from './local-task-model.js';
+
+const request = generateTaskDraftRequestSchema.or(taskAdjustmentRequestSchema);
 
 @Controller('families/:familyId/task-drafts')
 @UseGuards(SessionGuard)
@@ -30,7 +32,7 @@ export class TaskDraftsController {
     @Req() req: AuthenticatedRequest,
     @Param('familyId') family: string,
   ) {
-    const input = generateTaskDraftRequestSchema.safeParse(req.body);
+    const input = request.safeParse(req.body);
 
     if (!input.success) {
       throw new BadRequestException();
@@ -46,7 +48,8 @@ export class TaskDraftsController {
 
     try {
       const { text, today } = input.data;
-      return await generateTaskDraft(model, port, text, today);
+      const generate = 'kind' in input.data ? generateTaskAdjustment : generateTaskDraft;
+      return await generate(model, port, text, today);
     } catch {
       // 模型错误可能含输入原文，不能返回给客户端或写入日志。
       throw new ServiceUnavailableException();

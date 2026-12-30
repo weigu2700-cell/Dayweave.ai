@@ -100,6 +100,9 @@ const taskStepSchema = taskStepChangeSchema.extend({ title: shortText });
 export type TaskStep = z.infer<typeof taskStepSchema>;
 const taskTime = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/);
 const schedule = { date: taskDate.nullable(), time: taskTime.nullable() };
+export const taskAdjustmentRequestSchema = generateTaskDraftRequestSchema.extend({ kind: z.literal('adjust') });
+export const taskAdjustmentSchema = z.strictObject(schedule);
+export type TaskAdjustment = z.infer<typeof taskAdjustmentSchema>;
 type Schedule = { date: string | null; time?: string | null | undefined };
 const validSchedule = (input: Schedule) => input.time == null || input.date !== null;
 

@@ -21,7 +21,7 @@ Consider a message like “Piano lesson on Friday at four. Dad will pick me up.�
 
 | Layer | Available today |
 | --- | --- |
-| Web and mobile | [Web](apps/web/README.md) supports local email sign-in, family switching, a shared family note, task boards, task editing with change previews and one-step undo, scheduling, assignment, checklists and editable local AI drafts, members, invitations, joining and leaving. Mobile still shows a startup screen. |
+| Web and mobile | [Web](apps/web/README.md) supports local email sign-in, family switching, a shared family note, task boards, task editing with change previews and one-step undo, scheduling, assignment, checklists and local AI drafts and suggestions for rescheduling or reassignment, members, invitations, joining and leaving. Mobile still shows a startup screen. |
 | HTTP API | Only `GET /api/health` is enabled by default. [Local email sign-in and session authentication](apps/server/README.md#本机邮箱登录) require explicit opt-in. A local session enables [family creation, queries, member management, invitations, joining, leaving, a shared note and shared tasks](docs/product/family-http.zh-CN.md). |
 | Local AI | With an explicitly configured [on-device model](apps/server/README.md#本机记事模型), members can draft a task with a title, category, date, optional time and checklist via HTTP. Web preselects an assignee locally only for an explicit, unique match. Generation does not save tasks. |
 | Email sign-in | A single transaction consumes a valid six-digit code, creates or reuses the account and issues a seven-day session. Only an isolated test inbox is connected. Live mail and mobile sign-in are pending. |

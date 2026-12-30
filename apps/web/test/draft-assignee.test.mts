@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { familyMemberSummarySchema } from "@dayweave/contracts";
-import { matchDraftAssignee } from "@dayweave/contracts/draft-assignee";
+import { matchDraftAssignee, matchTransfer, splitAdjustment } from "@dayweave/contracts/draft-assignee";
 
 function member(displayName: string) {
   return familyMemberSummarySchema.parse({
@@ -35,5 +35,19 @@ test("重叠称呼、宾语、否定或分工不明确时不预选", () => {
     "小林负责买菜，小雨负责接送", "小雨或由小林负责", "负责人：小林、小雨", "负责人：小林，小雨", "由新成员负责",
   ]) {
     assert.equal(matchDraftAssignee(text, members), undefined, text);
+  }
+});
+
+test("仅转交给唯一明确的家人，称呼不参与改期", () => {
+  for (const text of ["改到明天下午四点，交给小林", "转给小林，周三", "改由小林负责"]) {
+    assert.equal(matchTransfer(text, members), lin.memberId, text);
+  }
+
+  assert.equal(matchTransfer("由美负责", [member("由美"), member("美")]), undefined);
+  assert.equal(splitAdjustment("交给明天").schedule, "");
+  assert.equal(matchTransfer("交给小林", [...members, member("小林")]), undefined);
+
+  for (const text of ["交给小林，转给小雨", "交给小林或小雨", "别交给小林", "交给小林？", "交给小王", "交给小林，小雨"]) {
+    assert.equal(matchTransfer(text, members), undefined, text);
   }
 });

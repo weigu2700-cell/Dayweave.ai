@@ -9,7 +9,7 @@ export function matchDraftAssignee(
   members: readonly FamilyMemberSummary[],
 ): MemberId | undefined {
   const input = text.trim().replace(/[。.]$/u, '');
-  const [before, after, repeated] = input.split('负责');
+  const [before = '', after, repeated] = input.split('负责');
   const uncertain = /[不没别否吗呢吧么?？或]|还是|改由|取消|如何|怎样|交给|转给|候选|建议|待确认/u;
 
   if (after === undefined || repeated !== undefined || uncertain.test(input)) {
@@ -32,11 +32,43 @@ export function matchDraftAssignee(
 
   const matches = members.filter(({ displayName }) => {
     if (label) {
-      return displayName === label[1].trim();
+      return displayName === label[1]?.trim();
     }
 
     return displayName === subject || displayName === assigned;
   });
 
-  return matches.length === 1 ? matches[0].memberId : undefined;
+  return matches.length === 1 ? matches[0]?.memberId : undefined;
+}
+
+// 拆开时间和转交，避免把家人的称呼（例如“明天”）当作日期。
+export function splitAdjustment(text: string) {
+  const clauses = text.trim().replace(/[。.！!]$/u, '').split(/\s*[,，。;；\n]\s*/u);
+  const prefix = /^(?:请|帮我)?(?:改到|改为|调整到|调到|改成|安排到|推迟到|提前到|挪到|移到)/u;
+  const calendar = /^[\s\d:：/年月日号中大今明后天早晚晨夜上下本这周末星期礼拜午凌傍点时分半刻零一二两三四五六七八九十-]+$/u;
+  let name: string | undefined;
+  let alternative: string | undefined;
+  let schedule = '';
+
+  for (const clause of clauses) {
+    const target = clause.replace(prefix, '').trim();
+    const transfer = /^(?:交给|转给|负责人\s*[:：])\s*(.+)$|^改?由\s*(.+?)\s*负责$/u.exec(clause);
+
+    if (!name && transfer && !/[?？或、]|还是/u.test(clause)) {
+      name = transfer[1] ?? transfer[2];
+      alternative = clause.startsWith('由') ? clause.slice(0, -2).trim() : undefined;
+    } else if (!schedule && calendar.test(target)) {
+      schedule = target;
+    } else {
+      return { schedule: '' };
+    }
+  }
+
+  return { name, alternative, schedule };
+}
+
+export function matchTransfer(text: string, members: readonly FamilyMemberSummary[]): MemberId | undefined {
+  const { name, alternative } = splitAdjustment(text);
+  const matches = members.filter(({ displayName }) => displayName === name || displayName === alternative);
+  return matches.length === 1 ? matches[0]?.memberId : undefined;
 }
