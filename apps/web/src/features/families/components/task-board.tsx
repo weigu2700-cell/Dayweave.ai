@@ -1,5 +1,5 @@
 import { localDay } from "@dayweave/contracts/days";
-import type { TaskDraft } from "@dayweave/contracts";
+import type { CreateTask, TaskChange, TaskDraft } from "@dayweave/contracts";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRequiredSession } from "@/features/auth/session/session-provider";
 import { useLocalDay } from "../hooks/use-local-day";
@@ -33,7 +33,7 @@ export function TaskBoard({ family, token, members, run, busy, title, renderCont
     initialLoad.current ??= start();
   }, []);
 
-  async function save(draft: TaskDraft) {
+  async function save(draft: CreateTask) {
     let saved = false;
 
     await run(async () => {
@@ -55,11 +55,16 @@ export function TaskBoard({ family, token, members, run, busy, title, renderCont
     return draft;
   }
 
-  function change(task: Item, completed: boolean) {
-    void run(async () => {
-      const next = await api.setCompleted(task.taskId, completed);
+  async function update(task: Item, change: TaskChange) {
+    let saved = false;
+
+    await run(async () => {
+      const next = await api.update(task.taskId, change);
       setTasks((items) => items?.map((item) => item.taskId === next.taskId ? next : item));
+      saved = true;
     });
+
+    return saved;
   }
 
   if (failed) {
@@ -77,7 +82,8 @@ export function TaskBoard({ family, token, members, run, busy, title, renderCont
 
   return (
     <Desk title={title} people={people} items={tasks ?? []} busy={!tasks || busy || session.busy}
-      today={today} save={save} generate={generate} change={change}
+      today={today} save={save} generate={generate} schedule={update}
+      change={(item, completed) => update(item, { completed })}
       logout={session.logout} controls={renderControls(true)} />
   );
 }

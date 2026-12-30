@@ -3,7 +3,8 @@ import type {
   FamilyMemberSummary,
   FamilyRole,
   FamilyTask,
-  TaskDraft,
+  CreateTask,
+  TaskChange,
   FamilySummary,
 } from '@dayweave/contracts';
 import type {
@@ -84,11 +85,11 @@ export interface FamilyInvitationsRepository {
 
 export interface FamilyTasksRepository {
   list(familyId: FamilyId): Promise<FamilyTask[]>;
-  create(familyId: FamilyId, draft: TaskDraft): Promise<FamilyTask>;
-  setCompleted(
+  create(familyId: FamilyId, draft: CreateTask): Promise<FamilyTask>;
+  update(
     familyId: FamilyId,
     taskId: string,
-    completed: boolean,
+    change: TaskChange,
   ): Promise<FamilyTask | undefined>;
 }
 

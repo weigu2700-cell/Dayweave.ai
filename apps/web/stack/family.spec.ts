@@ -91,3 +91,53 @@ test("邀请加入后双方可见，成员退出后所有者列表同步更新",
     await member.close();
   }
 });
+
+test("家庭记事的钟点在刷新后保留，清除日期也会清除时间", async ({ page }) => {
+  await login(page, "clock@example.test");
+  await page.getByLabel("家庭名称").fill("周末小屋");
+  await page.getByLabel("我的称呼").fill("小满");
+  await button(page, "创建家庭").click();
+  await expect(button(page, "添加记事")).toBeEnabled();
+  await button(page, "添加孩子记事").click();
+  await expect(page.getByLabel("分类", { exact: true })).toHaveValue("孩子");
+  await page.getByLabel("记事标题").fill("接孩子");
+  await page.getByLabel("安排时间").fill("16:30");
+  await button(page, "添加记事").click();
+  const edit = button(page, "调整安排：接孩子");
+  await expect(edit).toHaveText("16:30");
+  await page.reload();
+  await expect(edit).toHaveText("16:30");
+  await edit.click();
+  const dialog = page.getByRole("dialog");
+  const release = Promise.withResolvers<void>();
+
+  await page.route("**/tasks/*", async (route) => {
+    await release.promise;
+    await route.fallback();
+  }, { times: 1 });
+
+  await dialog.getByLabel("安排时间").fill("17:30");
+  await button(page, "保存安排").click();
+  await expect(button(page, "保存安排")).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+
+  try {
+    await edit.click();
+    await expect(dialog).toBeHidden();
+  } finally {
+    release.resolve();
+  }
+
+  await expect(edit).toHaveText("17:30");
+  await edit.click();
+  await expect(dialog.getByLabel("安排时间")).toHaveValue("17:30");
+  await dialog.getByLabel("安排日期").fill("");
+  await expect(dialog.getByLabel("安排时间")).toBeDisabled();
+  await expect(dialog.getByLabel("安排时间")).toHaveValue("");
+  await button(page, "保存安排").click();
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  await page.getByRole("button", { name: /^稍后安排/ }).click();
+  await expect(edit).toHaveText("待安排");
+});

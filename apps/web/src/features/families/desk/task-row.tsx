@@ -20,8 +20,11 @@ export function TaskRow({ item, busy, demo, change, inspect, step }: RowProps) {
         <label className={styles.line}>
           <Tick className={styles.tick} title={item.title} done={item.completed} busy={busy} toggle={(done) => change(item, done)} />
           <span className="truncate" title={item.title}>{item.title}</span>
-          <time className="ml-auto shrink-0 text-xs text-[#707889] tabular-nums">{item.time ?? item.date}</time>
         </label>
+        <button className="min-h-8 shrink-0 text-xs text-[#707889] tabular-nums"
+          aria-label={`调整安排：${item.title}`} onClick={() => inspect(item)}>
+          {item.time ?? item.date ?? "待安排"}
+        </button>
         {demo && (
           <button className="w-6 shrink-0 text-xs" onClick={() => inspect(item)} aria-label={`查看${item.title}`}>
             {item.person ? <Avatar person={item.person} size={24} /> : "认领"}

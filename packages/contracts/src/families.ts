@@ -93,8 +93,22 @@ export const taskDraftSchema = z.strictObject({
   date: taskDate.nullable(),
   category: z.enum(['家务', '采购', '孩子', '出游', '其他']),
 });
+const taskTime = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/);
+const schedule = { date: taskDate.nullable(), time: taskTime.nullable() };
+type Schedule = { date: string | null; time?: string | null | undefined };
+const validSchedule = (input: Schedule) => input.time == null || input.date !== null;
+
+export const taskScheduleSchema = z.strictObject(schedule).refine(validSchedule);
+export const createTaskSchema = taskDraftSchema
+  .extend({ time: schedule.time.optional() })
+  .refine(validSchedule);
+export type CreateTask = z.infer<typeof createTaskSchema>;
+export type TaskSchedule = z.infer<typeof taskScheduleSchema>;
+
 export const taskCompletionSchema = z.strictObject({ completed: z.boolean() });
-export const familyTaskSchema = taskDraftSchema.extend({
+export const taskChangeSchema = z.union([taskCompletionSchema, taskScheduleSchema]);
+export type TaskChange = z.infer<typeof taskChangeSchema>;
+export const familyTaskSchema = createTaskSchema.safeExtend({
   taskId: z.uuid(),
   ...taskCompletionSchema.shape,
 });

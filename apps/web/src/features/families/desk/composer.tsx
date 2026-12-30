@@ -1,6 +1,7 @@
-import { taskDraftSchema, type TaskDraft } from "@dayweave/contracts";
+import { createTaskSchema, taskDraftSchema, type CreateTask, type TaskDraft } from "@dayweave/contracts";
 import { ArrowUp, CalendarDays, LoaderCircle, Sparkles, Undo2 } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { ScheduleFields } from "@dayweave/ui/web/schedule-fields";
 import type { Category } from "./types";
 import styles from "./composer.module.css";
 
@@ -9,22 +10,22 @@ type ComposerProps = {
   seed?: Seed;
   busy: boolean;
   generate: (text: string) => Promise<TaskDraft | undefined>;
-  save: (draft: TaskDraft) => Promise<boolean>;
+  save: (draft: CreateTask) => Promise<boolean>;
 };
 
-const empty: TaskDraft = { title: "", category: "其他", date: null };
+const empty: CreateTask = { title: "", category: "其他", date: null };
 const categories = taskDraftSchema.shape.category;
 
 export function Composer({ seed, busy, generate, save }: ComposerProps) {
   const input = useRef<HTMLInputElement>(null);
   const revision = useRef(0);
-  const [draft, setDraft] = useState<TaskDraft>(empty);
-  const [undo, setUndo] = useState<TaskDraft>();
+  const [draft, setDraft] = useState<CreateTask>(empty);
+  const [undo, setUndo] = useState<CreateTask>();
   const [expanded, setExpanded] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
-  function edit(next: TaskDraft) {
+  function edit(next: CreateTask) {
     revision.current++;
     setDraft(next);
     setExpanded(next !== empty);
@@ -32,7 +33,7 @@ export function Composer({ seed, busy, generate, save }: ComposerProps) {
     setError("");
   }
 
-  async function suggest(source: TaskDraft) {
+  async function suggest(source: CreateTask) {
     if (!source.title.trim()) {
       input.current?.focus();
       return;
@@ -56,7 +57,7 @@ export function Composer({ seed, busy, generate, save }: ComposerProps) {
     }
 
     setUndo(source);
-    edit(parsed.data);
+    edit({ ...source, ...parsed.data, date: source.time ? source.date : parsed.data.date });
   }
 
   const applySeed = useEffectEvent((value: Seed) => {
@@ -75,7 +76,13 @@ export function Composer({ seed, busy, generate, save }: ComposerProps) {
       return;
     }
 
-    const next = { title: value.text || draft.title, category: value.category, date: value.date };
+    const next = {
+      ...draft,
+      title: value.text || draft.title,
+      category: value.category,
+      date: value.date,
+      time: value.date ? draft.time : undefined,
+    };
     setUndo(undefined);
     edit(next);
     input.current?.focus();
@@ -93,7 +100,7 @@ export function Composer({ seed, busy, generate, save }: ComposerProps) {
   }, [seed]);
 
   async function submit() {
-    const parsed = taskDraftSchema.safeParse(draft);
+    const parsed = createTaskSchema.safeParse(draft);
 
     if (!parsed.success) {
       setError("标题限 1 至 100 字，日期可留空。");
@@ -131,8 +138,7 @@ export function Composer({ seed, busy, generate, save }: ComposerProps) {
       </div>
       {expanded && (
         <div className={styles.options}>
-          <input type="date" aria-label="安排日期" min="0001-01-01" max="9999-12-31"
-            value={draft.date ?? ""} onChange={(event) => edit({ ...draft, date: event.target.value || null })} />
+          <ScheduleFields value={draft} onChange={({ date, time }) => edit({ ...draft, date, time: time ?? undefined })} />
           <select aria-label="分类" value={draft.category}
             onChange={(event) => edit({ ...draft, category: categories.parse(event.target.value) })}>
             {categories.options.map((name) => <option key={name}>{name}</option>)}

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type { TaskDraft } from '@dayweave/contracts';
+import type { CreateTask, TaskChange } from '@dayweave/contracts';
 import type { FamilyId } from '@dayweave/contracts/identifiers';
 import { and, desc, eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -9,6 +9,7 @@ const summary = {
   taskId: tasks.taskId,
   title: tasks.title,
   date: tasks.date,
+  time: tasks.time,
   category: tasks.category,
   completed: tasks.completed,
 };
@@ -24,7 +25,7 @@ export class DrizzleTasksRepository {
       .orderBy(desc(tasks.createdAt), desc(tasks.taskId));
   }
 
-  async create(familyId: FamilyId, draft: TaskDraft) {
+  async create(familyId: FamilyId, draft: CreateTask) {
     const [task] = await this.db
       .insert(tasks)
       .values({ familyId, ...draft })
@@ -33,10 +34,10 @@ export class DrizzleTasksRepository {
     return task;
   }
 
-  async setCompleted(familyId: FamilyId, taskId: string, completed: boolean) {
+  async update(familyId: FamilyId, taskId: string, change: TaskChange) {
     const [task] = await this.db
       .update(tasks)
-      .set({ completed })
+      .set(change)
       .where(and(eq(tasks.familyId, familyId), eq(tasks.taskId, taskId)))
       .returning(summary);
     return task;
