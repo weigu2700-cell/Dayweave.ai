@@ -98,6 +98,8 @@ bun run --filter @dayweave/server db:migrate
 | 生产构建 | `bun run build:web` · `bun run build:server` |
 | 移动端诊断与导出 | `bun run doctor:mobile` · `bun run export:mobile` |
 
+`bun run lint` 包含全仓 TypeScript 风格检查，也可单独运行 `bun run lint:style`。给 `if` 和 `else` 分支加大括号。带块的函数、方法、带块回调的调用和独立控制块与相邻语句之间留一行空行。块内首尾不留空行，`else`、`catch` 和 `finally` 与前一个右大括号同行。
+
 [GitHub Actions](.github/workflows/ci.yml) 在向 `main` 提交 PR、推送到 `main` 或手动触发时并行执行 Quality、Web、Server 和 Mobile 四项任务。Server 任务使用临时 PostgreSQL 实例。
 
 ## 服务端参考

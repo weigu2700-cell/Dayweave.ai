@@ -4,6 +4,9 @@
   "workspaces": {
     "": {
       "name": "dayweave",
+      "devDependencies": {
+        "typescript": "6.0.3",
+      },
     },
     "apps/mobile": {
       "name": "@dayweave/mobile",
