@@ -1,1 +1,25 @@
 @import "tailwindcss";
+
+@layer base {
+  body { @apply bg-[#f4f6f5] text-[#10233b] antialiased; }
+  h1 { @apply text-2xl font-semibold tracking-tight; }
+  label { @apply block text-sm font-medium; }
+  input { @apply mt-2 h-12 w-full rounded-xl border border-slate-300 px-3 text-base font-normal; }
+  button { @apply min-h-12 cursor-pointer rounded-xl bg-teal-50 px-4 text-sm font-semibold text-teal-800 hover:bg-teal-100 disabled:cursor-not-allowed disabled:opacity-60; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-teal-600; }
+  [role="alert"] { @apply text-sm text-red-700; }
+  [role="status"] { @apply text-sm text-teal-800; }
+}
+
+.primary { @apply bg-[#10233b] text-white hover:bg-slate-700; }
+.brand { @apply flex items-center gap-2 text-xl tracking-tight; }
+.brand::before {
+  content: "";
+  background: url("../../../../docs/assets/logo.svg") center / contain no-repeat;
+  @apply size-9;
+}
+.landscape {
+  background: url("../../../../docs/assets/header.svg") 90% center / cover;
+  @media (width < 48rem) { background-size: 300% auto; background-position: 98% center; }
+  @apply min-h-32 md:min-h-[34rem];
+}
