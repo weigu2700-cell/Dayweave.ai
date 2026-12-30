@@ -117,13 +117,13 @@ Email addresses are trimmed and lowercased. Codes expire after five minutes, aft
 <details>
 <summary>Family access rules</summary>
 
-[FamiliesService](apps/server/src/modules/families/families.service.ts) takes a trusted user ID. Disabled accounts retain their profiles and memberships but lose access.
+[FamiliesService](apps/server/src/modules/families/core/families.service.ts) takes a trusted user ID. Disabled accounts retain their profiles and memberships but lose access.
 
 - `createFamily` requires a nonblank family name and owner display name. It checks and locks the active account, creates both records and returns their IDs. Both writes roll back together. Each family can have at most one owner, linked to a user.
 - `listMyFamilies` returns the family ID and name alongside the caller’s member ID, display name and role. Results sort by join time, newest first, then by ascending family ID.
 - `getFamily` raises the same 404 exception for a missing family and a family outside the caller’s memberships.
 
-[FamilyMembersService.listMembers](apps/server/src/modules/families/family-members.service.ts) lets owners and members with active accounts view their own family’s roster. The owner appears first. Other members follow in ascending order of join time, then member ID.
+[FamilyMembersService.listMembers](apps/server/src/modules/families/members/family-members.service.ts) lets owners and members with active accounts view their own family’s roster. The owner appears first. Other members follow in ascending order of join time, then member ID.
 
 Each `FamilyMemberSummary` contains only `memberId`, `displayName`, `role` and `hasAccount`. A linked account keeps `hasAccount` set to `true` even when disabled.
 

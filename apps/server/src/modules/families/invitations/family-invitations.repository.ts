@@ -22,7 +22,7 @@ import {
   familyInvitations as invites,
   familyMembers,
   users,
-} from '../../database/schema/families.js';
+} from '../../../database/schema/families.js';
 
 const fields = {
   invitationId: invites.id,

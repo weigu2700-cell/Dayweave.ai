@@ -117,13 +117,13 @@ bun run --filter @dayweave/server db:migrate
 <details>
 <summary>家庭访问规则</summary>
 
-[FamiliesService](apps/server/src/modules/families/families.service.ts) 接收可信用户 ID。账号停用后保留资料和成员关系，但失去家庭访问权限。
+[FamiliesService](apps/server/src/modules/families/core/families.service.ts) 接收可信用户 ID。账号停用后保留资料和成员关系，但失去家庭访问权限。
 
 - `createFamily` 要求家庭名称和所有者称呼去除首尾空白后均非空。服务锁定并检查启用账号，创建家庭和所有者记录，返回两者的 ID。任一写入失败都会回滚。每个家庭最多有一名所有者，且必须关联用户。
 - `listMyFamilies` 返回家庭 ID、家庭名称及调用者在该家庭的成员 ID、称呼和角色。列表按加入时间倒序排列，同一时间按家庭 ID 升序排列。
 - `getFamily` 对家庭不存在和调用者未加入该家庭两种情况抛出相同的 404 异常。
 
-账号已启用的所有者和普通成员都可通过 [FamilyMembersService.listMembers](apps/server/src/modules/families/family-members.service.ts) 查看本家庭的成员名单。所有者排在首位，其余成员按加入时间升序排列，时间相同时按成员 ID 升序排列。
+账号已启用的所有者和普通成员都可通过 [FamilyMembersService.listMembers](apps/server/src/modules/families/members/family-members.service.ts) 查看本家庭的成员名单。所有者排在首位，其余成员按加入时间升序排列，时间相同时按成员 ID 升序排列。
 
 每条 `FamilyMemberSummary` 仅包含成员 ID（`memberId`）、家庭称呼（`displayName`）、角色（`role`）和账号关联标志（`hasAccount`）。只要成员仍关联账号，即使账号已停用，`hasAccount` 也为 `true`。
 

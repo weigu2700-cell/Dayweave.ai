@@ -13,7 +13,7 @@ import {
 import {
   type AuthenticatedRequest,
   SessionGuard,
-} from '../auth/session.guard.js';
+} from '../../auth/session.guard.js';
 import { FamilyInvitationsService } from './family-invitations.service.js';
 
 @Controller('families/:familyId/invitations')

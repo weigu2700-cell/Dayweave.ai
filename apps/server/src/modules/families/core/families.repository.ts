@@ -11,8 +11,8 @@ import {
   families,
   familyMembers,
   users,
-} from '../../database/schema/families.js';
-import { activeUser } from '../users/users.repository.js';
+} from '../../../database/schema/families.js';
+import { activeUser } from '../../users/users.repository.js';
 
 export class DrizzleFamiliesRepository {
   constructor(private readonly db: NodePgDatabase) {}

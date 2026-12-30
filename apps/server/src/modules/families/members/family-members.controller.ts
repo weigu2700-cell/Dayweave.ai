@@ -14,7 +14,7 @@ import {
 import {
   type AuthenticatedRequest,
   SessionGuard,
-} from '../auth/session.guard.js';
+} from '../../auth/session.guard.js';
 import { FamilyMembersService } from './family-members.service.js';
 
 @Controller('families/:familyId/members')

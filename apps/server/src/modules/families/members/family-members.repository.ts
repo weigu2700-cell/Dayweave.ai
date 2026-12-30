@@ -12,8 +12,8 @@ import {
   familyMembers,
   familyTasks,
   users,
-} from '../../database/schema/families.js';
-import { activeUser } from '../users/users.repository.js';
+} from '../../../database/schema/families.js';
+import { activeUser } from '../../users/users.repository.js';
 
 const viewer = alias(familyMembers, 'viewer');
 const currentMember = (familyId: FamilyId, memberId: MemberId) =>

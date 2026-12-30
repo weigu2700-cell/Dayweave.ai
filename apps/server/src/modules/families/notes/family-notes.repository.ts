@@ -2,7 +2,7 @@ import type { FamilyNoteUpdate } from '@dayweave/contracts';
 import type { FamilyId, MemberId } from '@dayweave/contracts/identifiers';
 import { and, eq, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { familyNotes as notes } from '../../database/schema/families.js';
+import { familyNotes as notes } from '../../../database/schema/families.js';
 
 const fields = {
   text: notes.text,

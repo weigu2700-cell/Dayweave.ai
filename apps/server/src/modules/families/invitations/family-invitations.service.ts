@@ -16,8 +16,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { FamilyUnitOfWork } from './family-unit-of-work.js';
-import { FamilyMembersService } from './family-members.service.js';
+import { FamilyUnitOfWork } from '../persistence/family-unit-of-work.js';
+import { FamilyMembersService } from '../members/family-members.service.js';
 
 const hashToken = (token: string): string =>
   createHash('sha256').update(token).digest('hex');

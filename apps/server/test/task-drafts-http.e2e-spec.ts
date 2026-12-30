@@ -4,7 +4,7 @@ import { createServer, type IncomingHttpHeaders } from 'node:http';
 import { text } from 'node:stream/consumers';
 import { createFamilyResponseSchema } from '@dayweave/contracts';
 import { ConfigService } from '@nestjs/config';
-import { FamilyInvitationsService } from '../src/modules/families/family-invitations.service.js';
+import { FamilyInvitationsService } from '../src/modules/families/invitations/family-invitations.service.js';
 import { withFamilyHttp } from './fixtures/family-http.js';
 
 const home = { name: '海棠居', displayName: '小树' };

@@ -9,12 +9,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { Environment } from '../../config/environment.js';
+import type { Environment } from '../../../config/environment.js';
 import {
   type AuthenticatedRequest,
   SessionGuard,
-} from '../auth/session.guard.js';
-import { FamiliesService } from './families.service.js';
+} from '../../auth/session.guard.js';
+import { FamiliesService } from '../core/families.service.js';
 import { generateTaskAdjustment, generateTaskDraft } from './local-task-model.js';
 
 const request = generateTaskDraftRequestSchema.or(taskAdjustmentRequestSchema);

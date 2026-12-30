@@ -21,7 +21,7 @@ import { z } from 'zod';
 import {
   FamilyUnitOfWork,
   type FamilyTransaction,
-} from './family-unit-of-work.js';
+} from '../persistence/family-unit-of-work.js';
 
 const memberParams = z.object({
   familyId: familyIdSchema,

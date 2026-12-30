@@ -21,9 +21,9 @@ import { z } from 'zod';
 import {
   type AuthenticatedRequest,
   SessionGuard,
-} from '../auth/session.guard.js';
-import type { TaskChange } from './family-unit-of-work.js';
-import { FamilyMembersService } from './family-members.service.js';
+} from '../../auth/session.guard.js';
+import type { TaskChange } from '../persistence/family-unit-of-work.js';
+import { FamilyMembersService } from '../members/family-members.service.js';
 
 const stepIndex = z.string().regex(/^(0|[1-9][0-9]*)$/).transform(Number)
   .pipe(z.int().lt(maxTaskSteps));
