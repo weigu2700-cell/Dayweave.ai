@@ -9,7 +9,7 @@ type RowProps = {
   busy: boolean;
   change: (task: Item, done: boolean) => void;
   inspect: (task: Item) => void;
-  step: (task: Item, index: number) => void;
+  step: (task: Item, index: number, done: boolean) => void;
 };
 
 export function TaskRow({ item, busy, change, inspect, step }: RowProps) {
@@ -41,7 +41,7 @@ export function TaskRow({ item, busy, change, inspect, step }: RowProps) {
         <div className={`grid grid-cols-2 gap-[3px] rounded-[10px] ${styles.steps}`}>
           {item.steps.map(({ title, done }, index) => (
             <label className={styles.line} key={index}>
-              <Tick className={styles.tick} title={title} done={done} busy={busy} toggle={() => step(item, index)} />
+              <Tick className={styles.tick} title={title} done={done} busy={busy} toggle={(checked) => step(item, index, checked)} />
               <span className="truncate" title={title}>{title}</span>
             </label>
           ))}

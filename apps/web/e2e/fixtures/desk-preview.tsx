@@ -39,12 +39,16 @@ export function Preview() {
     <div style={{ "--portraits": `url(${album.src})` } as React.CSSProperties}>
       <Desk title="晴川小屋" items={items} people={people} today={today} busy={false}
         updateDemo={update} change={(item, completed) => update({ ...item, completed })}
+        step={(item, index, done) => update({
+          ...item, steps: item.steps?.map((s, i) => i === index ? { ...s, done } : s),
+        })}
         generate={async (text) => ({
           title: text.replace(/^明天/, ""), date: text.startsWith("明天") ? "2026-12-31" : today,
           category: /买|超市/.test(text) ? "采购" : /放学/.test(text) ? "孩子" : /野餐/.test(text) ? "出游" : "家务",
         })}
         save={async (draft) => {
-          setItems((old) => [{ ...draft, completed: false, taskId: crypto.randomUUID() }, ...old]);
+          const steps = draft.steps?.map((title) => ({ title, done: false }));
+          setItems((old) => [{ ...draft, steps, completed: false, taskId: crypto.randomUUID() }, ...old]);
           return true;
         }}
       />

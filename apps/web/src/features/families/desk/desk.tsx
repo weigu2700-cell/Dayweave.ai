@@ -22,12 +22,13 @@ type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
   schedule?: ScheduleTask;
   change: (item: Item, completed: boolean) => void;
   assign?: (item: Item, assigneeId: MemberId | null) => void;
+  step: (item: Item, index: number, done: boolean) => void;
   updateDemo?: (item: Item) => void;
   controls?: ReactNode;
   logout?: () => void;
 };
 
-export function Desk({ title, items, today, people, busy, generate, save, change, assign, schedule, updateDemo, controls, logout }: Props) {
+export function Desk({ title, items, today, people, busy, generate, save, change, step, assign, schedule, updateDemo, controls, logout }: Props) {
   const demo = !!updateDemo;
   const [view, setView] = useState({ selected: "今天", query: "" });
   const { selected, query } = view;
@@ -123,7 +124,7 @@ export function Desk({ title, items, today, people, busy, generate, save, change
           </div>
           <TaskTiles items={visible} busy={busy} demo={demo} category={category} list={list} add={add} change={change}
             inspect={inspect} assist={(c) => setSeed({ category: c, date, text: "", generate: true })}
-            step={(item, index) => updateDemo?.({ ...item, steps: item.steps?.map((s, i) => i === index ? { ...s, done: !s.done } : s) })} />
+            step={step} />
         </div>
       </div>
       <DayRail calendar={calendar} people={people} items={items} today={today} date={date} demo={demo} select={choose}

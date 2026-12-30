@@ -1,0 +1,2 @@
+ALTER TABLE "family_tasks" ADD COLUMN "steps" jsonb DEFAULT '[]'::jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "family_tasks" ADD CONSTRAINT "task_step_count" CHECK (jsonb_typeof("family_tasks"."steps") = 'array' AND jsonb_array_length("family_tasks"."steps") <= 20);

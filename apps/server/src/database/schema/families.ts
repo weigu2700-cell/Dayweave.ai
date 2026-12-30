@@ -1,4 +1,4 @@
-import type { TaskDraft } from '@dayweave/contracts';
+import type { TaskDraft, TaskStep } from '@dayweave/contracts';
 import type {
   FamilyId,
   InvitationId,
@@ -12,6 +12,7 @@ import {
   date,
   foreignKey,
   index,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -145,6 +146,7 @@ export const familyTasks = pgTable(
     time: varchar('scheduled_time', { length: 5 }),
     assigneeId: uuid('assignee_id').$type<MemberId>(),
     category: text().$type<TaskDraft['category']>().notNull(),
+    steps: jsonb().$type<TaskStep[]>().notNull().default([]),
     completed: boolean().default(false).notNull(),
     createdAt: recordedAt('created_at'),
   },
@@ -158,6 +160,10 @@ export const familyTasks = pgTable(
     check(
       'task_time_requires_date',
       sql`${t.time} IS NULL OR (${t.date} IS NOT NULL AND ${t.time} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$')`,
+    ),
+    check(
+      'task_step_count',
+      sql`jsonb_typeof(${t.steps}) = 'array' AND jsonb_array_length(${t.steps}) <= 20`,
     ),
     check('task_title_not_blank', sql`${t.title} ~ '[^[:space:]]'`),
     check(
