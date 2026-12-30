@@ -56,6 +56,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run --filter @dayweave/web test
       - run: bun run build:web
+      - run: bun run --filter @dayweave/web test:browser
 
   server:
     name: Server
