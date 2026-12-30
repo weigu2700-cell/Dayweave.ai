@@ -166,6 +166,8 @@ Errors follow [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457)
 
 The server generates a UUID for each request. Match the response header `X-Request-ID` to `reqId` in Fastify logs to find the method, route template, status and duration.
 
+Completed requests emit one JSON record at `info` for 2xx/3xx, `warn` for 4xx or `error` for 5xx. `LOG_LEVEL` also controls framework messages and the local inbox path (`info`). Startup failures log a safe category at `fatal`.
+
 Allowed origins can use GET and HEAD with `Content-Type` and read `X-Request-ID`. With local authentication enabled, the two email routes allow POST with `Content-Type` for the same origins. The session route allows GET, HEAD and DELETE with `Authorization`. Family routes allow `Authorization` and `Content-Type` for the methods listed in the [API guide](docs/product/family-http.zh-CN.md), including HEAD for reads. Browser-managed cross-origin credentials are disabled. Only production sends HSTS, scoped to the current host.
 
 </details>
