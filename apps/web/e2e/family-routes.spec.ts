@@ -220,3 +220,125 @@ test("窄屏下同名家庭可按编号区分，普通成员看不到邀请入�
   await expect(page.getByRole("heading", { level: 1 })).toContainText(second.familyId.slice(0, 8));
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test("所有者移除无账号成员时可取消，确认后仅删除选中的成员", async ({ page }) => {
+  await page.goto("/families");
+  await login(page);
+  const url = `${api}/families/${first.familyId}/members`;
+  const owner = {
+    memberId: first.memberId, displayName: first.displayName, role: "owner", hasAccount: true,
+  };
+  const guest = { memberId: randomUUID(), displayName: "小满", role: "member", hasAccount: false };
+  const writes: string[] = [];
+
+  await page.route(`${api}/**`, (route) => {
+    const request = route.request();
+
+    if (request.method() !== "GET") {
+      writes.push(`${request.method()} ${request.url()}`);
+      expect(request.postData()).toBeNull();
+      return route.fulfill({ status: 204 });
+    }
+
+    if (request.url() === url) {
+      return route.fulfill({ json: writes.length ? [owner] : [owner, guest] });
+    }
+
+    return route.fallback();
+  });
+
+  await page.getByRole("link", { name: "家庭成员" }).click();
+  const trigger = button(page, "移除");
+  const dialog = page.getByRole("alertdialog");
+  await trigger.click();
+  await expect(dialog).toContainText(guest.displayName);
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await expect(trigger).toBeFocused();
+  expect(writes).toEqual([]);
+
+  await trigger.click();
+  await dialog.getByRole("button", { name: "确认移除" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(button(page, "改称呼")).toHaveCount(1);
+  await expect(trigger).toHaveCount(0);
+  expect(writes).toEqual([`DELETE ${url}/${guest.memberId}`]);
+});
+
+test("普通成员退出只针对本人本次加入的记录", async ({ page }) => {
+  const current = { ...first, role: "member" };
+  const family = `${api}/families/${first.familyId}`;
+  const me = {
+    memberId: current.memberId, displayName: current.displayName, role: "member", hasAccount: true,
+  };
+
+  await page.route(family, (route) => route.fulfill({ json: current }));
+  await page.route(family + "/members", (route) => route.fulfill({ json: [me] }));
+  await page.goto("/families");
+  await login(page);
+  await page.getByRole("link", { name: "家庭成员" }).click();
+  const leave = family + "/members/" + current.memberId + "/leave";
+  const writes: string[] = [];
+
+  await page.route(leave, (route) => {
+    const request = route.request();
+    writes.push(request.method());
+    expect(request.postData()).toBeNull();
+    return route.fulfill({ status: 204 });
+  });
+
+  await page.route(api + "/families", (route) => route.fulfill({ json: writes.length ? [second] : families }));
+  await button(page, "退出家庭").click();
+  await expect(button(page, "取消")).toBeFocused();
+  expect(writes).toEqual([]);
+  await button(page, "确认退出").click();
+  await expect(page.getByRole("heading", { name: second.name })).toBeVisible();
+  expect(writes).toEqual(["POST"]);
+});
+
+test("手机上可添加无账号成员、取消改名并保存新称呼", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/families");
+  await login(page);
+  const url = `${api}/families/${first.familyId}/members`;
+  const memberId = randomUUID();
+  const guest = { memberId, displayName: "", role: "member", hasAccount: false };
+
+  await page.route(url, (route) => {
+    const request = route.request();
+
+    if (request.method() === "GET") {
+      return route.fulfill({ json: guest.displayName ? [guest] : [] });
+    }
+
+    expect(request.method()).toBe("POST");
+    expect(request.postDataJSON()).toEqual({ displayName: "小雨" });
+    guest.displayName = "小雨";
+    return route.fulfill({ status: 201, json: guest });
+  });
+
+  await page.route(url + "/" + memberId, (route) => {
+    expect(route.request().method()).toBe("PATCH");
+    expect(route.request().postDataJSON()).toEqual({ displayName: "雨点" });
+    guest.displayName = "雨点";
+    return route.fulfill({ json: guest });
+  });
+
+  await page.getByRole("link", { name: "家庭成员" }).click();
+  await button(page, "添加成员").click();
+  const input = page.getByPlaceholder("家庭称呼", { exact: true });
+  await expect(input).toBeFocused();
+  await input.fill("小雨");
+  await button(page, "添加成员").click();
+  await button(page, "改称呼").click();
+  await input.fill("未保存");
+  await button(page, "取消").click();
+  await button(page, "改称呼").click();
+  await expect(input).toHaveValue("小雨");
+  await input.fill("雨点");
+  await button(page, "保存").click();
+  await expect(page.getByText("雨点", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
