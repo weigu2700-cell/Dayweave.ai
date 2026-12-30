@@ -1,9 +1,9 @@
 import { familyNoteUpdateSchema, type FamilyNote } from "@dayweave/contracts";
 import { RefreshCw, Sparkles } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { SyncNote } from "../api/note";
-import { Avatar } from "./avatar";
-import type { Person } from "./types";
+import type { SyncNote } from "../../api/note";
+import { Avatar } from "../shared/avatar";
+import type { Person } from "../types";
 import styles from "./day-rail.module.css";
 
 type NoteProps = {

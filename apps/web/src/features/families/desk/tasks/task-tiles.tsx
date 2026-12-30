@@ -5,8 +5,9 @@ import { CategoryIcon } from "@dayweave/ui/web/category-icon";
 import { ChevronDown, Plus } from "lucide-react";
 import { useState } from "react";
 import { TaskRow } from "./task-row";
-import type { Category, Item } from "./types";
+import type { Category, Item } from "../types";
 import styles from "./task-tiles.module.css";
+import motion from "../shared/motion.module.css";
 
 const themes = {
   孩子: styles.child, 家务: styles.home, 采购: styles.shop, 出游: styles.trip, 其他: styles.other,
@@ -43,10 +44,10 @@ function TaskTile({ category, items, add, ...actions }: TileProps & { category: 
           <ChevronDown aria-hidden size={16} />
         </Collapsible.Trigger>
       </header>
-      <Collapsible.Panel data-desk-reveal inert={collapsed}>
+      <Collapsible.Panel className={motion.reveal} inert={collapsed}>
         <ul ref={rows} className="pt-1.5">
           {items.map((item) => <TaskRow key={item.taskId} item={item} {...actions} />)}
-          {!items.length && <li className={styles.empty}>暂无安排</li>}
+          {!items.length && <li className="grid min-h-12 place-items-center text-[13px]">暂无安排</li>}
         </ul>
       </Collapsible.Panel>
     </Collapsible.Root>
@@ -58,7 +59,7 @@ export function TaskTiles(props: TileProps) {
   const categories: Category[] = category ? [category] : ["孩子", "家务", "采购", "出游", "其他"];
 
   return (
-    <div data-tiles className={styles.tiles} data-single={list || !!category}>
+    <div className={`${styles.tiles} ${motion.tiles}`} data-single={list || !!category}>
       {categories.map((name) => {
         const group = items.filter((item) => item.category === name);
 

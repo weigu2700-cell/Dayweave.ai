@@ -1,12 +1,12 @@
-import type { TaskAdjustment, TaskEdit } from "@dayweave/contracts";
+import type { TaskEdit } from "@dayweave/contracts";
 import { LoaderCircle, Sparkles, Undo2 } from "lucide-react";
 import { useState } from "react";
-import { isGenerateKey } from "./generate-key";
-import styles from "./composer.module.css";
+import { isGenerateKey } from "../shared/generate-key";
+import type { SuggestEdit } from "../types";
+
+const action = "flex min-h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium";
 
 type Adjustment = { before: TaskEdit; after: TaskEdit };
-type Suggestion = TaskAdjustment & { assigneeId: TaskEdit["assigneeId"] | undefined };
-export type SuggestEdit = (text: string) => Promise<Suggestion | undefined>;
 
 export function AdjustmentBar({ draft, change, suggest }: {
   draft: TaskEdit;
@@ -56,17 +56,24 @@ export function AdjustmentBar({ draft, change, suggest }: {
 
   return (
     <>
-      <div className={styles.bar} aria-busy={pending}>
+      <div className="flex items-center gap-1.5 rounded-xl border border-[#dce2ee] bg-white p-1.5 pl-3 focus-within:border-blue-400" aria-busy={pending}>
         <Sparkles className="shrink-0 text-[#4779ee]" size={16} aria-hidden />
-        <input aria-label="调整指令" placeholder="改到明天下午四点，交给小林" value={text}
+        <input className="m-0 h-8 min-w-0 flex-1 border-0 bg-transparent p-0 text-sm outline-none placeholder:text-slate-500"
+          aria-label="调整指令" placeholder="改到明天下午四点，交给小林" value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
             if (isGenerateKey(event) && text.trim() && !pending && !event.repeat) {
               void generate();
             }
           }} />
-        {undo && <button aria-label="撤销建议" title="撤销建议" onClick={() => revert(undo)}><Undo2 size={16} /></button>}
-        <button aria-label="生成调整建议" title="生成调整建议" disabled={pending || !text.trim()} onClick={generate}>
+        {undo && (
+          <button className={`${action} bg-transparent text-slate-600`}
+            aria-label="撤销建议" title="撤销建议" onClick={() => revert(undo)}>
+            <Undo2 size={16} />
+          </button>
+        )}
+        <button className={`${action} min-w-20 bg-blue-50 text-blue-700 enabled:hover:bg-blue-100`}
+          aria-label="生成调整建议" title="生成调整建议" disabled={pending || !text.trim()} onClick={generate}>
           {pending ? <LoaderCircle className="motion-safe:animate-spin" size={16} /> : "生成调整建议"}
         </button>
       </div>

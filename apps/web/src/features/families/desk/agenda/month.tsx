@@ -2,8 +2,9 @@ import { categoryColors } from "@dayweave/ui";
 import { localDay, shiftDay } from "@dayweave/contracts/days";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
-import type { Item } from "./types";
+import type { Item } from "../types";
 import styles from "./day-rail.module.css";
+import motion from "../shared/motion.module.css";
 
 type MonthProps = {
   items: Item[];
@@ -51,7 +52,7 @@ export function Month({ items, today, date, select }: MonthProps) {
         <button aria-label="回到今天" className="rounded-md border border-slate-200" onClick={() => choose(today)}>今</button>
         <button aria-label="下个月" onClick={() => move(1)}><ChevronRight size={16} /></button>
       </header>
-      <div data-days key={start} className={styles.days}>
+      <div key={start} className={`${styles.days} ${motion.days}`}>
         {Array.from("一二三四五六日", (day) => <span key={day} className="pb-1.5 text-xs text-slate-500">{day}</span>)}
         {Array.from({ length: cells }, (_, i) => {
           const iso = shiftDay(start, i - lead);

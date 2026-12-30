@@ -1,5 +1,5 @@
 import { Avatar as MemberAvatar } from "@dayweave/ui/web/avatar";
-import type { Person } from "./types";
+import type { Person } from "../types";
 
 const positions = ["0.3%", "33.42%", "66.56%", "99.67%"];
 

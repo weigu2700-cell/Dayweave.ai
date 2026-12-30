@@ -33,7 +33,6 @@
 .tile header button:last-child { margin-right: -5px; }
 .tile [aria-expanded="false"] svg { rotate: -90deg; }
 .item + .item { border-top: 1px solid color-mix(in srgb, var(--tone) 10%, transparent); }
-.row { @apply -mx-1 flex items-center gap-1 rounded-lg px-1; }
 .row:is(:hover, :focus-within), .steps .line:is(:hover, :focus-within) { background: #ffffff85; }
 .line:has([data-disabled]) { cursor: wait; }
 .line:hover .tick { border-color: var(--tone); }
@@ -47,11 +46,8 @@
 }
 .tick[data-checked] { color: white; background: var(--tone); border: 0; }
 .line:has([data-checked]) > span:last-of-type { text-decoration: line-through; color: #656b76; }
-.steps { padding: 7px 9px; margin: 2px 0 5px; background: #ffffff82; }
 .steps .line { gap: 7px; min-height: clamp(28px, 3.4vh, 38px); padding-inline: 4px; border-radius: 6px; font-size: 13px; }
 .steps .tick { width: 14px; height: 14px; border-radius: 4px; border-color: #bab9b4; }
-.empty { display: grid; min-height: 48px; place-items: center; font-size: 13px; }
-.schedule { @apply min-h-8 shrink-0 gap-2 px-1 text-xs text-[#555f71] tabular-nums; }
 @container tile (max-width: 264px) {
   .row { flex-wrap: wrap; gap: 0; }
   .row .line { flex-basis: 100%; min-height: 30px; }

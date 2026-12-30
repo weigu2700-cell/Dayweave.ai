@@ -6,8 +6,8 @@ import {
   SquareCheck, UserRound, UsersRound, type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { Avatar } from "./avatar";
-import type { Category, Person } from "./types";
+import { Avatar } from "../shared/avatar";
+import type { Category, Person } from "../types";
 import styles from "./navigation.module.css";
 
 type NavigationProps = {
@@ -33,7 +33,8 @@ function Dock({ action, choose, demo, people, busy, selected }: NavigationProps)
 
   return (
     <nav data-dock aria-label="常用工具" className={styles.dock}>
-      <span aria-label="DayWeave" role="img" className={styles.logo}>
+      <span aria-label="DayWeave" role="img"
+        className="mb-[17px] grid min-h-[37px] w-[37px] place-items-center rounded-[9px] bg-white text-[#3970f5] shadow-[0_2px_6px_#21336111]">
         <svg aria-hidden width="26" height="26" viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="3.3">
           {[0, 90, 180, 270].map((angle) => (
             <path key={angle} d="M17 17C-4 18 2 2 10 3c7 1 8 10 8 15" transform={`rotate(${angle} 18 18)`} />
@@ -61,10 +62,16 @@ export function Navigation(props: NavigationProps) {
 
   function entry(key: string, icon: ReactNode, label: ReactNode = key, count = counts[key]) {
     return (
-      <button key={key} className={styles.entry} aria-pressed={selected === key} onClick={() => choose(key)}>
+      <button key={key} className={`${styles.entry} group`} aria-pressed={selected === key} onClick={() => choose(key)}>
         {icon}
         <span className="min-w-0 truncate">{label}</span>
-        {!!count && <span className={key === "待协调" ? styles.badge : styles.count}>{count}</span>}
+        {!!count && (
+          <span className={key === "待协调"
+            ? "ml-auto min-w-[21px] rounded-[7px] bg-[#fff0e0] text-[12px] font-[570] text-[#aa551e]"
+            : "ml-auto text-[12px] text-[#646e80] tabular-nums group-aria-pressed:text-inherit"}>
+            {count}
+          </span>
+        )}
       </button>
     );
   }
@@ -73,7 +80,7 @@ export function Navigation(props: NavigationProps) {
     <>
       <Dock {...props} />
       <aside data-sidebar className={styles.sidebar}>
-        <div className={styles.tabs}>
+        <div className={`${styles.tabs} flex gap-0.5 rounded-[10px] bg-[#eff0f3] p-[3px]`}>
           {demo && <button aria-pressed={selected === people[0].id} onClick={() => action("个人")}><UserRound size={16} />个人</button>}
           <span className="flex items-center gap-3 px-1 font-semibold"><UsersRound size={17} />家庭</span>
         </div>
@@ -99,7 +106,7 @@ export function Navigation(props: NavigationProps) {
             ))}
           </section>
         </div>
-        <footer className={styles.group}>
+        <footer className="mt-[7px] flex flex-col border-t border-[#e9eaee] pt-[9px]">
           {entry("已完成", <CircleCheck size={18} />, "已完成", 0)}
         </footer>
       </aside>

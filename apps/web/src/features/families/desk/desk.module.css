@@ -24,11 +24,6 @@
   font: 15px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 .center { min-width: 0; container: center / inline-size; display: flex; flex-direction: column; }
-.top { display: flex; align-items: center; gap: 14px; height: 68px; flex: none; border-bottom: 1px solid #eceef1; padding: 0 var(--pad); }
-.top button { min-width: 32px; min-height: 32px; color: #606b7e; }
-.top .picture { width: 26px; height: 26px; border-radius: 7px; background: url("/desk/cover.webp") 85% 61% / 335% auto; }
-.top h1 button { color: inherit; font: inherit; }
-.top h1 { font-weight: 600; font-size: 16px; letter-spacing: 0; }
 .page {
   flex: 1;
   overflow: auto;
@@ -76,6 +71,5 @@
   .desk > aside:last-of-type { display: none; }
 }
 @media (width < 640px) {
-  .page, .top > button, .desk [data-sidebar] { display: none; }
-  .top { padding-inline: 10px; }
+  .page, .desk [data-sidebar] { display: none; }
 }

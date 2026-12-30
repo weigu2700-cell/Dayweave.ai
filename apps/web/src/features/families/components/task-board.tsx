@@ -9,8 +9,7 @@ import { useLocalDay } from "../hooks/use-local-day";
 import { noteApi } from "../api/note";
 import { taskApi } from "../api/tasks";
 import { Desk } from "../desk/desk";
-import type { SuggestEdit } from "../desk/adjustment-bar";
-import type { Item } from "../desk/types";
+import type { Item, SuggestEdit } from "../desk/types";
 import type { FamilyPanel } from "./workspace";
 
 export function TaskBoard({ family, token, members, run, busy, title, renderControls }: FamilyPanel) {

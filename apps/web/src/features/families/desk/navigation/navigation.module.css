@@ -4,21 +4,19 @@
   @apply flex flex-col items-center gap-3.5 overflow-auto border-r border-[#ecedf0] bg-[#f5f6f8] py-4 text-slate-500;
 }
 .dock button { width: 37px; min-height: 37px; border-radius: 9px; }
-.dock .logo { display: grid; place-items: center; min-height: 37px; width: 37px; border-radius: 9px; background: white; color: #3970f5; margin-bottom: 17px; box-shadow: 0 2px 6px #21336111; }
 .dock [aria-pressed="true"] { background: #4077fa; color: white; box-shadow: 0 2px 3px #255dc81f; }
 
 .sidebar {
   @apply flex min-h-0 min-w-0 flex-col border-r border-[#eceef1] bg-[#fcfcfd] px-3 pb-3;
   scrollbar-width: thin;
 }
-.tabs { display: flex; background: #eff0f3; padding: 3px; border-radius: 10px; margin: 17px 4px 19px; gap: 2px; }
+.tabs { margin: 17px 4px 19px; }
 .tabs button { flex: 1; gap: 6px; min-height: 31px; font-size: 14px; color: #686d79; border-radius: 8px; }
 .tabs [aria-pressed="true"] { color: #252d41; background: white; box-shadow: 0 1px 5px #24304413; font-weight: 560; }
 .tabs:has(> span:only-child) { background: transparent; min-height: 37px; }
 .tabs span svg { width: 24px; color: #3970f5; }
 .group { display: flex; flex-direction: column; gap: 3px; }
 .group + .group { border-top: 1px solid #e9eaee; margin-top: clamp(12px, 2vh, 25px); padding-top: 12px; }
-.sidebar footer { border-top: 1px solid #e9eaee; margin-top: 7px; padding-top: 9px; }
 .group header { min-height: 27px; display: flex; align-items: center; padding: 0 4px 0 11px; font-size: 12px; color: #646e80; margin-bottom: 2px; }
 .entry {
   @apply justify-start gap-[11px] rounded-lg px-[11px] text-sm font-[430] text-[#34373d] outline-offset-[-3px];
@@ -26,9 +24,6 @@
 }
 .entry > :is(svg, [data-category-icon]) { min-width: 24px; flex: none; }
 .entry[aria-pressed="true"] { background: #eaf0ff; color: #295ccf; font-weight: 550; }
-.count { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 12px; color: #646e80; }
-.entry[aria-pressed="true"] .count { color: inherit; }
-.badge { margin-left: auto; font-size: 12px; color: #aa551e; background: #fff0e0; border-radius: 7px; min-width: 21px; font-weight: 570; }
 @media (max-height: 830px) {
   .entry { min-height: 34px; }
   .tabs { margin: 12px 4px; }
