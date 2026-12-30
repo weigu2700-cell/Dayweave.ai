@@ -1,4 +1,4 @@
-import { familyTaskSchema, generateTaskDraftRequestSchema, taskDraftSchema, type TaskDraft } from "@dayweave/contracts";
+import { familyTaskSchema, generateTaskDraftRequestSchema, taskDraftSchema, type CreateTask, type TaskChange } from "@dayweave/contracts";
 import type { FamilyId } from "@dayweave/contracts/identifiers";
 import { ApiError, request } from "@/lib/http/client";
 
@@ -28,12 +28,12 @@ export function taskApi(token: string, familyId: FamilyId) {
       }
     },
 
-    async create(draft: TaskDraft) {
+    async create(draft: CreateTask) {
       return familyTaskSchema.parse(await request(path, "POST", draft, token));
     },
 
-    async setCompleted(taskId: string, completed: boolean) {
-      const data = await request(`${path}/${taskId}`, "PATCH", { completed }, token);
+    async update(taskId: string, change: TaskChange) {
+      const data = await request(`${path}/${taskId}`, "PATCH", change, token);
       return familyTaskSchema.parse(data);
     },
   };

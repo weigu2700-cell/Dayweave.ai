@@ -1,12 +1,13 @@
 import { categoryNames as names } from "@dayweave/ui";
 import { Dialog } from "@base-ui/react/dialog";
-import type { TaskDraft } from "@dayweave/contracts";
+import type { CreateTask } from "@dayweave/contracts";
 import { ChevronDown, Layers, LayoutGrid, List, Plus, Sparkles } from "lucide-react";
 import { useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { DeskHeader } from "./desk-header";
 import { Composer, type Seed } from "./composer";
 import { DayRail } from "./day-rail";
 import { Navigation } from "./navigation";
+import { ScheduleEditor, type ScheduleTask } from "./task-schedule";
 import { TaskTiles } from "./task-tiles";
 import type { Category, Item, Person } from "./types";
 import { deskView } from "./view";
@@ -17,13 +18,14 @@ type Props = Omit<ComponentProps<typeof Composer>, "seed"> & {
   items: Item[];
   people: Person[];
   today: string;
+  schedule?: ScheduleTask;
   change: (item: Item, completed: boolean) => void;
   updateDemo?: (item: Item) => void;
   controls?: ReactNode;
   logout?: () => void;
 };
 
-export function Desk({ title, items, today, people, busy, generate, save, change, updateDemo, controls, logout }: Props) {
+export function Desk({ title, items, today, people, busy, generate, save, change, schedule, updateDemo, controls, logout }: Props) {
   const demo = !!updateDemo;
   const [view, setView] = useState({ selected: "今天", query: "" });
   const { selected, query } = view;
@@ -58,6 +60,11 @@ export function Desk({ title, items, today, people, busy, generate, save, change
   }
 
   function inspect(item: Item) {
+    // 保存结束前重开详情会读到旧安排。
+    if (busy) {
+      return;
+    }
+
     setDetail(item);
     setPanel("记事详情");
   }
@@ -75,7 +82,7 @@ export function Desk({ title, items, today, people, busy, generate, save, change
     }
   }
 
-  async function confirm(draft: TaskDraft) {
+  async function confirm(draft: CreateTask) {
     const saved = await save(draft);
 
     if (saved) {
@@ -134,6 +141,9 @@ export function Desk({ title, items, today, people, busy, generate, save, change
             ) : panel === "记事详情" && detail ? (
               <>
                 <button onClick={() => choose(detail.date ?? "稍后安排")}>{detail.title} · {detail.date ?? "稍后安排"}</button>
+                {schedule && (
+                  <ScheduleEditor key={detail.taskId} item={detail} busy={busy} save={schedule} close={() => setPanel("")} />
+                )}
                 {updateDemo && people.map((p) => (
                   <Dialog.Close key={p.id} onClick={() => updateDemo({ ...detail, person: p, conflict: undefined })}>
                     交给{p.name}

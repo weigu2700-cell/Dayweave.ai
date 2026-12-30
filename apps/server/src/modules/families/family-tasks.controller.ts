@@ -1,4 +1,4 @@
-import { taskCompletionSchema, taskDraftSchema } from '@dayweave/contracts';
+import { createTaskSchema, taskChangeSchema } from '@dayweave/contracts';
 import {
   BadRequestException,
   Controller,
@@ -31,7 +31,7 @@ export class FamilyTasksController {
 
   @Post()
   create(@Req() req: AuthenticatedRequest, @Param('familyId') family: string) {
-    const draft = taskDraftSchema.safeParse(req.body);
+    const draft = createTaskSchema.safeParse(req.body);
 
     if (!draft.success) {
       throw new BadRequestException();
@@ -43,24 +43,22 @@ export class FamilyTasksController {
   }
 
   @Patch(':taskId')
-  setCompleted(
+  update(
     @Req() req: AuthenticatedRequest,
     @Param('familyId') family: string,
     @Param('taskId') taskId: string,
   ) {
-    const change = taskCompletionSchema.safeParse(req.body);
+    const change = taskChangeSchema.safeParse(req.body);
 
     if (!change.success || !z.uuid().safeParse(taskId).success) {
       throw new BadRequestException();
     }
 
-    const { completed } = change.data;
-
     return this.members.withMember(
       req.session.userId,
       family,
       async (tx, id) => {
-        const task = await tx.tasks.setCompleted(id, taskId, completed);
+        const task = await tx.tasks.update(id, taskId, change.data);
 
         if (!task) {
           throw new NotFoundException();

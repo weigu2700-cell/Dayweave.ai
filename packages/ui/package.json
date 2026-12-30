@@ -11,6 +11,7 @@
     "./web/brand": "./src/web/brand.tsx",
     "./web/avatar": "./src/web/avatar.tsx",
     "./web/confirm-action": "./src/web/confirm-action.tsx",
+    "./web/schedule-fields": "./src/web/schedule-fields.tsx",
     "./web/tick": "./src/web/tick.tsx",
     "./native/brand": "./src/native/brand.tsx"
   },

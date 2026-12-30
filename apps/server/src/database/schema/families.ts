@@ -139,12 +139,17 @@ export const familyTasks = pgTable(
       .references(() => families.id),
     title: varchar({ length: 100 }).notNull(),
     date: date('scheduled_on'),
+    time: varchar('scheduled_time', { length: 5 }),
     category: text().$type<TaskDraft['category']>().notNull(),
     completed: boolean().default(false).notNull(),
     createdAt: recordedAt('created_at'),
   },
   (t) => [
     index('family_task_order').on(t.familyId, t.createdAt, t.taskId),
+    check(
+      'task_time_requires_date',
+      sql`${t.time} IS NULL OR (${t.date} IS NOT NULL AND ${t.time} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$')`,
+    ),
     check('task_title_not_blank', sql`${t.title} ~ '[^[:space:]]'`),
     check(
       'task_category',

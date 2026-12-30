@@ -67,3 +67,34 @@ it('rejects forged or invalid fields and permits undated tasks', () =>
     expect(forged.statusCode).toBe(400);
     expect((await owner('GET', url)).json()).toEqual([task]);
   }));
+
+it('keeps wall time with its day and changes both independently of completion', () =>
+  withFamilyHttp(async ({ owner, other }) => {
+    const family = await owner('POST', '/api/families', home);
+    const { familyId } = createFamilyResponseSchema.parse(family.json());
+    const url = `/api/families/${familyId}/tasks`;
+    const created = await owner('POST', url, { ...draft, time: '00:00' });
+    const task = familyTaskSchema.parse(created.json());
+    expect(task.time).toBe('00:00');
+    const target = url + '/' + task.taskId;
+    const next = { date: '2027-12-31', time: '23:59' };
+    expect((await other('PATCH', target, next)).statusCode).toBe(404);
+
+    for (const fields of [
+      { time: '24:00' }, { time: '08:60' }, { time: '8:00' },
+      { time: '08:00:00' }, { date: null, time: '08:00' },
+    ]) {
+      expect((await owner('POST', url, { ...draft, ...fields })).statusCode).toBe(400);
+      expect((await owner('PATCH', target, { ...next, ...fields })).statusCode).toBe(400);
+    }
+
+    expect((await owner('PATCH', target, { date: null })).statusCode).toBe(400);
+    expect((await owner('GET', url)).json()).toEqual([task]);
+    await owner('PATCH', target, { completed: true });
+    const changed = await owner('PATCH', target, next);
+    expect(changed.json()).toEqual({ ...task, ...next, completed: true });
+    await owner('PATCH', target, { date: null, time: null });
+    expect((await owner('GET', url)).json()).toEqual([
+      { ...task, date: null, time: null, completed: true },
+    ]);
+  }));
