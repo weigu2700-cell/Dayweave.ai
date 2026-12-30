@@ -134,30 +134,33 @@ export function Desk({ note, title, items, today, people, busy, generate, save, 
       {undo && <div className="fixed bottom-5 left-1/2 z-10 -translate-x-1/2">{undo}</div>}
       <Dialog.Root open={!!panel} onOpenChange={(open) => !open && setPanel("")}>
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-20 bg-slate-900/20" />
-          <Dialog.Popup className="panel fixed top-1/2 left-1/2 z-30 grid max-h-[85vh] w-[min(92vw,476px)] -translate-1/2 gap-4 overflow-auto">
-            <Dialog.Title>{panel}</Dialog.Title>
-            {panel === "生活空间" ? Object.entries(names).map(([key, name]) =>
-              <Dialog.Close key={key} onClick={() => choose(key)}>{name}</Dialog.Close>
-            ) : panel === "记事详情" && detail ? (
-              <>
-                <button className="justify-self-start" onClick={() => choose(detail.date ?? "稍后安排")}>
-                  {detail.date ?? "稍后安排"}
-                </button>
-                {edit ? (
-                  <TaskEditor key={detail.taskId} item={detail} busy={busy} people={people} save={edit} suggest={suggest} close={() => setPanel("")} />
-                ) : <span>{detail.title}</span>}
-                {updateDemo && people.map((p) => (
-                  <Dialog.Close key={p.id} onClick={() => updateDemo({ ...detail, person: p, conflict: undefined })}>
-                    交给{p.name}
-                  </Dialog.Close>
-                ))}
-              </>
-            ) : controls ?? people.map((p) => (
-              <button key={p.id} onClick={() => choose(p.id)}>{p.name}</button>
-            ))}
-            <Dialog.Close>关闭</Dialog.Close>
-          </Dialog.Popup>
+          <Dialog.Backdrop className="fixed inset-0 z-20 bg-slate-900/20 backdrop-blur-[2px]" />
+          {panel === "记事详情" && detail && edit ? (
+            <TaskEditor key={detail.taskId} item={detail} busy={busy} people={people} save={edit}
+              suggest={suggest} close={() => setPanel("")} locate={() => choose(detail.date ?? "稍后安排")} />
+          ) : (
+            <Dialog.Popup className="panel fixed top-1/2 left-1/2 z-30 grid max-h-[85vh] w-[min(92vw,476px)] -translate-1/2 gap-4 overflow-auto">
+              <Dialog.Title>{panel}</Dialog.Title>
+              {panel === "生活空间" ? Object.entries(names).map(([key, name]) =>
+                <Dialog.Close key={key} onClick={() => choose(key)}>{name}</Dialog.Close>
+              ) : panel === "记事详情" && detail ? (
+                <>
+                  <button className="justify-self-start" onClick={() => choose(detail.date ?? "稍后安排")}>
+                    {detail.date ?? "稍后安排"}
+                  </button>
+                  <span>{detail.title}</span>
+                  {updateDemo && people.map((p) => (
+                    <Dialog.Close key={p.id} onClick={() => updateDemo({ ...detail, person: p, conflict: undefined })}>
+                      交给{p.name}
+                    </Dialog.Close>
+                  ))}
+                </>
+              ) : controls ?? people.map((p) => (
+                <button key={p.id} onClick={() => choose(p.id)}>{p.name}</button>
+              ))}
+              <Dialog.Close>关闭</Dialog.Close>
+            </Dialog.Popup>
+          )}
         </Dialog.Portal>
       </Dialog.Root>
     </div>

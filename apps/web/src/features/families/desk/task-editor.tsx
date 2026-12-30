@@ -1,17 +1,23 @@
 import { editableTask, taskEditSchema, type TaskEdit } from "@dayweave/contracts";
 import { TaskFields } from "@dayweave/ui/web/task-fields";
-import { ArrowRight } from "lucide-react";
+import { Dialog } from "@base-ui/react/dialog";
+import { ArrowRight, CalendarDays, NotebookPen, Pencil, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { AdjustmentBar, type SuggestEdit } from "./adjustment-bar";
 import type { Item, Person } from "./types";
-import styles from "./composer.module.css";
+import styles from "./task-editor.module.css";
 
 export type EditTask = (item: Item, draft: TaskEdit) => Promise<string>;
 
 function changes(before: TaskEdit, next: TaskEdit, people: Person[]) {
   function name(id: TaskEdit["assigneeId"]) {
     const person = people.find((member) => member.id === id);
-    return person ? "家人「" + person.name + "」" : id ? "成员待刷新" : "待认领";
+
+    if (!person) {
+      return id ? "成员待刷新" : "待认领";
+    }
+
+    return ["待认领", "成员待刷新"].includes(person.name) ? "家人「" + person.name + "」" : person.name;
   }
 
   const rows = [
@@ -29,13 +35,14 @@ function changes(before: TaskEdit, next: TaskEdit, people: Person[]) {
   return rows;
 }
 
-export function TaskEditor({ item, people, busy, save, suggest, close }: {
+export function TaskEditor({ item, people, busy, save, suggest, close, locate }: {
   item: Item;
   people: Person[];
   busy: boolean;
   save: EditTask;
   suggest: SuggestEdit | undefined;
   close: () => void;
+  locate: () => void;
 }) {
   const original = editableTask(item);
   const [draft, setDraft] = useState(original);
@@ -64,37 +71,55 @@ export function TaskEditor({ item, people, busy, save, suggest, close }: {
   }
 
   return (
-    <fieldset ref={form} disabled={busy} className="grid min-w-0 gap-3">
-      {suggest && <AdjustmentBar draft={draft} change={setDraft} suggest={suggest} />}
-      <input aria-label="记事标题" className="mt-0 h-10 border-slate-200 font-semibold" value={draft.title}
-        onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
-      <div className={styles.options}>
-        <TaskFields value={draft} assignees={people} onChange={(fields) => {
-          const next = { ...draft, ...fields };
-          setDraft({ ...next, time: next.time ?? null, assigneeId: next.assigneeId ?? null });
-        }} />
-      </div>
-      {draft.stepTitles.map((title, index) => (
-        <label key={index} className="flex items-center gap-3 text-slate-500">
-          <span className="shrink-0">子项 {index + 1}</span>
-          <input className="mt-0 h-9 min-w-0 border-slate-200 text-sm text-slate-800" value={title}
-            onChange={(event) => setDraft({ ...draft, stepTitles: draft.stepTitles.with(index, event.target.value) })} />
-        </label>
-      ))}
-      {!!preview.length && (
-        <section aria-label="变更预览" className="grid gap-2 rounded-xl bg-blue-50 p-3 text-sm">
-          {preview.map(([label, from, to]) => (
-            <div key={label} className="grid grid-cols-[4rem_1fr_auto_1fr] items-center gap-2 wrap-anywhere">
-              <span>{label}</span><span className="text-slate-500">{from ?? "未定"}</span>
-              <ArrowRight size={14} aria-hidden /><strong className="text-blue-700">{to ?? "未定"}</strong>
-            </div>
+    <Dialog.Popup className={styles.popup}>
+      <header className="flex items-center justify-between px-6 pt-4">
+        <Dialog.Title className="flex items-center gap-2 text-sm font-medium text-slate-600">
+          <NotebookPen size={16} aria-hidden />记事详情
+        </Dialog.Title>
+        <Dialog.Close className={styles.close} aria-label="关闭"><X size={18} /></Dialog.Close>
+      </header>
+      <div className="min-h-0 overflow-y-auto overscroll-contain">
+        <fieldset ref={form} disabled={busy} className={styles.body}>
+          <label className={styles.title}>
+            <input aria-label="记事标题" title={draft.title} placeholder="记事标题" value={draft.title}
+              onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
+            <Pencil size={15} aria-hidden />
+          </label>
+          <div className={styles.fields}>
+            <TaskFields value={draft} assignees={people} onChange={(fields) => {
+              const next = { ...draft, ...fields };
+              setDraft({ ...next, time: next.time ?? null, assigneeId: next.assigneeId ?? null });
+            }} />
+          </div>
+          {suggest && <AdjustmentBar draft={draft} change={setDraft} suggest={suggest} />}
+          {draft.stepTitles.map((title, index) => (
+            <label key={index} className={styles.step}>
+              <span>子项 {index + 1}</span>
+              <input value={title}
+                onChange={(event) => setDraft({ ...draft, stepTitles: draft.stepTitles.with(index, event.target.value) })} />
+            </label>
           ))}
-        </section>
-      )}
-      {error && <p role="alert">{error}</p>}
-      <button className="bg-blue-600 text-white enabled:hover:bg-blue-700" disabled={!preview.length} onClick={submit}>
-        确认修改
-      </button>
-    </fieldset>
+          {!!preview.length && (
+            <section aria-label="变更预览" className={styles.preview}>
+              <h3>变更预览 <span>{preview.length}</span></h3>
+              {preview.map(([label, from, to]) => (
+                <div key={label}>
+                  <span>{label}</span><span>{from ?? "未定"}</span>
+                  <ArrowRight size={14} aria-hidden /><strong>{to ?? "未定"}</strong>
+                </div>
+              ))}
+            </section>
+          )}
+        </fieldset>
+      </div>
+      {error && <p role="alert" className="px-6 pb-2">{error}</p>}
+      <footer className={styles.actions}>
+        <button onClick={locate} title={item.date ?? "稍后安排"}>
+          <CalendarDays size={15} aria-hidden />{item.date ? "查看原日程" : "稍后安排"}
+        </button>
+        <Dialog.Close disabled={busy}>取消</Dialog.Close>
+        <button className={styles.primary} disabled={busy || !preview.length} onClick={submit}>确认修改</button>
+      </footer>
+    </Dialog.Popup>
   );
 }

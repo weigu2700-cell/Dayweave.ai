@@ -12,10 +12,16 @@ export function ScheduleFields({ value, onChange }: FieldsProps) {
 
   return (
     <>
-      <input type="date" aria-label="安排日期" min="0001-01-01" max="9999-12-31"
-        value={value.date ?? ""} onChange={(event) => setDate(event.target.value)} />
-      <input type="time" aria-label="安排时间" disabled={!value.date} value={value.time ?? ""}
-        onChange={(event) => onChange({ date: value.date, time: event.target.value || null })} />
+      <label>
+        <span data-caption>日期</span>
+        <input type="date" aria-label="安排日期" min="0001-01-01" max="9999-12-31"
+          value={value.date ?? ""} onChange={(event) => setDate(event.target.value)} />
+      </label>
+      <label>
+        <span data-caption>时间</span>
+        <input type="time" aria-label="安排时间" disabled={!value.date} value={value.time ?? ""}
+          onChange={(event) => onChange({ date: value.date, time: event.target.value || null })} />
+      </label>
     </>
   );
 }
