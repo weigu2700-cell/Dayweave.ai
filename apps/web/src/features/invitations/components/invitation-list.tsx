@@ -1,6 +1,6 @@
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import type { FamilyInvitationSummary } from "@dayweave/contracts";
-import { ConfirmAction } from "@/components/ui/confirm-action";
+import { ConfirmAction } from "@dayweave/ui/web/confirm-action";
 
 type InvitationListProps = {
   items: FamilyInvitationSummary[];

@@ -3,7 +3,7 @@
 import { createContext, use, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { redirect } from "next/navigation";
-import { Brand } from "@/components/ui/brand";
+import { Brand } from "@dayweave/ui/web/brand";
 import { routes } from "@/config/routes";
 import { useSessionState } from "../hooks/use-session-state";
 

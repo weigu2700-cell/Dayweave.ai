@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FamilyMemberSummary, FamilySummary } from "@dayweave/contracts";
-import { ConfirmAction } from "@/components/ui/confirm-action";
+import { ConfirmAction } from "@dayweave/ui/web/confirm-action";
 import { memberApi } from "../api/members";
 import { permissions } from "../permissions";
 

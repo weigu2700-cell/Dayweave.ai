@@ -1,8 +1,9 @@
+import { categoryColors } from "@dayweave/ui";
 import { shiftDay } from "@dayweave/contracts/days";
 import { ArrowRight, ArrowUp, ChevronRight, Pencil, Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
 import { Avatar } from "./avatar";
-import { colors, Month } from "./month";
+import { Month } from "./month";
 import type { Item, Person } from "./types";
 import styles from "./day-rail.module.css";
 
@@ -95,7 +96,7 @@ function Upcoming({ items, today, inspect, select }: RailProps) {
       </button>
       {upcoming.map((item) => (
         <button key={item.taskId} className={styles.event} onClick={() => inspect(item)}>
-          <i className="h-[34px] w-[3px] rounded" style={{ background: colors[item.category] }} />
+          <i className="h-[34px] w-[3px] rounded" style={{ background: categoryColors[item.category] }} />
           <span className="min-w-0 flex-1 truncate text-sm">
             {item.title}
             <small className="mt-[3px] block text-xs text-slate-500">

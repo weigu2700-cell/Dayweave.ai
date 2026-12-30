@@ -1,3 +1,4 @@
+import { categoryNames as names } from "@dayweave/ui";
 import {
   CalendarDays, CalendarRange, CircleCheck, Clock3, GraduationCap, House, ListChecks,
   MessagesSquare, MonitorPlay, Mountain, Plus, Search, Settings, Shapes, ShoppingBag,
@@ -5,7 +6,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Avatar } from "./avatar";
-import { names, type Category, type Person } from "./types";
+import type { Category, Person } from "./types";
 import styles from "./navigation.module.css";
 
 type NavigationProps = {

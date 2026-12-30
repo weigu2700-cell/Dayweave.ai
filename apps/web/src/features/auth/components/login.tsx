@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Brand } from "@/components/ui/brand";
+import { Brand } from "@dayweave/ui/web/brand";
 import { routes } from "@/config/routes";
 import { useSession } from "../session/session-provider";
 import { ApiError } from "@/lib/http/client";

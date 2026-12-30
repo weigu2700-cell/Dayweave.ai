@@ -1,12 +1,9 @@
+import { categoryColors } from "@dayweave/ui";
 import { localDay, shiftDay } from "@dayweave/contracts/days";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import type { Item } from "./types";
 import styles from "./day-rail.module.css";
-
-export const colors = {
-  家务: "#3e9b7d", 采购: "#db9145", 孩子: "#916dcf", 出游: "#538bcf", 其他: "#9297a8",
-};
 
 type MonthProps = {
   calendar: React.RefObject<HTMLButtonElement | null>;
@@ -77,7 +74,7 @@ export function Month({ calendar, items, today, date, select }: MonthProps) {
               <b>{Number(iso.slice(8))}</b>
               <span className="flex h-1 gap-0.5">
                 {tasks.slice(0, 3).map((item) => (
-                  <i key={item.taskId} className="size-1 rounded-full" style={{ background: colors[item.category] }} />
+                  <i key={item.taskId} className="size-1 rounded-full" style={{ background: categoryColors[item.category] }} />
                 ))}
               </span>
             </button>
