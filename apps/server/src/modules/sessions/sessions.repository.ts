@@ -24,7 +24,11 @@ export async function insertSessionForLockedUser(
     .insert(sessions)
     .values({ userId, tokenHash })
     .returning({ expiresAt: sessions.expiresAt });
-  if (!created) throw new Error('会话写入失败');
+
+  if (!created) {
+    throw new Error('会话写入失败');
+  }
+
   return created;
 }
 
@@ -38,7 +42,10 @@ export class SessionsRepository {
       const user = await new DrizzleUsersRepository(tx).findActiveForShare(
         userId,
       );
-      if (!user) return undefined;
+
+      if (!user) {
+        return undefined;
+      }
 
       return insertSessionForLockedUser(tx, userId, tokenHash);
     });
@@ -61,7 +68,10 @@ export class SessionsRepository {
         .from(sessions)
         .where(validSession(tokenHash))
         .for('update');
-      if (!locked) return false;
+
+      if (!locked) {
+        return false;
+      }
 
       const result = await tx
         .update(sessions)

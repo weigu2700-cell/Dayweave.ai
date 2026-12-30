@@ -7,6 +7,7 @@ function tokenHash(token: unknown): string {
   if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
     throw new UnauthorizedException();
   }
+
   return createHash('sha256').update(token).digest('hex');
 }
 
@@ -23,18 +24,29 @@ export class SessionsService {
   async issue(userId: UserId) {
     const { token, hash } = createSessionCredential();
     const created = await this.sessions.create(userId, hash);
-    if (!created) throw new UnauthorizedException();
+
+    if (!created) {
+      throw new UnauthorizedException();
+    }
+
     return { token, expiresAt: created.expiresAt };
   }
 
   async restore(token: unknown) {
     const session = await this.sessions.findActive(tokenHash(token));
-    if (!session) throw new UnauthorizedException();
+
+    if (!session) {
+      throw new UnauthorizedException();
+    }
+
     return session;
   }
 
   async logout(token: unknown): Promise<void> {
     const revoked = await this.sessions.revoke(tokenHash(token));
-    if (!revoked) throw new UnauthorizedException();
+
+    if (!revoked) {
+      throw new UnauthorizedException();
+    }
   }
 }

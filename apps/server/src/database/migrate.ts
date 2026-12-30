@@ -11,6 +11,7 @@ export async function withMigrationDatabase(
   const name = `dayweave_${target}`;
   const port = target === 'dev' ? 55432 : 55433;
   const url = URL.parse(process.env.DATABASE_URL ?? '');
+
   if (
     !url ||
     !['postgres:', 'postgresql:'].includes(url.protocol) ||
@@ -34,14 +35,17 @@ export async function withMigrationDatabase(
     password: decodeURIComponent(url.password),
     connectionTimeoutMillis: 3000,
   });
+
   try {
     await client.connect();
     const { rows } = await client.query<{ db: string; role: string }>(
       'SELECT current_database() AS db, current_user AS role',
     );
+
     if (rows[0]?.db !== name || rows[0].role !== name) {
       throw new Error('拒绝迁移：数据库身份不符');
     }
+
     await run(drizzle({ client }));
   } finally {
     await client.end();
@@ -50,6 +54,7 @@ export async function withMigrationDatabase(
 
 if (import.meta.main) {
   const folder = new URL('../../drizzle/', import.meta.url);
+
   if ((process.env.NODE_ENV ?? 'development') !== 'development') {
     console.error('仅允许开发环境执行本地迁移');
     process.exitCode = 1;

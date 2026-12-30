@@ -37,6 +37,7 @@ it('delivers only to the private test inbox and accepts a code once', () =>
       const body = { type: 'about:blank', title: 'Unauthorized', status: 401 };
       expect(res.json()).toEqual(body);
     };
+
     await denied({ email, code: 'bad' });
     await denied({ email, code, userId: 'forged' });
     const login = await post(loginUrl, { email, code });
@@ -70,6 +71,7 @@ it('restricts cross-origin POST preflight to approved origins and email routes',
           'access-control-request-headers': 'Content-Type',
         },
       });
+
     for (const url of [codeUrl, loginUrl]) {
       const res = await preflight(url);
       expect(res.statusCode).toBe(204);
@@ -80,6 +82,7 @@ it('restricts cross-origin POST preflight to approved origins and email routes',
       });
       expect(res.headers['access-control-allow-credentials']).toBeUndefined();
     }
+
     const foreign = await preflight(codeUrl, 'https://other.example.test');
     expect(foreign.headers['access-control-allow-origin']).toBeUndefined();
     const health = await preflight('/api/health');
@@ -108,6 +111,7 @@ it('blocks untrusted origins and form posts before they change login state', () 
     const sent = await app.inject().post(codeUrl).payload({ email });
     expect(sent.statusCode).toBe(204);
     const code = await readFile(join(inbox, email), 'utf8');
+
     for (const attempt of [code, code === '000000' ? '000001' : '000000']) {
       const res = await app.inject({
         method: 'POST',
@@ -117,6 +121,7 @@ it('blocks untrusted origins and form posts before they change login state', () 
       });
       expect(res.statusCode).toBe(403);
     }
+
     expect(await db.select().from(emailCodes)).toMatchObject([
       { failures: 0, usedAt: null },
     ]);

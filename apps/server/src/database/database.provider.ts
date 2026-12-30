@@ -34,6 +34,9 @@ export class Database implements OnModuleInit, OnModuleDestroy {
 
   async onModuleDestroy() {
     const pool = this.db.$client;
-    if (!pool.ending) await pool.end();
+
+    if (!pool.ending) {
+      await pool.end();
+    }
   }
 }

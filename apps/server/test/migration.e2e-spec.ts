@@ -60,6 +60,7 @@ it('generates, rolls back, retries and replays an isolated migration', async () 
   const schema = `migration_test_${randomUUID()}`;
   const id = sql.identifier(schema);
   const config = { migrationsFolder: folder, migrationsSchema: schema };
+
   try {
     execFileSync('drizzle-kit', [
       'generate',
@@ -70,8 +71,10 @@ it('generates, rolls back, retries and replays an isolated migration', async () 
     ]);
     const file = `${folder}/0000_probe.sql`;
     const generated = readFileSync(file, 'utf8');
+
     await withMigrationDatabase('test', async (db) => {
       await db.execute(sql`CREATE SCHEMA ${id}`);
+
       try {
         await db.execute(sql`SET search_path TO ${id}`);
         const history = () =>
@@ -102,6 +105,7 @@ it('generates, rolls back, retries and replays an isolated migration', async () 
       } finally {
         await db.execute(sql`DROP SCHEMA ${id} CASCADE`);
       }
+
       const result = await db.execute(
         sql`SELECT to_regnamespace(${schema}) AS name`,
       );

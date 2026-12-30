@@ -16,10 +16,18 @@ function bearerToken(request: FastifyRequest) {
   const fields = request.raw.rawHeaders.filter(
     (name, index) => index % 2 === 0 && name.toLowerCase() === 'authorization',
   );
-  if (fields.length !== 1) throw new UnauthorizedException();
+
+  if (fields.length !== 1) {
+    throw new UnauthorizedException();
+  }
+
   const value = request.headers.authorization ?? '';
   const token = /^Bearer +([^,\s]+)$/i.exec(value)?.[1];
-  if (!token) throw new UnauthorizedException();
+
+  if (!token) {
+    throw new UnauthorizedException();
+  }
+
   return token;
 }
 
@@ -34,6 +42,7 @@ export async function withBearer<T>(
     if (error instanceof UnauthorizedException) {
       reply.header('WWW-Authenticate', 'Bearer');
     }
+
     throw error;
   }
 }

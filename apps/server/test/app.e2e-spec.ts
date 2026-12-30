@@ -23,17 +23,21 @@ describe('Server (e2e)', () => {
     const server = app.getHttpAdapter().getInstance();
     server.log.level = 'info';
     server.post('/probe/:id', () => ({ ok: true }));
+
     server.get('/bad-request', () => {
       throw new BadRequestException({ message: 'private-input', extra: true });
     });
+
     server.get('/unauthorized', (_, reply) => {
       reply.header('WWW-Authenticate', 'Bearer');
       throw new UnauthorizedException();
     });
+
     server.get('/unavailable', (_, reply) => {
       reply.header('Retry-After', '60');
       throw new ServiceUnavailableException('private-config');
     });
+
     server.get('/unknown', () => {
       throw new Error('private-config at /internal/server.ts');
     });
@@ -126,6 +130,7 @@ describe('Server (e2e)', () => {
     expect(logs.join('')).not.toContain('private-');
     const entries = logs.map((line): unknown => JSON.parse(line));
     expect(entries).toHaveLength(6);
+
     for (const [i, response] of responses.entries()) {
       const reqId = ids[i];
       expect(reqId).toMatch(
@@ -142,6 +147,7 @@ describe('Server (e2e)', () => {
           msg: '请求完成',
         }),
       );
+
       if (statusCode >= 500) {
         expect(entries).toContainEqual(
           expect.objectContaining({ reqId, statusCode, level: 50 }),

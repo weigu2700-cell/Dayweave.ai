@@ -25,22 +25,35 @@ export class EmailLoginService {
 
   async requestCode(input: unknown): Promise<void> {
     const parsed = emailAddress.safeParse(input);
-    if (!parsed.success) throw new BadRequestException();
+
+    if (!parsed.success) {
+      throw new BadRequestException();
+    }
+
     const email = parsed.data;
     const previous = await this.repository.previousDigest(email);
     let code: string;
     let digest: string;
+
     do {
       code = randomInt(1_000_000).toString().padStart(6, '0');
       digest = this.digest(email, code);
     } while (digest === previous);
+
     const issued = await this.repository.issue(email, digest);
-    if (issued) await this.sendCode(email, code);
+
+    if (issued) {
+      await this.sendCode(email, code);
+    }
   }
 
   async signIn(input: unknown) {
     const parsed = verification.safeParse(input);
-    if (!parsed.success) throw new UnauthorizedException();
+
+    if (!parsed.success) {
+      throw new UnauthorizedException();
+    }
+
     const { email, code } = parsed.data;
     const { token, hash } = createSessionCredential();
     const session = await this.repository.signIn(
@@ -48,8 +61,12 @@ export class EmailLoginService {
       this.digest(email, code),
       hash,
     );
+
     // 在事务提交后拒绝，避免错误次数或停用账号已用过的验证码被回滚。
-    if (!session) throw new UnauthorizedException();
+    if (!session) {
+      throw new UnauthorizedException();
+    }
+
     return { token, expiresAt: session.expiresAt };
   }
 }
