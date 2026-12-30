@@ -1,4 +1,8 @@
-import { createTaskSchema, taskChangeSchema } from '@dayweave/contracts';
+import {
+  createTaskSchema,
+  taskAssignmentSchema,
+  taskChangeSchema,
+} from '@dayweave/contracts';
 import {
   BadRequestException,
   Controller,
@@ -15,6 +19,7 @@ import {
   type AuthenticatedRequest,
   SessionGuard,
 } from '../auth/session.guard.js';
+import type { TaskChange } from './family-unit-of-work.js';
 import { FamilyMembersService } from './family-members.service.js';
 
 @Controller('families/:familyId/tasks')
@@ -37,8 +42,11 @@ export class FamilyTasksController {
       throw new BadRequestException();
     }
 
-    return this.members.withMember(req.session.userId, family, (tx, id) =>
-      tx.tasks.create(id, draft.data),
+    return this.members.withTargetMember(
+      req.session.userId,
+      family,
+      draft.data.assigneeId,
+      (tx, id) => tx.tasks.create(id, draft.data),
     );
   }
 
@@ -48,17 +56,44 @@ export class FamilyTasksController {
     @Param('familyId') family: string,
     @Param('taskId') taskId: string,
   ) {
-    const change = taskChangeSchema.safeParse(req.body);
+    return this.applyChange(
+      req,
+      family,
+      taskId,
+      taskChangeSchema.safeParse(req.body).data,
+    );
+  }
 
-    if (!change.success || !z.uuid().safeParse(taskId).success) {
+  @Patch(':taskId/assignee')
+  assign(
+    @Req() req: AuthenticatedRequest,
+    @Param('familyId') family: string,
+    @Param('taskId') taskId: string,
+  ) {
+    return this.applyChange(
+      req,
+      family,
+      taskId,
+      taskAssignmentSchema.safeParse(req.body).data,
+    );
+  }
+
+  private applyChange(
+    req: AuthenticatedRequest,
+    family: string,
+    taskId: string,
+    change: TaskChange | undefined,
+  ) {
+    if (!change || !z.uuid().safeParse(taskId).success) {
       throw new BadRequestException();
     }
 
-    return this.members.withMember(
+    return this.members.withTargetMember(
       req.session.userId,
       family,
+      'assigneeId' in change ? change.assigneeId : null,
       async (tx, id) => {
-        const task = await tx.tasks.update(id, taskId, change.data);
+        const task = await tx.tasks.update(id, taskId, change);
 
         if (!task) {
           throw new NotFoundException();

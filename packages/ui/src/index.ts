@@ -1,4 +1,4 @@
-import type { TaskDraft } from "@dayweave/contracts";
+import type { FamilyMemberSummary, TaskDraft } from "@dayweave/contracts";
 
 export const brand = { name: "DayWeave", suffix: ".ai", accent: "#14675d" };
 
@@ -13,4 +13,16 @@ export const categoryColors = {
 
 export function avatarInitial(name: string) {
   return Array.from(name.trim())[0] ?? "";
+}
+
+export function createMemberLabel(members: readonly FamilyMemberSummary[]) {
+  const counts = new Map<string, number>();
+
+  for (const { displayName } of members) {
+    counts.set(displayName, (counts.get(displayName) ?? 0) + 1);
+  }
+
+  return function label({ displayName, memberId }: FamilyMemberSummary) {
+    return (counts.get(displayName) ?? 0) > 1 ? `${displayName} · ${memberId.slice(0, 8)}` : displayName;
+  };
 }

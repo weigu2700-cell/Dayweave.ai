@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { FamilyMemberSummary, FamilySummary } from "@dayweave/contracts";
+import { createMemberLabel } from "@dayweave/ui";
 import { ConfirmAction } from "@dayweave/ui/web/confirm-action";
 import { memberApi } from "../api/members";
 import { permissions } from "../permissions";
@@ -24,15 +25,7 @@ export function Members({ token, family, members, run, refresh }: MemberProps) {
   const [form, setForm] = useState<FamilyMemberSummary | "add" | null>(null);
   const editing = form === "add" ? null : form;
 
-  const counts = new Map<string, number>();
-
-  for (const { displayName } of members) {
-    counts.set(displayName, (counts.get(displayName) ?? 0) + 1);
-  }
-
-  function label({ displayName, memberId }: FamilyMemberSummary) {
-    return (counts.get(displayName) ?? 0) > 1 ? `${displayName} · ${memberId.slice(0, 8)}` : displayName;
-  }
+  const label = createMemberLabel(members);
 
   function remove(member: FamilyMemberSummary) {
     void run(async () => {

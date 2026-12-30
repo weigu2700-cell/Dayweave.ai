@@ -7,13 +7,12 @@ import styles from "./task-tiles.module.css";
 type RowProps = {
   item: Item;
   busy: boolean;
-  demo: boolean;
   change: (task: Item, done: boolean) => void;
   inspect: (task: Item) => void;
   step: (task: Item, index: number) => void;
 };
 
-export function TaskRow({ item, busy, demo, change, inspect, step }: RowProps) {
+export function TaskRow({ item, busy, change, inspect, step }: RowProps) {
   return (
     <li className={styles.item}>
       <div className="flex items-center gap-2.5">
@@ -25,11 +24,10 @@ export function TaskRow({ item, busy, demo, change, inspect, step }: RowProps) {
           aria-label={`调整安排：${item.title}`} onClick={() => inspect(item)}>
           {item.time ?? item.date ?? "待安排"}
         </button>
-        {demo && (
-          <button className="w-6 shrink-0 text-xs" onClick={() => inspect(item)} aria-label={`查看${item.title}`}>
-            {item.person ? <Avatar person={item.person} size={24} /> : "认领"}
-          </button>
-        )}
+        <button className="min-h-8 w-6 shrink-0 text-xs" disabled={busy} onClick={() => inspect(item)}
+          aria-label={`${item.title}的负责人：${item.person?.name ?? "待认领"}`}>
+          {item.person ? <Avatar person={item.person} size={24} /> : "认领"}
+        </button>
       </div>
       {item.conflict && !item.completed && (
         <div className="ml-6 flex items-center gap-1 pb-1.5 text-xs text-[#985a32]">

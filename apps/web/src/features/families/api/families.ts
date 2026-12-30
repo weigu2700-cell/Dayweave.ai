@@ -35,6 +35,12 @@ export async function overview(token: string, selected?: string, withMembers = f
   }
 
   const members = withMembers ? await memberApi(token, current).list() : [];
+
+  // 两次请求之间退出再加入会更换成员 ID，不能把名单首位误认成本人。
+  if (withMembers && !members.some((member) => member.memberId === current.memberId)) {
+    throw new Error("家庭成员身份已变化");
+  }
+
   return { list, current, members };
 }
 

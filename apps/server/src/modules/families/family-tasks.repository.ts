@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import type { CreateTask, TaskChange } from '@dayweave/contracts';
+import type { CreateTask } from '@dayweave/contracts';
 import type { FamilyId } from '@dayweave/contracts/identifiers';
 import { and, desc, eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import type { TaskChange } from './family-unit-of-work.js';
 import { familyTasks as tasks } from '../../database/schema/families.js';
 
 const summary = {
@@ -12,6 +13,7 @@ const summary = {
   time: tasks.time,
   category: tasks.category,
   completed: tasks.completed,
+  assigneeId: tasks.assigneeId,
 };
 
 export class DrizzleTasksRepository {

@@ -8,7 +8,11 @@ import type { FamilyMemberSummary, FamilyRole } from '@dayweave/contracts';
 import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { alias } from 'drizzle-orm/pg-core';
-import { familyMembers, users } from '../../database/schema/families.js';
+import {
+  familyMembers,
+  familyTasks,
+  users,
+} from '../../database/schema/families.js';
 import { activeUser } from '../users/users.repository.js';
 
 const viewer = alias(familyMembers, 'viewer');
@@ -121,6 +125,16 @@ export class DrizzleMembersRepository {
       .update(familyMembers)
       .set({ removedAt: sql`statement_timestamp()` })
       .where(currentMember(familyId, memberId));
+
+    await this.db
+      .update(familyTasks)
+      .set({ assigneeId: null })
+      .where(
+        and(
+          eq(familyTasks.familyId, familyId),
+          eq(familyTasks.assigneeId, memberId),
+        ),
+      );
   }
 
   async listForActiveUser(

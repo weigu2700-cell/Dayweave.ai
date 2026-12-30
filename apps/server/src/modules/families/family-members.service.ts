@@ -102,6 +102,29 @@ export class FamilyMembersService {
     });
   }
 
+  async withTargetMember<T>(
+    userId: UserId,
+    familyId: unknown,
+    memberId: MemberId | null | undefined,
+    run: (tx: FamilyTransaction, familyId: FamilyId) => Promise<T>,
+  ): Promise<T> {
+    if (memberId == null) {
+      return this.withMember(userId, familyId, run);
+    }
+
+    const parsed = memberParams.safeParse({ familyId, memberId });
+
+    if (!parsed.success) {
+      throw new BadRequestException();
+    }
+
+    // 和离组、移除保持同一锁序，不能先锁操作者再单独锁负责人。
+    return this.unitOfWork.transaction(async (tx) => {
+      await this.lockMembers(tx, userId, parsed.data);
+      return run(tx, parsed.data.familyId);
+    });
+  }
+
   async updateDisplayName(
     userId: UserId,
     familyId: unknown,

@@ -326,13 +326,14 @@ test("手机上可添加无账号成员、取消改名并保存新称呼", async
   await login(page);
   const url = `${api}/families/${first.familyId}/members`;
   const memberId = randomUUID();
+  const me = { memberId: first.memberId, displayName: first.displayName, role: first.role, hasAccount: true };
   const guest = { memberId, displayName: "", role: "member", hasAccount: false };
 
   await page.route(url, (route) => {
     const request = route.request();
 
     if (request.method() === "GET") {
-      return route.fulfill({ json: guest.displayName ? [guest] : [] });
+      return route.fulfill({ json: guest.displayName ? [me, guest] : [me] });
     }
 
     expect(request.method()).toBe("POST");
@@ -353,12 +354,13 @@ test("手机上可添加无账号成员、取消改名并保存新称呼", async
   await button(page, "添加成员").click();
   const input = page.getByPlaceholder("家庭称呼", { exact: true });
   await expect(input).toBeFocused();
+  const guestRow = page.getByRole("listitem").filter({ hasText: "无账号成员" });
   await input.fill("小雨");
   await button(page, "添加成员").click();
-  await button(page, "改称呼").click();
+  await guestRow.getByRole("button", { name: "改称呼" }).click();
   await input.fill("未保存");
   await button(page, "取消").click();
-  await button(page, "改称呼").click();
+  await guestRow.getByRole("button", { name: "改称呼" }).click();
   await expect(input).toHaveValue("小雨");
   await input.fill("雨点");
   await button(page, "保存").click();
@@ -570,11 +572,16 @@ test("生成失败保留手填，重试后可撤销，确认前不会保存", as
   await page.goto("/families");
   await login(page);
   await title.fill("去超市买牛奶");
+  const assignee = page.getByLabel("负责人", { exact: true });
+  await assignee.selectOption(first.memberId);
+  const generate = page.waitForRequest(path + "/task-drafts");
   await button(page, "智能生成").click();
+  expect((await generate).postDataJSON()).toEqual({ text: "去超市买牛奶", today: expect.any(String) });
   await expect(page.getByRole("alert").filter({ hasText: "未能生成" })).toBeVisible();
   await expect(title).toHaveValue("去超市买牛奶");
   await button(page, "智能生成").click();
   await expect(title).toHaveValue("买牛奶");
+  await expect(assignee).toHaveValue(first.memberId);
   await expect(page.getByLabel("分类", { exact: true })).toHaveValue("采购");
   await button(page, "撤销生成").click();
   await expect(title).toHaveValue("去超市买牛奶");
