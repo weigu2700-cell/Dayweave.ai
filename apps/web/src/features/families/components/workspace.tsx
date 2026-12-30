@@ -1,3 +1,6 @@
+"use client";
+
+import { useRequiredSession } from "@/features/auth/session/session-provider";
 import { Invitations } from "@/features/invitations/components/invitations";
 import { JoinFamily } from "@/features/invitations/components/join-family";
 import { Members } from "@/features/members/components/members";
@@ -5,9 +8,8 @@ import { createFamily } from "../api/families";
 import { useWorkspace } from "../hooks/use-workspace";
 import { roleLabel } from "../role-label";
 
-type WorkspaceProps = { token: string; onExpired: () => void };
-
-export function Workspace({ token, onExpired }: WorkspaceProps) {
+export function Workspace() {
+  const { token, onExpired } = useRequiredSession();
   const { data, current, busy, error, run, refresh } = useWorkspace(token, onExpired);
 
   return (

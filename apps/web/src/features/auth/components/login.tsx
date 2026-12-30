@@ -1,8 +1,19 @@
+"use client";
+
+import { redirect } from "next/navigation";
 import { useEffect, useState } from "react";
+import { routes } from "@/config/routes";
+import { useSession } from "../session/session-provider";
 import { ApiError } from "@/lib/http/client";
 import { login, sendCode, type Session } from "../api/session";
 
-export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
+export function Login() {
+  const { session, signIn } = useSession();
+  if (session) redirect(routes.families);
+  return <LoginForm onLogin={signIn} />;
+}
+
+function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [wait, setWait] = useState(0);
