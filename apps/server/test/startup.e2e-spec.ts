@@ -61,6 +61,7 @@ describe('Server startup', () => {
       const codeUrl = new URL('/api/auth/email/code', url);
       const login = await fetch(codeUrl, { method: 'POST' });
       expect(login.status).toBe(404);
+      expect((await fetch(new URL('/api/families', url))).status).toBe(404);
       const sessionUrl = new URL('/api/auth/session', url);
       expect((await fetch(sessionUrl)).status).toBe(404);
       expect(await response.json()).toEqual({ status: 'ok' });

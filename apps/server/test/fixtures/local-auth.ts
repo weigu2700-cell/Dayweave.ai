@@ -5,7 +5,7 @@ import { Database } from '../../src/database/database.provider.js';
 import { LocalInbox } from '../../src/modules/auth/local-inbox.js';
 import { withFamilySchema } from './family-schema.js';
 
-interface LocalAuthFixture {
+export interface LocalAuthFixture {
   app: NestFastifyApplication;
   db: NodePgDatabase;
   inbox: string;

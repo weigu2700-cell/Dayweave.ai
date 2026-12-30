@@ -22,7 +22,7 @@ Consider a message like “Piano lesson on Friday at four. Dad will pick me up.�
 | Layer | Available today |
 | --- | --- |
 | Web and mobile | Both apps display a startup screen. Neither connects to the API yet. |
-| HTTP API | Only `GET /api/health` is enabled by default. [Local email sign-in and session authentication](apps/server/README.md#本机邮箱登录) require explicit opt-in. Family endpoints are pending. |
+| HTTP API | Only `GET /api/health` is enabled by default. [Local email sign-in and session authentication](apps/server/README.md#本机邮箱登录) require explicit opt-in. [Creating and viewing families](docs/product/family-http.zh-CN.md) requires a local session. |
 | Email sign-in | A single transaction consumes a valid six-digit code, creates or reuses the account and issues a seven-day session. Only an isolated test inbox is connected. Live mail and client sign-in are pending. |
 | Account sessions | The server can issue, restore and revoke independent seven-day sessions internally. |
 | Server internals | The server creates a family and its owner in one transaction. Active accounts can view their families and member lists and change their own family display name. Regular members can leave a family. Owners can add and rename members without accounts and remove any non-owner member. |
@@ -150,7 +150,7 @@ Process variables override values in `apps/server/.env`. See the [example config
 | `PORT` | Decimal integer from 1 to 65535 | `4000` |
 | `HOST` | Nonblank host | `0.0.0.0` |
 | `LOG_LEVEL` | `trace`, `debug`, `info`, `warn`, `error`, `fatal`, `silent` | `info` |
-| `LOCAL_AUTH` | Enable the local test inbox, email and session endpoints on `127.0.0.1` with the matching development or test database. Forbidden in production. | `false` |
+| `LOCAL_AUTH` | Enable the local test inbox, email, session and family endpoints on `127.0.0.1` with the matching development or test database. Forbidden in production. | `false` |
 | `CORS_ORIGINS` | Comma-separated exact HTTP(S) origins without paths. An empty value disables CORS. | `http://localhost:3000` in development, disabled otherwise |
 
 <details>
@@ -160,7 +160,7 @@ Errors follow [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457)
 
 The server generates a UUID for each request. Match the response header `X-Request-ID` to `reqId` in Fastify logs to find the method, route template, status and duration.
 
-Allowed origins can use GET and HEAD with `Content-Type` and read `X-Request-ID`. With local authentication enabled, the two email routes allow POST with `Content-Type` for the same origins. Only the session route allows GET, HEAD and DELETE with `Authorization`. Browser-managed cross-origin credentials are disabled. Only production sends HSTS, scoped to the current host.
+Allowed origins can use GET and HEAD with `Content-Type` and read `X-Request-ID`. With local authentication enabled, the two email routes allow POST with `Content-Type` for the same origins. The session route allows GET, HEAD and DELETE with `Authorization`. Family routes allow `Authorization` and `Content-Type` for the methods listed in the [API guide](docs/product/family-http.zh-CN.md), including HEAD for reads. Browser-managed cross-origin credentials are disabled. Only production sends HSTS, scoped to the current host.
 
 </details>
 

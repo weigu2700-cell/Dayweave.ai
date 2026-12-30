@@ -2,6 +2,8 @@ import { generateKeySync } from 'node:crypto';
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../../database/database.module.js';
 import { Database } from '../../database/database.provider.js';
+import { FamiliesController } from '../families/families.controller.js';
+import { FamiliesModule } from '../families/families.module.js';
 import { SessionsModule } from '../sessions/sessions.module.js';
 import { EmailLoginController } from './email-login.controller.js';
 import { EmailLoginRepository } from './email-login.repository.js';
@@ -10,8 +12,8 @@ import { LocalInbox } from './local-inbox.js';
 import { SessionController } from './session.controller.js';
 
 @Module({
-  imports: [DatabaseModule, SessionsModule],
-  controllers: [EmailLoginController, SessionController],
+  imports: [DatabaseModule, SessionsModule, FamiliesModule],
+  controllers: [EmailLoginController, SessionController, FamiliesController],
   providers: [
     LocalInbox,
     {
