@@ -2,7 +2,7 @@ import {
   createFamilyResponseSchema,
   familyMemberSummarySchema,
 } from '@dayweave/contracts';
-import { FamilyInvitationsService } from '../src/modules/families/family-invitations.service.js';
+import { FamilyInvitationsService } from '../src/modules/families/invitations/family-invitations.service.js';
 import { SessionsService } from '../src/modules/sessions/sessions.service.js';
 import { withFamilyHttp } from './fixtures/family-http.js';
 

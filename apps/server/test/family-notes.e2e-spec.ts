@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { createFamilyResponseSchema, familyNoteSchema } from '@dayweave/contracts';
 import { sql } from 'drizzle-orm';
 import { withMigrationDatabase } from '../src/database/migrate.js';
-import { FamilyInvitationsService } from '../src/modules/families/family-invitations.service.js';
-import { DrizzleNotesRepository } from '../src/modules/families/family-notes.repository.js';
+import { FamilyInvitationsService } from '../src/modules/families/invitations/family-invitations.service.js';
+import { DrizzleNotesRepository } from '../src/modules/families/notes/family-notes.repository.js';
 import { withFamilyHttp } from './fixtures/family-http.js';
 
 const home = { name: '春日小屋', displayName: '小雨' };

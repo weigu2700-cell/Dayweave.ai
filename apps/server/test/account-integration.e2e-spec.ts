@@ -8,7 +8,7 @@ import { users } from '../src/database/schema/families.js';
 import { SessionsModule } from '../src/modules/sessions/sessions.module.js';
 import { SessionsService } from '../src/modules/sessions/sessions.service.js';
 import { FamiliesModule } from '../src/modules/families/families.module.js';
-import { FamiliesService } from '../src/modules/families/families.service.js';
+import { FamiliesService } from '../src/modules/families/core/families.service.js';
 import { EmailLoginService } from '../src/modules/auth/email-login.service.js';
 import { EmailLoginRepository } from '../src/modules/auth/email-login.repository.js';
 import { withFamilySchema } from './fixtures/family-schema.js';

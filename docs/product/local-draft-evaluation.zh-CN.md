@@ -4,7 +4,7 @@
 
 ## 测试条件
 
-2026-12-30，Apple M5，16 GiB，MLX 0.33.0，mlx-lm 0.32.2。两款模型分别在本机回环地址运行，每款先预热一次，再依次处理同一批虚构输入，每条交替先后顺序。使用相同的[生成函数与提示词](../../apps/server/src/modules/families/local-task-model.ts)，基准日固定为 2026-12-30，温度 0，最多 256 个输出 token。用本机临时转发器对照原始响应和[校正结果](../../apps/server/src/modules/families/reconcile-draft.ts)。未调用云端模型，未使用家庭记录。
+2026-12-30，Apple M5，16 GiB，MLX 0.33.0，mlx-lm 0.32.2。两款模型分别在本机回环地址运行，每款先预热一次，再依次处理同一批虚构输入，每条交替先后顺序。使用相同的[生成函数与提示词](../../apps/server/src/modules/families/drafts/local-task-model.ts)，基准日固定为 2026-12-30，温度 0，最多 256 个输出 token。用本机临时转发器对照原始响应和[校正结果](../../apps/server/src/modules/families/drafts/reconcile-draft.ts)。未调用云端模型，未使用家庭记录。
 
 - [Qwen2.5-1.5B-Instruct-4bit](https://huggingface.co/mlx-community/Qwen2.5-1.5B-Instruct-4bit/tree/8b403126fc14f14cfc99bb4cfa72ecbc129ea677)
 - [Qwen3-4B-Instruct-2507-4bit](https://huggingface.co/mlx-community/Qwen3-4B-Instruct-2507-4bit/tree/50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b)

@@ -8,7 +8,7 @@ import {
   familyMembers,
   users,
 } from '../src/database/schema/families.js';
-import { DrizzleFamiliesRepository } from '../src/modules/families/families.repository.js';
+import { DrizzleFamiliesRepository } from '../src/modules/families/core/families.repository.js';
 import { DrizzleUsersRepository } from '../src/modules/users/users.repository.js';
 import { withFamilySchema } from './fixtures/family-schema.js';
 

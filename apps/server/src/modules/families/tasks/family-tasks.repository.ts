@@ -3,8 +3,8 @@ import type { CreateTask } from '@dayweave/contracts';
 import type { FamilyId } from '@dayweave/contracts/identifiers';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import type { TaskChange } from './family-unit-of-work.js';
-import { familyTasks as tasks } from '../../database/schema/families.js';
+import type { TaskChange } from '../persistence/family-unit-of-work.js';
+import { familyTasks as tasks } from '../../../database/schema/families.js';
 
 const summary = {
   taskId: tasks.taskId,
