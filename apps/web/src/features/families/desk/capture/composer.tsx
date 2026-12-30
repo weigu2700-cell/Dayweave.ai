@@ -1,9 +1,10 @@
 import { Collapsible } from "@base-ui/react/collapsible";
 import { Button } from "@base-ui/react/button";
 import { maxTaskSteps, createTaskSchema, type CreateTask } from "@dayweave/contracts";
+import { AgentIcon } from "@dayweave/ui/web/agent-icon";
 import { StepEditor } from "@dayweave/ui/web/step-editor";
 import { TaskFields } from "@dayweave/ui/web/task-fields";
-import { CalendarDays, Check, LoaderCircle, Plus, Sparkles, Undo2 } from "lucide-react";
+import { CalendarDays, Check, LoaderCircle, Plus, Undo2 } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Category, Person } from "../types";
 import { isGenerateKey } from "../shared/generate-key";
@@ -164,7 +165,7 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
           {undo ? <Check size={15} /> : <Plus size={15} />}{undo ? "确认添加" : "添加记事"}
         </Button>
         <Button aria-label="智能生成" aria-keyshortcuts="Enter" title="智能生成（Enter）" data-primary={!undo} disabled={busy || pending} onClick={() => suggest(draft)}>
-          {pending ? <LoaderCircle size={15} className="motion-safe:animate-spin" /> : <Sparkles size={15} />}
+          {pending ? <LoaderCircle size={15} className="motion-safe:animate-spin" /> : <AgentIcon />}
           {pending ? "生成中…" : "智能生成"}
         </Button>
       </div>

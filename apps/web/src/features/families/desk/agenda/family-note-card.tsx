@@ -1,5 +1,6 @@
 import { familyNoteUpdateSchema, type FamilyNote } from "@dayweave/contracts";
-import { RefreshCw, Sparkles } from "lucide-react";
+import { AgentIcon } from "@dayweave/ui/web/agent-icon";
+import { RefreshCw } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { SyncNote } from "../../api/note";
 import { Avatar } from "../shared/avatar";
@@ -98,7 +99,7 @@ export function FamilyNoteCard({ busy, demo, people, assist, note }: NoteProps) 
           )}
           <button className="ml-auto h-7 shrink-0 gap-1 px-1.5 font-medium text-blue-600" disabled={busy || pending || !text.trim() || !update.success}
             onClick={() => assist(text)}>
-            <Sparkles size={13} />转为待办
+            <AgentIcon size={15} />转为待办
           </button>
         </div>
       </div>

@@ -8,6 +8,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./web/agent-icon": "./src/web/agent-icon.tsx",
     "./web/brand": "./src/web/brand.tsx",
     "./web/category-icon": "./src/web/category-icon.tsx",
     "./web/avatar": "./src/web/avatar.tsx",
