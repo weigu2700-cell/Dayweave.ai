@@ -6,7 +6,7 @@ import {
   type TaskAdjustment,
   type TaskEdit,
 } from "@dayweave/contracts";
-import { matchDraftAssignee, matchTransfer } from "@dayweave/contracts/draft-assignee";
+import { matchTransfer, prepareDraftInput } from "@dayweave/contracts/draft-assignee";
 import { localDay } from "@dayweave/contracts/days";
 import type { FamilyId } from "@dayweave/contracts/identifiers";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -64,10 +64,11 @@ export function useTaskBoard(
     let draft: CreateTask | undefined;
 
     await run(async () => {
-      const suggestion = await api.generate(text, localDay(new Date()));
+      const input = prepareDraftInput(text, members);
+      const suggestion = await api.generate(input.text, localDay(new Date()));
 
       if (suggestion) {
-        draft = { ...suggestion, assigneeId: matchDraftAssignee(text, members) };
+        draft = { ...suggestion, assigneeId: input.assigneeId };
       }
     });
 

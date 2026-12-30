@@ -830,6 +830,29 @@ test("便签转待办可撤销时间，周末留空，手填优先于重试和�
   expect(writes).toBe(0);
 });
 
+test("便签末尾的明确分工留在本地，撤销生成可找回全文", async ({ page }) => {
+  const path = api + "/families/" + first.familyId;
+  const task = "今天18:00去超市买牛奶和鸡蛋";
+  const text = task + "，负责人：小雨";
+
+  await page.route(path + "/note", (route) =>
+    route.fulfill({ json: { text, version: 1, editorMemberId: first.memberId } }),
+  );
+
+  await page.route(path + "/task-drafts", (route) => {
+    expect(route.request().postDataJSON()).toEqual({ text: task, today: expect.any(String) });
+    return route.fulfill({ status: 201, json: { title: "买牛奶和鸡蛋", date: null, category: "采购" } });
+  });
+
+  await page.goto("/families");
+  await login(page);
+  await button(page, "转为待办").click();
+  await expect(page.getByLabel("负责人", { exact: true })).toHaveValue(first.memberId);
+  await button(page, "撤销生成").click();
+  await expect(page.getByLabel("记事标题")).toHaveValue(text);
+  await expect(page.getByLabel("家庭便签")).toHaveValue(text);
+});
+
 test("从原文预选负责人和生成子项，可撤销，确认时保留手改子项", async ({ page }) => {
   const path = api + "/families/" + first.familyId;
   const text = "明天下午四点由小雨负责去超市买酸奶和燕麦";

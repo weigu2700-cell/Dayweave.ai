@@ -98,7 +98,13 @@ export function reconcileDraft(text: string, today: string, draft: GeneratedTask
     ? trip[0] + draft.title
     : draft.title;
 
-  return generatedTaskDraftSchema.parse({ ...draft, title, date, time: clock });
+  // 先过滤原文没有的子项，再对照补齐地点的标题，避免“接阿满”还要勾选“阿满”。
+  const steps = draft.steps?.filter((item) => text.includes(item)) ?? [];
+  const keepSteps = steps.length > 1 || steps.some((item) => !title.includes(item));
+
+  return generatedTaskDraftSchema.parse({
+    ...draft, title, date, time: clock, steps: keepSteps ? steps : undefined,
+  });
 }
 
 // 调整已有日程时只接受一个明确目标，避免取“周一或周二”的第一项，或误用家人称呼。

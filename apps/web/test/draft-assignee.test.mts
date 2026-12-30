@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { familyMemberSummarySchema } from "@dayweave/contracts";
-import { matchDraftAssignee, matchTransfer, splitAdjustment } from "@dayweave/contracts/draft-assignee";
+import { matchDraftAssignee, matchTransfer, prepareDraftInput, splitAdjustment } from "@dayweave/contracts/draft-assignee";
 
 function member(displayName: string) {
   return familyMemberSummarySchema.parse({
@@ -22,6 +22,16 @@ test("按原文明确分工匹配唯一称呼，允许无账号家人和特殊�
   assert.equal(matchDraftAssignee("负责人: 林(一)+", members), special.memberId);
   assert.equal(matchDraftAssignee("由小林负责", [...members, member("小林")]), undefined);
   assert.equal(matchDraftAssignee("由美负责", [member("由美"), member("美")]), undefined);
+});
+
+test("只移除已匹配的末尾分工标签，无正文、重名和句内分工保留原文", () => {
+  const text = "去超市买鸡蛋和牛奶，负责人：小林。";
+  assert.deepEqual(prepareDraftInput(text, members), { text: "去超市买鸡蛋和牛奶", assigneeId: lin.memberId });
+  assert.deepEqual(prepareDraftInput(text, [...members, member("小林")]), { text, assigneeId: undefined });
+
+  for (const original of ["负责人：小林", "小林负责接小雨", "买菜，原负责人：小林", "买菜，负责人：小林，明早取"]) {
+    assert.equal(prepareDraftInput(original, members).text, original);
+  }
 });
 
 test("重叠称呼、宾语、否定或分工不明确时不预选", () => {

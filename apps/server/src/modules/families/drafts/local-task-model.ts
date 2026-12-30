@@ -76,10 +76,7 @@ export async function generateTaskDraft(
     tomorrow && `输出：{"title":"去菜场买苹果和梨","date":"${tomorrow}","time":"15:00","category":"采购","steps":["苹果","梨"]}`,
   ].filter(Boolean).join('\n');
   const draft = generatedTaskDraftSchema.parse(await complete(model, port, system, text));
-
-  // 只保留原文里能找到的子项，避免凭空增加购买内容。
-  const steps = draft.steps?.filter((item) => text.includes(item));
-  return reconcileDraft(text, today, { ...draft, steps: steps?.length ? steps : undefined });
+  return reconcileDraft(text, today, draft);
 }
 
 export async function generateTaskAdjustment(model: string, port: number, text: string, today: string) {
