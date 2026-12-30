@@ -1,8 +1,9 @@
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { z } from 'zod';
+import { emailLoginResponseSchema } from '@dayweave/contracts/auth';
 import { emailCodes } from '../src/database/schema/email-codes.js';
 import { sessions } from '../src/database/schema/sessions.js';
+import { EmailLoginService } from '../src/modules/auth/email-login.service.js';
 import { withLocalAuth } from './fixtures/local-auth.js';
 
 const codeUrl = '/api/auth/email/code';
@@ -38,18 +39,23 @@ it('delivers only to the private test inbox and accepts a code once', () =>
       expect(res.json()).toEqual(body);
     };
 
+    // 外域邮箱即使没有验证码也会返回 401，必须验证请求在 HTTP 边界被拦截。
+    const signIn = vi.spyOn(app.get(EmailLoginService), 'signIn');
+
+    try {
+      await denied({ email: 'tester@example.org', code });
+      expect(signIn).not.toHaveBeenCalled();
+    } finally {
+      signIn.mockRestore();
+    }
+
     await denied({ email, code: 'bad' });
     await denied({ email, code, userId: 'forged' });
     const login = await post(loginUrl, { email, code });
     expect(login.statusCode).toBe(200);
     expect(login.headers['cache-control']).toBe('no-store');
     expect(login.headers['access-control-allow-origin']).toBe(origin);
-    const { token } = z
-      .strictObject({
-        token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
-        expiresAt: z.iso.datetime(),
-      })
-      .parse(login.json());
+    const { token } = emailLoginResponseSchema.parse(login.json());
     await denied({ email, code });
 
     const output = logs.join('');

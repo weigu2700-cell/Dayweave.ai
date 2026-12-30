@@ -1,30 +1,44 @@
-import { z } from "zod";
+import {
+  emailCodeRequestSchema,
+  emailLoginRequestSchema,
+  emailLoginResponseSchema,
+  sessionResponseSchema,
+  sessionTokenSchema,
+  type EmailLoginResponse,
+} from "@dayweave/contracts/auth";
 import { ApiError, request } from "../../../lib/http/client.ts";
 
-const expiresAt = z.iso.datetime();
-const loginSchema = z.strictObject({
-  token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
-  expiresAt,
-});
-export type Session = z.infer<typeof loginSchema>;
+export type Session = EmailLoginResponse;
 
 export async function restore(token: string): Promise<Session> {
-  if (!loginSchema.shape.token.safeParse(token).success) {
+  if (!sessionTokenSchema.safeParse(token).success) {
     throw new ApiError(401);
   }
 
   const data = await request("auth/session", "GET", undefined, token);
-  const current = z.strictObject({ userId: z.uuid(), expiresAt }).parse(data);
+  const current = sessionResponseSchema.parse(data);
   return { token, expiresAt: current.expiresAt };
 }
 
-export function sendCode(email: string) {
-  return request("auth/email/code", "POST", { email });
+export async function sendCode(email: string) {
+  const input = emailCodeRequestSchema.safeParse({ email });
+
+  if (!input.success) {
+    throw new ApiError(400);
+  }
+
+  return request("auth/email/code", "POST", input.data);
 }
 
 export async function login(email: string, code: string): Promise<Session> {
-  const data = await request("auth/email/login", "POST", { email, code });
-  return loginSchema.parse(data);
+  const input = emailLoginRequestSchema.safeParse({ email, code });
+
+  if (!input.success) {
+    throw new ApiError(401);
+  }
+
+  const data = await request("auth/email/login", "POST", input.data);
+  return emailLoginResponseSchema.parse(data);
 }
 
 export function revokeSession(token: string) {

@@ -13,6 +13,7 @@
     "typescript": "~6.0.3"
   },
   "exports": {
+    "./auth": "./src/auth.ts",
     "./identifiers": "./src/identifiers.ts",
     "./draft-assignee": "./src/draft-assignee.ts",
     "./days": "./src/days.ts",
