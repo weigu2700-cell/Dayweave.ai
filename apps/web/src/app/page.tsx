@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ApiError, request, restore, type Session } from "./api";
-import { Workspace } from "./workspace";
-import { Login } from "./login";
+import { ApiError } from "@/lib/http/client";
+import { restore, revokeSession, type Session } from "@/features/auth/api/session";
+import { Workspace } from "@/features/families/components/workspace";
+import { Login } from "@/features/auth/components/login";
 
 const key = "dayweave.session";
 
@@ -67,7 +68,7 @@ export default function Home() {
     if (!session) return;
     setBusy(true);
     try {
-      await request("auth/session", "DELETE", undefined, session.token);
+      await revokeSession(session.token);
       signOut(session.token);
     } catch (error) {
       if (activeToken.current !== session.token) return;

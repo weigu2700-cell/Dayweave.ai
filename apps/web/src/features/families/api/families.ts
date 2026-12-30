@@ -2,10 +2,9 @@ import {
   createFamilyRequestSchema,
   createFamilyResponseSchema,
   familySummarySchema,
-  type FamilySummary,
 } from "@dayweave/contracts";
-import { memberApi } from "./member-api.ts";
-import { ApiError, request } from "./api.ts";
+import { memberApi } from "../../members/api/members.ts";
+import { ApiError, request } from "../../../lib/http/client.ts";
 
 export async function overview(token: string, selected?: string) {
   const list = familySummarySchema
@@ -26,6 +25,3 @@ export async function createFamily(token: string, form: FormData) {
   const data = await request("families", "POST", body.data, token);
   return createFamilyResponseSchema.parse(data).familyId;
 }
-
-export const roleLabel = (family: FamilySummary) =>
-  family.role === "owner" ? "所有者" : "普通成员";

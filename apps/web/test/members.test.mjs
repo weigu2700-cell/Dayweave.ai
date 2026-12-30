@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { memberApi, permissions } from "../src/app/member-api.ts";
+import { permissions } from "../src/features/members/permissions.ts";
+import { memberApi } from "../src/features/members/api/members.ts";
 
 const owner = { familyId: "home", memberId: "owner", role: "owner" };
 const regular = { familyId: "home", memberId: "me", role: "member" };

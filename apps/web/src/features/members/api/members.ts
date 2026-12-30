@@ -2,20 +2,9 @@ import {
   addUnlinkedMemberRequestSchema,
   familyMemberSummarySchema,
   updateMemberDisplayNameRequestSchema,
-  type FamilyMemberSummary,
   type FamilySummary,
 } from "@dayweave/contracts";
-import { ApiError, request } from "./api.ts";
-
-export function permissions(family: FamilySummary, member: FamilyMemberSummary) {
-  const self = family.memberId === member.memberId;
-  const owner = family.role === "owner";
-  return {
-    self,
-    rename: self || (owner && !member.hasAccount),
-    remove: owner && member.role === "member" && !self,
-  };
-}
+import { ApiError, request } from "../../../lib/http/client.ts";
 
 export function memberApi(token: string, family: FamilySummary) {
   const path = `families/${family.familyId}/members`;

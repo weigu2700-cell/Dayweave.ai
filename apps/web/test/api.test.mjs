@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ApiError, loginSchema, request, restore } from "../src/app/api.ts";
+import { ZodError } from "zod";
+import { ApiError } from "../src/lib/http/client.ts";
+import { login, restore, revokeSession } from "../src/features/auth/api/session.ts";
 
 test("login sends credentials only in JSON and rejects malformed sessions", async (t) => {
   const input = { email: "alex@example.test", code: "012345" };
@@ -11,8 +13,7 @@ test("login sends credentials only in JSON and rejects malformed sessions", asyn
     assert.deepEqual(JSON.parse(options.body), input);
     return Response.json({ token: "invalid" });
   });
-  const result = await request("auth/email/login", "POST", input);
-  assert.throws(() => loginSchema.parse(result));
+  await assert.rejects(login(input.email, input.code), ZodError);
 });
 
 test("session recovery preserves 401 and logout needs no JSON", async (t) => {
@@ -25,5 +26,5 @@ test("session recovery preserves 401 and logout needs no JSON", async (t) => {
   await assert.rejects(restore(token), (e) => e instanceof ApiError && e.status === 401);
   await assert.rejects(restore("bad\nvalue"), { status: 401 });
   assert.equal(fetchMock.mock.callCount(), 1);
-  await request("auth/session", "DELETE", undefined, token);
+  await revokeSession(token);
 });

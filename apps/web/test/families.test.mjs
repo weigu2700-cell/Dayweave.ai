@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
-import { createFamily, overview } from "../src/app/family-api.ts";
+import { createFamily, overview } from "../src/features/families/api/families.ts";
 
 const family = {
   familyId: randomUUID(),
