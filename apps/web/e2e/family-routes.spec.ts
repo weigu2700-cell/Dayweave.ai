@@ -17,18 +17,34 @@ test.beforeEach(async ({ page }) => {
   await page.route("http://localhost:3000/**", (route) =>
     route.continue({ url: route.request().url().replace("localhost:3000", "127.0.0.1:4300") }),
   );
+
   await page.route(`${api}/**`, async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname.slice(4);
+
     if (path === "/auth/email/login") {
       const next = request.postDataJSON().email === "new@example.test" ? "b".repeat(43) : token;
       return route.fulfill({ json: { token: next, expiresAt } });
     }
-    if (!request.headers().authorization) return route.fulfill({ status: 401 });
-    if (path === "/auth/session") return route.fulfill({ json: { userId: randomUUID(), expiresAt } });
-    if (path === "/families") return route.fulfill({ json: families });
+
+    if (!request.headers().authorization) {
+      return route.fulfill({ status: 401 });
+    }
+
+    if (path === "/auth/session") {
+      return route.fulfill({ json: { userId: randomUUID(), expiresAt } });
+    }
+
+    if (path === "/families") {
+      return route.fulfill({ json: families });
+    }
+
     const current = families.find((family) => path === `/families/${family.familyId}`);
-    if (current) return route.fulfill({ json: current });
+
+    if (current) {
+      return route.fulfill({ json: current });
+    }
+
     if (path === familyPath + "/invitations") {
       return route.fulfill({
         status: 201,
@@ -38,6 +54,7 @@ test.beforeEach(async ({ page }) => {
         },
       });
     }
+
     return route.fulfill({ status: 404 });
   });
 });
@@ -80,10 +97,12 @@ test("上个页面迟到的 401 仍会清除同一会话和邀请码", async ({ 
   await expect(page.getByRole("heading", { name: second.name })).toBeVisible();
   const reply = Promise.withResolvers<void>();
   const members = api + familyPath + "/members";
+
   await page.route(members, async (route) => {
     await reply.promise;
     await route.fulfill({ status: 401 });
   });
+
   const loading = page.waitForRequest(members);
   await page.getByRole("link", { name: "家庭成员" }).click();
   await loading;
@@ -98,12 +117,17 @@ test("上个页面迟到的 401 仍会清除同一会话和邀请码", async ({ 
 test("跨页读取失败也要告知创建已成功", async ({ page }) => {
   await page.goto("/families");
   await login(page);
+
   await page.route(api + "/families", (route) => {
-    if (route.request().method() === "GET") return route.abort();
+    if (route.request().method() === "GET") {
+      return route.abort();
+    }
+
     return route.fulfill({
       status: 201, json: { familyId: second.familyId, memberId: second.memberId },
     });
   });
+
   await page.getByText("创建新家庭").click();
   await page.getByLabel("家庭名称").fill(second.name);
   await page.getByLabel("我的称呼").fill("小雨");
@@ -119,11 +143,13 @@ test("旧账号的退出响应不能清空新会话或提前解除退出按钮�
   const firstExit = Promise.withResolvers<void>();
   const secondExit = Promise.withResolvers<void>();
   const session = api + "/auth/session";
+
   await page.route(session, async (route) => {
     const old = route.request().headers().authorization === "Bearer " + token;
     await (old ? firstExit : secondExit).promise;
     await route.fulfill({ status: old ? 204 : 503 });
   });
+
   const logout = button(page, "退出登录");
   const pending = page.waitForRequest(session);
   await logout.click();

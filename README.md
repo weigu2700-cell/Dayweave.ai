@@ -98,6 +98,8 @@ Run `bun run check` after setup. It stops at the first failure. Server E2E tests
 | Production builds | `bun run build:web` · `bun run build:server` |
 | Mobile diagnostics and export | `bun run doctor:mobile` · `bun run export:mobile` |
 
+`bun run lint` includes the repository-wide TypeScript check, also available as `bun run lint:style`. Use braces for `if` and `else` branches. Leave one blank line between adjacent statements when either is a block-bodied function, method, call with a block-bodied callback or control statement. Omit blank lines at block edges. Keep `else`, `catch` and `finally` on the line of the preceding closing brace.
+
 [GitHub Actions](.github/workflows/ci.yml) runs Quality, Web, Server and Mobile in parallel on pull requests to `main`, pushes to `main` and manual runs. The Server job uses a temporary PostgreSQL instance.
 
 ## Server reference

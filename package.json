@@ -11,7 +11,8 @@
     "dev:web": "bun run --filter @dayweave/web dev",
     "dev:mobile": "bun run --filter @dayweave/mobile dev",
     "dev:server": "bun run --filter @dayweave/server dev",
-    "lint": "bun run --filter \"./apps/*\" lint",
+    "lint:style": "node --test scripts/check-typescript-style.test.mjs && node scripts/check-typescript-style.mjs",
+    "lint": "bun run lint:style && bun run --filter \"./apps/*\" lint",
     "typecheck": "bun run --filter \"./apps/*\" --filter @dayweave/contracts typecheck",
     "build:web": "bun run --filter @dayweave/web build",
     "build:server": "bun run --filter @dayweave/server build",
@@ -21,5 +22,8 @@
     "doctor:mobile": "bunx expo-doctor@1.21.9 apps/mobile",
     "export:mobile": "bun run --filter @dayweave/mobile export",
     "check": "bun run lint && bun run typecheck && bun run test && bun run build:web && bun run build:server && bun run doctor:mobile && bun run export:mobile"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
   }
 }
