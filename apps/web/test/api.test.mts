@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { ZodError } from "zod";
 import { ApiError } from "../src/lib/http/client.ts";
-import { login, restore, revokeSession } from "../src/features/auth/api/session.ts";
+import { login, restore, revokeSession, sendCode } from "../src/features/auth/api/session.ts";
 
 test("login sends credentials only in JSON and rejects malformed sessions", async (t) => {
   const input = { email: "alex@example.test", code: "012345" };
@@ -43,4 +43,36 @@ test("session recovery preserves 401 and logout needs no JSON", async (t) => {
   assert.deepEqual(methods, ["GET"]);
   await revokeSession(token);
   assert.deepEqual(methods, ["GET", "DELETE"]);
+});
+
+test("code and login normalize emails and preserve validation status codes", async (t) => {
+  const email = "  Alex@EXAMPLE.TEST ";
+  const code = "000013";
+  const bodies: unknown[] = [];
+
+  t.mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
+    assert.ok(typeof options.body === "string");
+    bodies.push(JSON.parse(options.body));
+    return url.endsWith("/code")
+      ? new Response(null, { status: 204 })
+      : Response.json({ token: "a".repeat(43), expiresAt: "2030-01-01T00:00:00Z" });
+  });
+
+  await assert.rejects(sendCode("invalid"), { status: 400 });
+  await assert.rejects(login(email, "01234"), { status: 401 });
+  assert.deepEqual(bodies, []);
+  await sendCode(email);
+  await login(email, code);
+  assert.deepEqual(bodies, [{ email: "alex@example.test" }, { email: "alex@example.test", code }]);
+});
+
+test("recovery rejects a session with server-only fields", async (t) => {
+  const current = {
+    userId: "a24a6ea0-798d-4692-8386-b4a3c1350bbe",
+    expiresAt: "2030-01-01T00:00:00Z",
+    tokenHash: "unexpected",
+  };
+
+  t.mock.method(globalThis, "fetch", async () => Response.json(current));
+  await assert.rejects(restore("x".repeat(43)), ZodError);
 });

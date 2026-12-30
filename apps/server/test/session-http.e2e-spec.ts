@@ -3,7 +3,10 @@ import { readFile } from 'node:fs/promises';
 import { request } from 'node:http';
 import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
-import { z } from 'zod';
+import {
+  emailLoginResponseSchema,
+  sessionResponseSchema,
+} from '@dayweave/contracts/auth';
 import { users } from '../src/database/schema/families.js';
 import { sessions } from '../src/database/schema/sessions.js';
 import { SessionsService } from '../src/modules/sessions/sessions.service.js';
@@ -21,16 +24,17 @@ it('restores an email login and signs out only the presented session', () =>
     const code = (await readFile(join(inbox, email), 'utf8')).trim();
     const login = await post('login', { email, code });
     expect(login.statusCode).toBe(200);
-    const { token, expiresAt } = z
-      .strictObject({ token: z.string(), expiresAt: z.iso.datetime() })
-      .parse(login.json());
+    const { token, expiresAt } = emailLoginResponseSchema.parse(login.json());
     const [user] = await db.select().from(users);
     assert(user);
     const headers = bearer(token);
     const current = await app.inject({ url: `${url}?userId=forged`, headers });
     expect(current.statusCode).toBe(200);
     expect(current.headers['cache-control']).toBe('no-store');
-    expect(current.json()).toEqual({ userId: user.id, expiresAt });
+    expect(sessionResponseSchema.parse(current.json())).toEqual({
+      userId: user.id,
+      expiresAt,
+    });
 
     const head = await app.inject({ method: 'HEAD', url, headers });
     expect(head.statusCode).toBe(200);

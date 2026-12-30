@@ -1,14 +1,17 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { sessionTokenSchema } from '@dayweave/contracts/auth';
 import type { UserId } from '@dayweave/contracts/identifiers';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { SessionsRepository } from './sessions.repository.js';
 
 function tokenHash(token: unknown): string {
-  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
+  const parsed = sessionTokenSchema.safeParse(token);
+
+  if (!parsed.success) {
     throw new UnauthorizedException();
   }
 
-  return createHash('sha256').update(token).digest('hex');
+  return createHash('sha256').update(parsed.data).digest('hex');
 }
 
 export function createSessionCredential() {
