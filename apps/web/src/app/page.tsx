@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ApiError, request, restore, type Session } from "./api";
+import { Workspace } from "./workspace";
 import { Login } from "./login";
 
 const key = "dayweave.session";
@@ -92,7 +93,7 @@ export default function Home() {
         <button disabled={busy} onClick={logout}>退出登录</button>
       </header>
       {message && <p role="alert">{message}</p>}
-      <h1>已登录家庭空间</h1>
+      <Workspace token={session.token} onExpired={() => signOut(session.token)} />
     </main>
   );
 }
