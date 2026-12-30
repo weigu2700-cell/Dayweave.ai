@@ -8,7 +8,7 @@
 完成[本地迁移](../../docs/development.zh-CN.md#本地数据库迁移)后，在仓库根目录运行 `HOST=127.0.0.1 LOCAL_AUTH=true bun run dev:server`。保持开发库地址为 `127.0.0.1:55432/dayweave_dev`，用户名与库名相同。生产环境、非回环监听地址或不匹配的数据库会拒绝启动该模式。自动化测试使用独立的 `127.0.0.1:55433/dayweave_test`。
 
 1. 向 `POST /api/auth/email/code` 发送 JSON `{"email":"alex@example.test"}`。只接受以 `.test` 结尾的邮箱，格式错误或附带额外字段返回 400。发码成功或仍在 60 秒冷却期都返回 204。
-2. 启动信息会显示本机临时收件箱目录。打开目录中以小写邮箱命名的文件读取 6 位验证码。每个实例使用独立目录和随机密钥，正常关闭时清理目录。重启后旧码不再有效，冷却期仍按数据库时间计算。
+2. 当 `LOG_LEVEL` 为 `info`（默认）、`debug` 或 `trace` 时，启动信息会显示本机临时收件箱目录。打开目录中以小写邮箱命名的文件读取 6 位验证码。每个实例使用独立目录和随机密钥，正常关闭时清理目录。重启后旧码不再有效，冷却期仍按数据库时间计算。
 3. 向 `POST /api/auth/email/login` 发送 JSON，字段仅为 `email` 和字符串 `code`。成功返回 200，响应包含 `token` 和 ISO 格式的 `expiresAt`，禁止缓存。无效验证码、停用账号或夹带身份信息统一返回 401。
 
 两个接口都要求 JSON。带有未授权 `Origin` 的请求会在进入业务逻辑前被拒绝，返回 403。表单请求返回 415。本机脚本可不带 `Origin`。
@@ -38,12 +38,12 @@
 
 ## 目录职责
 
-- `src/` 根目录保留生产入口 `main.ts`、应用初始化 `bootstrap.ts` 和根模块 `app.module.ts`。
+- `src/` 根目录保留生产入口 `main.ts`、应用初始化 `bootstrap.ts`、根模块 `app.module.ts` 和只在本机开关启用时注册的 `local-http.module.ts`。
 - `src/config/` 存放环境变量校验规则和推导出的配置类型。
 - `src/database/` 提供 Drizzle 实例，管理 pg 连接池的启动检查和关闭。
 - `src/common/` 存放跨模块通用逻辑，例如 `filters/` 下的全局 HTTP 异常过滤器。
 - `src/modules/` 按功能组织模块，例如 `health/` 包含健康检查模块、控制器和单元测试。
-- `src/modules/families/` 的 Service 使用共享契约校验输入，通过 `FamilyUnitOfWork` 划定事务范围。Drizzle 实现将事务内的仓储绑定到同一个连接。
+- `src/modules/families/` 按 `core`、`members`、`invitations`、`tasks`、`drafts`、`notes` 聚合控制器与服务。`families-http.module.ts` 注册家庭路由，`families.module.ts` 提供内部能力。`persistence` 中的 `FamilyUnitOfWork` 让事务内的仓储使用同一连接。
 - `src/modules/auth/` 的 `EmailLoginService` 接受服务端密钥和投递函数，测试为每个用例创建独立收件箱。`signIn({ email, code })` 在同一事务内消费验证码、创建或复用启用账号并签发会话，提交后只返回 `{ token, expiresAt }`。账号或会话写入失败会回滚，输错验证码仍记次数。本机登录使用隔离收件箱，未连接真实邮件服务。发码写入后才投递，投递异常会向上传递，60 秒重发限制仍然生效。
 - `src/modules/sessions/` 为内部登录流程签发和恢复会话。恢复只返回用户 ID 和到期时间，家庭访问仍由家庭服务逐次判断。
 - 单元测试与对应源码放在一起，端到端测试放在 `test/`。

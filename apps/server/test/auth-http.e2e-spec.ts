@@ -133,3 +133,39 @@ it('blocks untrusted origins and form posts before they change login state', () 
     ]);
     expect(await db.$count(sessions)).toBe(0);
   }));
+
+it('keeps early authentication responses private and traceable', () =>
+  withLocalAuth(async ({ app, logs }) => {
+    const preflight = await app.inject({
+      method: 'OPTIONS',
+      url: loginUrl,
+      headers: { origin, 'access-control-request-method': 'POST' },
+    });
+    const rejected = await app.inject({
+      method: 'POST',
+      url: codeUrl + '?token=private-query',
+      headers: { origin: 'https://private-origin.example.test' },
+      payload: { email: 'private-email@example.test' },
+    });
+    const unauthorized = await app.inject('/api/auth/session');
+    expect(preflight.statusCode).toBe(204);
+    expect(rejected.statusCode).toBe(403);
+    expect(unauthorized.statusCode).toBe(401);
+    expect(rejected.headers['cache-control']).toBe('no-store');
+    expect(unauthorized.headers['cache-control']).toBe('no-store');
+    expect(logs.join('')).not.toContain('private-');
+
+    const entries = logs.map((line): unknown => JSON.parse(line));
+    expect(entries).toHaveLength(3);
+
+    for (const response of [preflight, rejected, unauthorized]) {
+      const reqId = response.headers['x-request-id'];
+      expect(reqId).toEqual(expect.any(String));
+      expect(entries).toContainEqual(expect.objectContaining({
+        reqId,
+        statusCode: response.statusCode,
+        level: response.statusCode === 204 ? 30 : 40,
+        durationMs: expect.any(Number),
+      }));
+    }
+  }));

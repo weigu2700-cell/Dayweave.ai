@@ -151,6 +151,8 @@ bun run --filter @dayweave/server db:migrate
 
 服务端为每个请求生成独立 UUID。用响应头 `X-Request-ID` 匹配 Fastify 日志中的 `reqId`，即可定位请求方法、路由模板、状态码和耗时。
 
+请求完成时只写一条 JSON 日志。2xx 和 3xx 用 `info`，4xx 用 `warn`，5xx 用 `error`。框架消息和本机收件箱路径（`info`）也受 `LOG_LEVEL` 控制。启动失败以 `fatal` 记录脱敏后的原因分类。
+
 白名单内的来源可以发起 GET 和 HEAD 请求，携带 `Content-Type` 请求头，并读取响应头 `X-Request-ID`。开启本机认证后，同一白名单可对两个邮箱接口发送带 `Content-Type` 的 POST。会话接口允许白名单来源使用带 `Authorization` 的 GET、HEAD 和 DELETE。家庭接口按[接口表](./product/family-http.zh-CN.md)放行对应方法及 `Authorization` 和 `Content-Type` 请求头，读取时也可使用 HEAD。浏览器自动携带的跨域凭据保持关闭。仅生产环境发送 HSTS，作用于当前主机。
 
 </details>

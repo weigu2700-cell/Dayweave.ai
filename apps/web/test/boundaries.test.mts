@@ -21,6 +21,18 @@ test("route and feature boundaries apply to aliases and relative imports", async
   const helper = "src/features/families/desk/shared/avatar.tsx";
   assert.deepEqual(await rules(helper, 'import "../capture/composer";'), restricted);
 
+  const types = "src/features/families/desk/types.ts";
+  assert.deepEqual(await rules(types, 'export type { Seed } from "./capture/composer";'), restricted);
+  assert.deepEqual(await rules(types, 'export type { FamilyTask } from "@dayweave/contracts";'), []);
+  const hook = "src/features/families/hooks/use-task-board.ts";
+  assert.deepEqual(await rules(hook, 'export type { FamilyPanel } from "../workspace/workspace";'), restricted);
+  assert.deepEqual(await rules(hook, 'import "../desk/desk";'), restricted);
+  assert.deepEqual(await rules(hook, 'import "../pages/family-overview";'), restricted);
+  assert.deepEqual(await rules(hook, 'import "../navigation/family-menu";'), restricted);
+  assert.deepEqual(await rules(hook, 'import "@/features/families/navigation/family-navigation";'), restricted);
+  assert.deepEqual(await rules(hook, 'import "../navigation/pending-completion";'), []);
+  assert.deepEqual(await rules(hook, 'import "../api/tasks";'), []);
+
   const memberImport = 'import "@/features/members/permissions";';
   assert.deepEqual(await rules("src/lib/api.mts", memberImport), restricted);
   assert.deepEqual(await rules("src/features/auth/probe.mts", memberImport), restricted);

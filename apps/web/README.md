@@ -42,7 +42,7 @@
 | --- | --- |
 | `src/app` | Next.js 路由、布局、页面组装、全局样式与元数据。页面默认使用服务端组件。 |
 | `src/features/auth` | 验证码登录、标签页会话、退出与受保护布局。服务端始终负责实际鉴权。 |
-| `src/features/families` | 家庭查询、创建、切换、跨页操作提示和子页面组装。 |
+| `src/features/families` | `pages` 组装各页面，`workspace` 管家庭上下文和切换控件，`navigation` 管跨页提示和导航。`hooks` 管工作区加载、记事请求及撤销状态，`api` 对接共享契约。 |
 | `src/features/members`、`src/features/invitations` | 各自的请求、界面和操作。权限提示仅用于控制界面。 |
 | `@dayweave/ui/web/*` | 跨页面复用的品牌标识、头像、勾选和确认框。不得依赖业务模块或路由。 |
 | `src/lib/http`、`src/config` | HTTP 传输、统一错误类型和路由地址，不依赖业务模块。 |

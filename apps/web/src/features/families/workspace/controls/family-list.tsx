@@ -1,7 +1,7 @@
 import type { FamilySummary } from "@dayweave/contracts";
 import Link from "next/link";
 import { routes } from "@/config/routes";
-import { roleLabel } from "../labels";
+import { roleLabels } from "@dayweave/ui";
 
 type FamilyListProps = {
   families: FamilySummary[];
@@ -22,7 +22,7 @@ export function FamilyList({ families, selected, label }: FamilyListProps) {
           <div>
             <strong>{label(family)}</strong>
             <p className="mt-1 text-xs text-muted">
-              {family.displayName} · {roleLabel(family)}
+              {family.displayName} · {roleLabels[family.role]}
             </p>
           </div>
           {family.familyId === selected && <span className="text-xs font-medium text-pine">当前</span>}
