@@ -82,7 +82,16 @@ describe('Server startup', () => {
       }
     }
 
-    expect(output).not.toContain('请求完成');
+    // warn 应过滤健康检查和启动通知，保留三个未开放接口的 404。
+    const entries = output
+      .trim()
+      .split('\n')
+      .map((line): unknown => JSON.parse(line));
+    expect(entries).toHaveLength(3);
+
+    for (const entry of entries) {
+      expect(entry).toMatchObject({ level: 40, statusCode: 404 });
+    }
   });
 
   it('exits on an invalid override without printing the environment', () => {
@@ -100,7 +109,10 @@ describe('Server startup', () => {
     });
     expect(result.status).toBe(1);
     const output = result.stdout + result.stderr;
-    expect(output).toContain('Config validation error: PORT');
+    expect(JSON.parse(output)).toMatchObject({
+      level: 60,
+      msg: 'Config validation error: PORT',
+    });
     expect(output).not.toContain('secret-probe');
   });
 
@@ -116,7 +128,10 @@ describe('Server startup', () => {
     });
     expect(result.status).toBe(1);
     const output = result.stdout + result.stderr;
-    expect(output).toContain('数据库连接检查失败');
+    expect(JSON.parse(output)).toMatchObject({
+      level: 60,
+      msg: '数据库连接检查失败',
+    });
     expect(output).not.toMatch(/secret-probe|ECONNREFUSED|postgres:\/\//);
   });
 });
