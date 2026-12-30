@@ -21,10 +21,12 @@ it('uses verified accounts across devices, family boundaries, logout and disable
       .overrideProvider(Database)
       .useValue({ db })
       .compile();
+
     try {
       const service = module.get(SessionsService);
       const families = module.get(FamiliesService);
       const messages = new Map<string, string>();
+
       const login = new EmailLoginService(
         new EmailLoginRepository(db),
         generateKeySync('hmac', { length: 256 }),
@@ -32,6 +34,7 @@ it('uses verified accounts across devices, family boundaries, logout and disable
           messages.set(email, code);
         },
       );
+
       const signIn = async (email: string) => {
         messages.delete(email);
         await login.requestCode(email);
@@ -39,6 +42,7 @@ it('uses verified accounts across devices, family boundaries, logout and disable
         assert(code);
         return login.signIn({ email, code });
       };
+
       const web = await signIn('first@example.test');
       expect(Object.keys(web).sort()).toEqual(['expiresAt', 'token']);
       const owner = await service.restore(web.token);

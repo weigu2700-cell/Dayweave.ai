@@ -20,6 +20,7 @@ export class HttpExceptionFilter implements ExceptionFilter<unknown> {
       : HttpStatus.INTERNAL_SERVER_ERROR;
 
     const http = host.switchToHttp();
+
     if (status >= 500) {
       const reason = isHttpException ? '服务端异常' : '未处理的异常';
       http
@@ -28,6 +29,7 @@ export class HttpExceptionFilter implements ExceptionFilter<unknown> {
     }
 
     const response = http.getResponse<unknown>();
+
     if (this.adapter.isHeadersSent(response)) {
       this.adapter.end(response);
       return;

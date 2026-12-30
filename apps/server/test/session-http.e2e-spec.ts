@@ -47,13 +47,16 @@ it('restores an email login and signs out only the presented session', () =>
     const logout = await app.inject({ method: 'DELETE', url, headers });
     expect(logout.statusCode).toBe(204);
     expect(logout.body).toBe('');
+
     for (const method of ['GET', 'DELETE'] as const) {
       const revoked = await app.inject({ method, url, headers });
       expect(revoked.statusCode).toBe(401);
       expect(revoked.headers['www-authenticate']).toBe('Bearer');
     }
+
     const other = await app.inject({ url, headers: bearer(phone.token) });
     expect(other.statusCode).toBe(200);
+
     for (const value of [email, token, phone.token])
       expect(logs.join('')).not.toContain(value);
   }));
@@ -64,6 +67,7 @@ it('requires a valid bearer header for both session operations', () =>
     assert(user);
     const service = app.get(SessionsService);
     const { token } = await service.issue(user.id);
+
     async function denied(authorization?: string) {
       for (const method of ['GET', 'DELETE'] as const) {
         const res = await app.inject({
@@ -82,6 +86,7 @@ it('requires a valid bearer header for both session operations', () =>
         });
       }
     }
+
     await denied();
     expect(logs.join('')).not.toContain(token);
     await denied(`Basic ${token}`);
@@ -102,6 +107,7 @@ it('rejects duplicate Authorization fields on a real connection', () =>
     await app.listen(0, '127.0.0.1');
     const address = await app.getUrl();
     const value = `Bearer ${token}`;
+
     const status = await new Promise<number | undefined>((resolve, reject) => {
       const headers = [
         'Host',
@@ -111,13 +117,16 @@ it('rejects duplicate Authorization fields on a real connection', () =>
         'Authorization',
         value,
       ];
+
       const req = request(new URL(url, address), { headers }, (response) => {
         response.resume();
         resolve(response.statusCode);
       });
+
       req.on('error', reject);
       req.end();
     });
+
     expect(status).toBe(401);
   }));
 
@@ -125,6 +134,7 @@ it('keeps database failures distinct from invalid credentials', () =>
   withLocalAuth(async ({ app, db }) => {
     await db.execute(sql`ALTER TABLE sessions RENAME TO unavailable_sessions`);
     const headers = bearer('x'.repeat(43));
+
     for (const method of ['GET', 'DELETE'] as const) {
       const res = await app.inject({ method, url, headers });
       expect(res.statusCode).toBe(500);
@@ -140,6 +150,7 @@ it('keeps database failures distinct from invalid credentials', () =>
 it('allows session preflight for the configured web origin', () =>
   withLocalAuth(async ({ app }) => {
     const origin = 'http://localhost:3000';
+
     for (const method of ['GET', 'HEAD', 'DELETE']) {
       const headers = {
         origin,

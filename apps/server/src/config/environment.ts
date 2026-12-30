@@ -27,6 +27,7 @@ const environment = z.object({
         !url.hash
       );
     }, 'Expected a PostgreSQL URL with a host and database'),
+
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
     .default('development'),
@@ -51,8 +52,13 @@ const environment = z.object({
 
 export const environmentSchema = environment.refine(
   ({ LOCAL_AUTH, NODE_ENV, HOST, DATABASE_URL }) => {
-    if (LOCAL_AUTH !== 'true') return true;
-    if (NODE_ENV === 'production' || HOST !== '127.0.0.1') return false;
+    if (LOCAL_AUTH !== 'true') {
+      return true;
+    }
+
+    if (NODE_ENV === 'production' || HOST !== '127.0.0.1') {
+      return false;
+    }
 
     // 测试投递不能连接任意数据库，连接参数也不能改写目标。
     const db = URL.parse(DATABASE_URL);

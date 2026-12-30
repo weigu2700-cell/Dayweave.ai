@@ -21,6 +21,7 @@ function withSessions(
       .overrideProvider(Database)
       .useValue({ db })
       .compile();
+
     try {
       await run(db, module.get(SessionsService));
     } finally {
@@ -63,10 +64,12 @@ it('rejects missing, invalid and expired credentials without refreshing them', (
     const [user] = await db.insert(users).values({}).returning();
     assert(user);
     const { token } = await service.issue(user.id);
+
     for (const invalid of [undefined, { token }, '', 'a'.repeat(43)]) {
       await denied(service.restore(invalid));
       await denied(service.logout(invalid));
     }
+
     expect((await service.restore(token)).userId).toBe(user.id);
     await db.update(sessions).set({ expiresAt: sql`statement_timestamp()` });
     await denied(service.restore(token));
@@ -109,6 +112,7 @@ async function withPeer(
     sql`SELECT current_schema() AS schema, pg_backend_pid() AS pid`,
   );
   assert(connection);
+
   await withMigrationDatabase('test', async (peer) => {
     await peer.execute(
       sql`SET search_path TO ${sql.identifier(connection.schema)}`,
@@ -127,6 +131,7 @@ it('does not issue a session across a concurrent account disable', () =>
   withSessions(async (db, service) => {
     const [user] = await db.insert(users).values({}).returning();
     assert(user);
+
     await withPeer(db, async (peer, waitForBlock) => {
       const { pending } = await peer.transaction(async (tx) => {
         await tx.update(users).set({ status: 'disabled' });
@@ -134,10 +139,12 @@ it('does not issue a session across a concurrent account disable', () =>
         await waitForBlock();
         return { pending };
       });
+
       expect(await pending).toMatchObject([
         { status: 'rejected', reason: expect.any(UnauthorizedException) },
       ]);
     });
+
     expect(await db.$count(sessions)).toBe(0);
   }));
 
@@ -145,6 +152,7 @@ it('revokes a session inserted while disabling waits for the account lock', () =
   withFamilySchema(async (db) => {
     const [user] = await db.insert(users).values({}).returning();
     assert(user);
+
     await withPeer(db, async (peer, waitForBlock) => {
       const { pending } = await peer.transaction(async (tx) => {
         await tx.select().from(users).for('share');
@@ -155,8 +163,10 @@ it('revokes a session inserted while disabling waits for the account lock', () =
           .values({ userId: user.id, tokenHash: 'a'.repeat(64) });
         return { pending };
       });
+
       await pending;
     });
+
     const revoked = await db.execute(
       sql`SELECT 1 FROM sessions WHERE revoked_at >= created_at`,
     );
@@ -173,6 +183,7 @@ it('rejects logout if the session expires while waiting for its row lock', () =>
       await db.update(sessions).set({
         expiresAt: sql`clock_timestamp() + interval '1 second'`,
       });
+
       const { pending } = await peer.transaction(async (tx) => {
         await tx.select().from(sessions).for('update');
         const pending = Promise.allSettled([service.logout(token)]);
@@ -184,10 +195,12 @@ it('rejects logout if the session expires while waiting for its row lock', () =>
         await tx.execute(sql`SELECT pg_sleep_until(expires_at) FROM sessions`);
         return { pending };
       });
+
       expect(await pending).toMatchObject([
         { status: 'rejected', reason: { status: 401 } },
       ]);
     });
+
     const [session] = await db.select().from(sessions);
     expect(session?.revokedAt).toBeNull();
   }));

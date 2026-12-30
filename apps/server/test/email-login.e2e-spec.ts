@@ -16,9 +16,11 @@ const email = 'tester@example.test';
 function mailbox(db: NodePgDatabase) {
   const key = generateKeySync('hmac', { length: 256 });
   const messages: { email: string; code: string }[] = [];
+
   const deliver = async (email: string, code: string) => {
     messages.push({ email, code });
   };
+
   const service = (db: NodePgDatabase) =>
     new EmailLoginService(new EmailLoginRepository(db), key, deliver);
   return { messages, login: service(db), service, key };
@@ -80,7 +82,9 @@ it('invalidates replaced, exhausted and expired codes without creating users', (
     await login.requestCode(email);
     const [old, current] = messages;
     assert(old && current);
+
     for (let i = 0; i < 5; i++) await denied(login.signIn(old));
+
     await denied(login.signIn(current));
     const [row] = await db.select().from(emailCodes);
     expect(row?.failures).toBe(5);
@@ -154,6 +158,7 @@ it('rejects a code expiring under lock and allows only one consumer after resend
       sql`SELECT current_schema() AS name, pg_backend_pid() AS pid`,
     );
     assert(schema);
+
     await withMigrationDatabase('test', async (peer) => {
       await peer.execute(
         sql`SET search_path TO ${sql.identifier(schema.name)}`,
@@ -163,20 +168,24 @@ it('rejects a code expiring under lock and allows only one consumer after resend
       expect(messages).toHaveLength(1);
       // 在有效期内锁住验证码，确认验证请求确实等待，再跨过到期时刻释放。
       await ageCode(db, '299 seconds');
+
       const { pending } = await peer.transaction(async (tx) => {
         await tx.select().from(emailCodes).for('update');
         const pending = Promise.allSettled([login.signIn(messages[0])]);
+
         await vi.waitFor(async () => {
           const blocked = await tx.execute(sql`SELECT 1 FROM email_codes
             WHERE pg_backend_pid() = ANY(pg_blocking_pids(${schema.pid}))
               AND sent_at + interval '5 minutes' > clock_timestamp()`);
           expect(blocked.rowCount).toBe(1);
         });
+
         await tx.execute(
           sql`SELECT pg_sleep_until(sent_at + interval '5 minutes') FROM email_codes`,
         );
         return { pending };
       });
+
       expect(await pending).toMatchObject([
         { status: 'rejected', reason: { status: 401 } },
       ]);
@@ -211,6 +220,7 @@ it('rejects a real sign-in waiting for account disable to commit', () =>
       sql`SELECT current_schema() AS schema, pg_backend_pid() AS pid`,
     );
     assert(connection);
+
     await withMigrationDatabase('test', async (peer) => {
       const { pending } = await peer.transaction(async (tx) => {
         await tx.execute(
@@ -218,17 +228,21 @@ it('rejects a real sign-in waiting for account disable to commit', () =>
         );
         await tx.update(users).set({ status: 'disabled' });
         const pending = Promise.allSettled([login.signIn(messages[0])]);
+
         await vi.waitFor(async () => {
           const blocked = await tx.execute(sql`SELECT 1
             WHERE pg_backend_pid() = ANY(pg_blocking_pids(${connection.pid}))`);
           expect(blocked.rowCount).toBe(1);
         });
+
         return { pending };
       });
+
       expect(await pending).toMatchObject([
         { status: 'rejected', reason: { status: 401 } },
       ]);
     });
+
     await db.update(users).set({ status: 'active' });
     await denied(login.signIn(messages[0]));
     expect(await db.$count(sessions)).toBe(0);

@@ -20,6 +20,7 @@ export function withLocalAuth(
     vi.stubEnv('HOST', '127.0.0.1');
     vi.stubEnv('CORS_ORIGINS', 'http://localhost:3000');
     vi.stubEnv('LOG_LEVEL', 'info');
+
     try {
       // 配置在导入 AppModule 时加载，使用运行迁移的同一条隔离连接。
       const { AppModule } = await import('../../src/app.module.js');
@@ -32,6 +33,7 @@ export function withLocalAuth(
       const logs: string[] = [];
       const adapter = createAdapter({ write: (line) => logs.push(line) });
       const app = module.createNestApplication<NestFastifyApplication>(adapter);
+
       try {
         await configureApp(app).init();
         await run({ app, db, inbox: app.get(LocalInbox).directory, logs });

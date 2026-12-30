@@ -24,7 +24,11 @@ export class EmailLoginController {
   @HttpCode(204)
   requestCode(@Body() input: unknown) {
     const parsed = codeRequest.safeParse(input);
-    if (!parsed.success) throw new BadRequestException();
+
+    if (!parsed.success) {
+      throw new BadRequestException();
+    }
+
     return this.login.requestCode(parsed.data.email);
   }
 
@@ -33,7 +37,11 @@ export class EmailLoginController {
   @Header('Cache-Control', 'no-store')
   signIn(@Body() input: unknown) {
     const parsed = loginRequest.safeParse(input);
-    if (!parsed.success) throw new UnauthorizedException();
+
+    if (!parsed.success) {
+      throw new UnauthorizedException();
+    }
+
     return this.login.signIn(parsed.data);
   }
 }

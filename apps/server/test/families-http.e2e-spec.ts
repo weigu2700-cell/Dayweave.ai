@@ -33,6 +33,7 @@ it('creates an owner and scopes both reads to the current account', () =>
       status: 404,
     });
     expect((await other('GET', url + '/invalid')).statusCode).toBe(400);
+
     for (const value of ['我们家', '阿南', ids.familyId])
       expect(logs.join('')).not.toContain(value);
   }));
@@ -40,6 +41,7 @@ it('creates an owner and scopes both reads to the current account', () =>
 it('rejects missing and revoked sessions before handling family requests', () =>
   withFamilyHttp(async ({ app, owner }) => {
     expect((await owner('DELETE', '/api/auth/session')).statusCode).toBe(204);
+
     for (const method of ['GET', 'POST'] as const) {
       const denied = await app.inject({ method, url });
       expect(denied.statusCode).toBe(401);
@@ -51,6 +53,7 @@ it('rejects missing and revoked sessions before handling family requests', () =>
       );
       expect(revoked.statusCode).toBe(401);
     }
+
     expect((await owner('GET', url + '/invalid')).statusCode).toBe(401);
   }));
 
@@ -77,6 +80,7 @@ it('rejects forged identities, untrusted origins and non-JSON writes', () =>
       payload: JSON.stringify(input),
     });
     expect(text.statusCode).toBe(415);
+
     for (const [type, status] of [
       ['application/json', 400],
       ['application/xml', 415],
@@ -90,6 +94,7 @@ it('rejects forged identities, untrusted origins and non-JSON writes', () =>
       expect(rejected.statusCode).toBe(status);
       expect(rejected.headers['cache-control']).toBe('no-store');
     }
+
     expect((await owner('GET', url)).json()).toEqual([]);
   }));
 
@@ -106,6 +111,7 @@ it('limits cross-origin family requests to registered paths and methods', () =>
           'access-control-request-headers': 'Authorization, Content-Type',
         },
       });
+
     for (const method of ['GET', 'HEAD']) {
       const read = await preflight(url + '/id', method);
       expect(read.statusCode).toBe(204);
@@ -114,12 +120,14 @@ it('limits cross-origin family requests to registered paths and methods', () =>
         'Authorization',
       );
     }
+
     const allowed = await preflight(url, 'POST');
     expect(allowed.statusCode).toBe(204);
     expect(allowed.headers).toMatchObject({
       'access-control-allow-origin': origin,
       'access-control-allow-headers': 'Content-Type, Authorization',
     });
+
     for (const path of [
       url + '/id',
       url + '-other',

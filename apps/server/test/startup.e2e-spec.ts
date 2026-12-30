@@ -26,13 +26,16 @@ describe('Server startup', () => {
   afterAll(() => rmSync(cwd, { recursive: true }));
 
   const modes = ['development', 'test', 'production'];
+
   it.each(modes)('serves health with %s defaults', async (mode) => {
     const probe = createServer().listen(0, host);
     await once(probe, 'listening');
     const address = probe.address();
     await probe[Symbol.asyncDispose]();
-    if (!address || typeof address === 'string')
+
+    if (!address || typeof address === 'string') {
       throw new Error('Expected TCP');
+    }
 
     writeFileSync(
       join(cwd, '.env'),
@@ -47,9 +50,11 @@ describe('Server startup', () => {
       },
     });
     let output = '';
+
     server.stdout.setEncoding('utf8').on('data', (line: string) => {
       output += line;
     });
+
     try {
       const origin = 'http://localhost:3000';
       const url = `http://${host}:${address.port}/api/health`;
@@ -72,8 +77,11 @@ describe('Server startup', () => {
         mode === 'production',
       );
     } finally {
-      if (server.kill()) await once(server, 'exit');
+      if (server.kill()) {
+        await once(server, 'exit');
+      }
     }
+
     expect(output).not.toContain('请求完成');
   });
 

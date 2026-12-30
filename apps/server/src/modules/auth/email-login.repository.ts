@@ -32,7 +32,10 @@ export class EmailLoginRepository {
       const locked = await tx.execute(sql`
         SELECT 1 FROM email_codes WHERE email = ${email} FOR UPDATE
       `);
-      if (!locked.rowCount) return undefined;
+
+      if (!locked.rowCount) {
+        return undefined;
+      }
 
       const attempt = await tx.execute<{ verified: boolean }>(sql`
         UPDATE email_codes
@@ -42,7 +45,10 @@ export class EmailLoginRepository {
           AND sent_at > statement_timestamp() - interval '5 minutes'
         RETURNING used_at IS NOT NULL AS verified
       `);
-      if (!attempt.rows[0]?.verified) return undefined;
+
+      if (!attempt.rows[0]?.verified) {
+        return undefined;
+      }
 
       await tx
         .insert(users)
@@ -53,7 +59,11 @@ export class EmailLoginRepository {
         .from(users)
         .where(and(eq(users.email, email), eq(users.status, 'active')))
         .for('share');
-      if (!account) return undefined;
+
+      if (!account) {
+        return undefined;
+      }
+
       return insertSessionForLockedUser(tx, account.userId, tokenHash);
     });
   }
