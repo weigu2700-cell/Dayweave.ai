@@ -123,7 +123,7 @@ export const createTaskSchema = taskFields.safeExtend({
 });
 // 生成结果和正式记事分开校验，模型不能指定成员 ID 或完成状态。
 export const generatedTaskDraftSchema = taskDraftSchema
-  .extend({ time: schedule.time.optional() })
+  .extend({ time: schedule.time.optional(), steps: createTaskSchema.shape.steps })
   .refine(validSchedule);
 export type GeneratedTaskDraft = z.infer<typeof generatedTaskDraftSchema>;
 

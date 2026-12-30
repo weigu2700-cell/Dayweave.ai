@@ -143,6 +143,22 @@ it('preserves details and never treats quantities as dates or clocks', () =>
     }
   }));
 
+it('keeps only submitted checklist items and never publishes a draft', () =>
+  withFamilyHttp(async ({ owner }) => {
+    const created = await owner('POST', '/api/families', home);
+    const { familyId } = createFamilyResponseSchema.parse(created.json());
+    const family = '/api/families/' + familyId;
+    const text = '明天去超市买桃子和酸奶';
+    content = JSON.stringify({ ...draft, steps: [' 桃子 ', '面包', '酸奶'] });
+    const response = await owner('POST', family + '/task-drafts', { ...input, text });
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toEqual({
+      ...draft, title: '去超市买桃子', steps: ['桃子', '酸奶'],
+    });
+    expect((await owner('GET', family + '/tasks')).json()).toEqual([]);
+    expect(calls[0]?.body).not.toContain(home.displayName);
+  }));
+
 it('never follows redirects or publishes invalid or unavailable model results', () =>
   withFamilyHttp(async ({ app, owner, logs }) => {
     const created = await owner('POST', '/api/families', home);
@@ -155,6 +171,8 @@ it('never follows redirects or publishes invalid or unavailable model results', 
       [200, JSON.stringify({ ...draft, time: '24:01' })],
       [200, JSON.stringify({ ...draft, date: null, time: '12:00' })],
       [200, JSON.stringify({ ...draft, assigneeId: familyId })],
+      [200, JSON.stringify({ ...draft, steps: [{ title: '桃子', done: true }] })],
+      [200, JSON.stringify({ ...draft, steps: Array<string>(21).fill('桃子') })],
       [200, JSON.stringify(draft).padEnd(65_537)],
       [302, JSON.stringify(draft)], [500, JSON.stringify(draft)],
     ] as const) {
@@ -167,6 +185,6 @@ it('never follows redirects or publishes invalid or unavailable model results', 
 
     app.get(ConfigService).set('LOCAL_AI_MODEL', '');
     expect((await generate()).statusCode).toBe(503);
-    expect(calls).toHaveLength(8);
+    expect(calls).toHaveLength(10);
     expect((await owner('GET', family + '/tasks')).json()).toEqual([]);
   }));

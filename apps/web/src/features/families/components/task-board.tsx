@@ -1,6 +1,7 @@
 import { createMemberLabel } from "@dayweave/ui";
+import { matchDraftAssignee } from "@dayweave/contracts/draft-assignee";
 import { localDay } from "@dayweave/contracts/days";
-import type { CreateTask, FamilyTask, GeneratedTaskDraft } from "@dayweave/contracts";
+import type { CreateTask, FamilyTask } from "@dayweave/contracts";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRequiredSession } from "@/features/auth/session/session-provider";
 import { useLocalDay } from "../hooks/use-local-day";
@@ -49,10 +50,14 @@ export function TaskBoard({ family, token, members, run, busy, title, renderCont
   }
 
   async function generate(text: string) {
-    let draft: GeneratedTaskDraft | undefined;
+    let draft: CreateTask | undefined;
 
     await run(async () => {
-      draft = await api.generate(text, localDay(new Date()));
+      const suggestion = await api.generate(text, localDay(new Date()));
+
+      if (suggestion) {
+        draft = { ...suggestion, assigneeId: matchDraftAssignee(text, members) };
+      }
     });
 
     return draft;

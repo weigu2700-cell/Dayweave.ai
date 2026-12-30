@@ -669,6 +669,57 @@ test("便签转待办可撤销时间，周末留空，手填优先于重试和�
   expect(writes).toBe(0);
 });
 
+test("从原文预选负责人和生成子项，可撤销，确认时保留手改子项", async ({ page }) => {
+  const path = api + "/families/" + first.familyId;
+  const text = "明天下午四点由小雨负责去超市买酸奶和燕麦";
+  const title = page.getByLabel("记事标题");
+  const assignee = page.getByLabel("负责人", { exact: true });
+  const firstStep = page.getByLabel("子项 1", { exact: true });
+  const secondStep = page.getByLabel("子项 2", { exact: true });
+  const draft = { title: "去超市采购", date: "2027-01-02", time: "16:00", category: "采购", steps: ["酸奶", "燕麦"] };
+  const confirmed = { ...draft, assigneeId: first.memberId, steps: ["酸奶", "原味燕麦"] };
+  const steps = confirmed.steps.map((title) => ({ title, done: false }));
+  const writes: unknown[] = [];
+
+  await page.route(path + "/task-drafts", (route) => {
+    expect(route.request().postDataJSON()).toEqual({ text, today: expect.any(String) });
+    return route.fulfill({ status: 201, json: draft });
+  });
+
+  await page.route(path + "/tasks", (route) => {
+    if (route.request().method() === "GET") {
+      return route.fulfill({ json: [] });
+    }
+
+    writes.push(route.request().postDataJSON());
+    return route.fulfill({ status: 201, json: { ...confirmed, taskId: randomUUID(), completed: false, steps } });
+  });
+
+  await page.goto("/families");
+  await login(page);
+  await title.fill(text);
+  await button(page, "智能生成").click();
+  await expect(assignee).toHaveValue(first.memberId);
+  await expect(firstStep).toHaveValue("酸奶");
+  await expect(secondStep).toHaveValue("燕麦");
+  await button(page, "撤销生成").click();
+  await expect(title).toHaveValue(text);
+  await expect(assignee).toHaveValue("");
+  await expect(firstStep).toHaveCount(0);
+  await expect(secondStep).toHaveCount(0);
+
+  await button(page, "智能生成").click();
+  await secondStep.fill("原味燕麦");
+  await title.fill(text);
+  await button(page, "智能生成").click();
+  await expect(title).toHaveValue(draft.title);
+  await expect(secondStep).toHaveValue("原味燕麦");
+  expect(writes).toHaveLength(0);
+  await button(page, "添加记事").click();
+  await expect(title).toHaveValue("");
+  expect(writes).toEqual([confirmed]);
+});
+
 test("读取失败先重试，跨日后新建使用本地今天", async ({ page }) => {
   const url = api + "/families/" + first.familyId + "/tasks";
   const time = new Date(2025, 11, 31, 23, 59);

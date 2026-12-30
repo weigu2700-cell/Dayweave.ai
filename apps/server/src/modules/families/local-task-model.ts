@@ -1,6 +1,6 @@
 import { type IncomingMessage, request } from 'node:http';
 import { shiftDay } from '@dayweave/contracts/days';
-import { generatedTaskDraftSchema, taskDraftSchema } from '@dayweave/contracts';
+import { generatedTaskDraftSchema, maxTaskSteps, taskDraftSchema } from '@dayweave/contracts';
 import { z } from 'zod';
 import { reconcileDraft } from './reconcile-draft.js';
 
@@ -67,10 +67,13 @@ export async function generateTaskDraft(
     `仅当原文明确包含日期或相对日期时，才按今天是 ${today} 转换成 YYYY-MM-DD。未写年份时优先未来日期。无明确日期时 date 必须为 null。`,
     `未来七天：${week.join('，')}`,
     'time 为24小时制 HH:mm。周末、下周等不确定哪一天时 date 和 time 都填 null。无钟点时 time 填 null。',
+    `steps 是字符串数组，多件物品按原文分列，最多 ${maxTaskSteps} 项，每项最多100字。没有清单返回 []。不要生成负责人。`,
     '输入：洗衣服',
-    '输出：{"title":"洗衣服","date":null,"time":null,"category":"家务"}',
-    tomorrow && '输入：明天下午三点去菜场买苹果',
-    tomorrow && `输出：{"title":"去菜场买苹果","date":"${tomorrow}","time":"15:00","category":"采购"}`,
+    '输出：{"title":"洗衣服","date":null,"time":null,"category":"家务","steps":[]}',
+    '输入：周末去海边游泳，带泳衣和浴巾',
+    '输出：{"title":"去海边游泳","date":null,"time":null,"category":"出游","steps":["泳衣","浴巾"]}',
+    tomorrow && '输入：明天下午三点去菜场买苹果和梨',
+    tomorrow && `输出：{"title":"去菜场买苹果和梨","date":"${tomorrow}","time":"15:00","category":"采购","steps":["苹果","梨"]}`,
   ].filter(Boolean).join('\n');
   const body = JSON.stringify({
     model,
@@ -83,5 +86,8 @@ export async function generateTaskDraft(
   });
   const { choices } = await localChat(port, body);
   const draft = generatedTaskDraftSchema.parse(JSON.parse(choices[0].message.content));
-  return reconcileDraft(text, today, draft);
+
+  // 只保留原文里能找到的子项，避免凭空增加购买内容。
+  const steps = draft.steps?.filter((item) => text.includes(item));
+  return reconcileDraft(text, today, { ...draft, steps: steps?.length ? steps : undefined });
 }
