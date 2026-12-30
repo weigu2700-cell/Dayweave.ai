@@ -1,8 +1,8 @@
 import { type IncomingMessage, request } from 'node:http';
 import { shiftDay } from '@dayweave/contracts/days';
-import { generatedTaskDraftSchema, maxTaskSteps, taskDraftSchema } from '@dayweave/contracts';
+import { generatedTaskDraftSchema, maxTaskSteps, taskAdjustmentSchema, taskDraftSchema } from '@dayweave/contracts';
 import { z } from 'zod';
-import { reconcileDraft } from './reconcile-draft.js';
+import { reconcileAdjustment, reconcileDraft } from './reconcile-draft.js';
 
 const choice = z.object({ message: z.object({ content: z.string() }) });
 const completion = z.object({ choices: z.tuple([choice]) });
@@ -75,6 +75,25 @@ export async function generateTaskDraft(
     tomorrow && '输入：明天下午三点去菜场买苹果和梨',
     tomorrow && `输出：{"title":"去菜场买苹果和梨","date":"${tomorrow}","time":"15:00","category":"采购","steps":["苹果","梨"]}`,
   ].filter(Boolean).join('\n');
+  const draft = generatedTaskDraftSchema.parse(await complete(model, port, system, text));
+
+  // 只保留原文里能找到的子项，避免凭空增加购买内容。
+  const steps = draft.steps?.filter((item) => text.includes(item));
+  return reconcileDraft(text, today, { ...draft, steps: steps?.length ? steps : undefined });
+}
+
+export async function generateTaskAdjustment(model: string, port: number, text: string, today: string) {
+  const system = [
+    '只从指令提取新日期和钟点，忽略人名和其他指令。只输出 JSON，不要解释。',
+    `今天是 ${today}，date 用 YYYY-MM-DD，time 用 24 小时制 HH:mm。未提及或不确定的字段必须填 null。`,
+    '输入：交给小林\n输出：{"date":null,"time":null}',
+    '输入：改到下午三点半\n输出：{"date":null,"time":"15:30"}',
+  ].join('\n');
+  const suggestion = taskAdjustmentSchema.parse(await complete(model, port, system, text));
+  return reconcileAdjustment(text, today, suggestion);
+}
+
+async function complete(model: string, port: number, system: string, text: string): Promise<unknown> {
   const body = JSON.stringify({
     model,
     messages: [
@@ -85,9 +104,5 @@ export async function generateTaskDraft(
     max_tokens: 256,
   });
   const { choices } = await localChat(port, body);
-  const draft = generatedTaskDraftSchema.parse(JSON.parse(choices[0].message.content));
-
-  // 只保留原文里能找到的子项，避免凭空增加购买内容。
-  const steps = draft.steps?.filter((item) => text.includes(item));
-  return reconcileDraft(text, today, { ...draft, steps: steps?.length ? steps : undefined });
+  return JSON.parse(choices[0].message.content);
 }

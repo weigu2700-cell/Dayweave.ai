@@ -188,3 +188,42 @@ it('never follows redirects or publishes invalid or unavailable model results', 
     expect(calls).toHaveLength(10);
     expect((await owner('GET', family + '/tasks')).json()).toEqual([]);
   }));
+
+it('suggests only an explicit new day or clock without reading task details or saving', () =>
+  withFamilyHttp(async ({ owner, other }) => {
+    const created = await owner('POST', '/api/families', home);
+    const { familyId } = createFamilyResponseSchema.parse(created.json());
+    const family = '/api/families/' + familyId;
+    const url = family + '/task-drafts';
+    const adjust = { kind: 'adjust', today: input.today, text: '改到明天下午四点，交给小林' };
+    expect((await other('POST', url, adjust)).statusCode).toBe(404);
+    expect((await owner('POST', url, { ...adjust, title: '接孩子' })).statusCode).toBe(400);
+    expect(calls).toHaveLength(0);
+
+    content = JSON.stringify({ date: input.today, time: '13:30' });
+
+    for (const [text, date, time] of [
+      [adjust.text, '2028-02-29', '16:00'],
+      ['改到下午三点半', null, '15:30'],
+      ['改到大后天', '2028-03-02', null],
+      ['改到明天中午十二点，交给小林', '2028-02-29', '12:00'],
+      ['改到明晚十二点', null, null],
+      ['改到明天上午十点三四十分', null, null],
+      ['改到周末下午四点', null, null],
+      ['交给周一', null, null],
+      ['改到明天或后天', null, null],
+      ['不要改到明天', null, null],
+      ['明天上午八点还是九点？', null, null],
+    ]) {
+      const result = await owner('POST', url, { ...adjust, text });
+      expect(result.statusCode).toBe(201);
+      expect(result.json()).toEqual({ date, time });
+    }
+
+    expect(calls[0]?.body).toContain(adjust.text);
+    expect(calls[0]?.body).not.toContain(home.displayName);
+    expect(calls[0]?.body).not.toContain(familyId);
+    content = JSON.stringify({ date: null, time: null, assigneeId: familyId });
+    expect((await owner('POST', url, adjust)).statusCode).toBe(503);
+    expect((await owner('GET', family + '/tasks')).json()).toEqual([]);
+  }));

@@ -1,4 +1,5 @@
-import { generatedTaskDraftSchema, type GeneratedTaskDraft } from '@dayweave/contracts';
+import { generatedTaskDraftSchema, taskAdjustmentSchema, type GeneratedTaskDraft, type TaskAdjustment } from '@dayweave/contracts';
+import { splitAdjustment } from '@dayweave/contracts/draft-assignee';
 import { shiftDay } from '@dayweave/contracts/days';
 
 // 本机小模型可能把“后天”算错，或把“周末”擅自定成周日。
@@ -49,10 +50,11 @@ function resolveDate(text: string, today: string, suggestion: string | null) {
 
 const hourNames = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
 
+const clockPattern = /(凌晨|上午|中午|下午|傍晚|晚上|早上|晚)?\s*(\d{1,2}|十[一二]?|[零一二两三四五六七八九])(?:[:：](\d{2})|点(半|\d{1,2}分?|[一三]刻|[零一二两三四五六七八九十]+分?)?)/gu;
+
 function resolveTime(text: string, suggestion: GeneratedTaskDraft['time']) {
-  const pattern = /(凌晨|上午|中午|下午|傍晚|晚上|早上|晚)?\s*(\d{1,2}|十[一二]?|[零一二两三四五六七八九])(?:[:：](\d{2})|点(半|\d{1,2}分?|[一三]刻|[零一二两三四五六七八九十]+分?)?)/gu;
   // “买一点牛奶”中的数量不能遮住后面真正的钟点。
-  const clock = Array.from(text.matchAll(pattern)).find(([, period, hour, , part]) =>
+  const clock = Array.from(text.matchAll(clockPattern)).find(([, period, hour, , part]) =>
     period || hour !== '一' || part,
   );
 
@@ -97,4 +99,22 @@ export function reconcileDraft(text: string, today: string, draft: GeneratedTask
     : draft.title;
 
   return generatedTaskDraftSchema.parse({ ...draft, title, date, time: clock });
+}
+
+// 调整已有日程时只接受一个明确目标，避免取“周一或周二”的第一项，或误用家人称呼。
+export function reconcileAdjustment(text: string, today: string, suggestion: TaskAdjustment) {
+  const schedule = splitAdjustment(text).schedule.replace(/^([今明])([早晚])/u, '$1天$2上');
+  const day = /^(?:大后天|后天|明天|今天|[下本这]?(?:周|星期|礼拜)[一二三四五六日天]|(?:\d{4}[-年/]\d{1,2}[-月/]|\d{1,2}月)\d{1,2}[日号]?)/u.exec(schedule)?.[0];
+  const clock = schedule.slice(day?.length ?? 0).trim();
+  const date = day ? resolveDate(day, today, suggestion.date) : null;
+  const time = resolveTime(clock, null);
+  const hour = Number(time?.slice(0, 2));
+  const mismatch = /^(凌晨|早上|上午)/u.test(clock) ? hour >= 12
+    : /^中午/u.test(clock) ? hour < 11 || hour > 14 : /^(下午|傍晚|晚)/u.test(clock) && hour <= 12;
+
+  if ((day && !date) || (clock && (!time || mismatch || clock.match(clockPattern)?.[0] !== clock))) {
+    return { date: null, time: null };
+  }
+
+  return taskAdjustmentSchema.safeParse({ date, time }).data ?? { date: null, time: null };
 }

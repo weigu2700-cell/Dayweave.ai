@@ -2,6 +2,7 @@ import { editableTask, taskEditSchema, type TaskEdit } from "@dayweave/contracts
 import { TaskFields } from "@dayweave/ui/web/task-fields";
 import { ArrowRight } from "lucide-react";
 import { useRef, useState } from "react";
+import { AdjustmentBar, type SuggestEdit } from "./adjustment-bar";
 import type { Item, Person } from "./types";
 import styles from "./composer.module.css";
 
@@ -28,11 +29,12 @@ function changes(before: TaskEdit, next: TaskEdit, people: Person[]) {
   return rows;
 }
 
-export function TaskEditor({ item, people, busy, save, close }: {
+export function TaskEditor({ item, people, busy, save, suggest, close }: {
   item: Item;
   people: Person[];
   busy: boolean;
   save: EditTask;
+  suggest: SuggestEdit | undefined;
   close: () => void;
 }) {
   const original = editableTask(item);
@@ -63,6 +65,7 @@ export function TaskEditor({ item, people, busy, save, close }: {
 
   return (
     <fieldset ref={form} disabled={busy} className="grid min-w-0 gap-3">
+      {suggest && <AdjustmentBar draft={draft} change={setDraft} suggest={suggest} />}
       <input aria-label="记事标题" className="mt-0 h-10 border-slate-200 font-semibold" value={draft.title}
         onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
       <div className={styles.options}>

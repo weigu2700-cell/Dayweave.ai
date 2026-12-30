@@ -21,6 +21,7 @@ type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
   people: Person[];
   today: string;
   edit?: EditTask;
+  suggest?: ComponentProps<typeof TaskEditor>["suggest"];
   undo?: ReactNode;
   change: (item: Item, completed: boolean) => void;
   step: (item: Item, index: number, done: boolean) => void;
@@ -29,7 +30,7 @@ type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
   logout?: () => void;
 };
 
-export function Desk({ note, title, items, today, people, busy, generate, save, change, step, edit, undo, updateDemo, controls, logout }: Props) {
+export function Desk({ note, title, items, today, people, busy, generate, save, change, step, edit, suggest, undo, updateDemo, controls, logout }: Props) {
   const demo = !!updateDemo;
   const [view, setView] = useState({ selected: "今天", query: "" });
   const { selected, query } = view;
@@ -144,7 +145,7 @@ export function Desk({ note, title, items, today, people, busy, generate, save, 
                   {detail.date ?? "稍后安排"}
                 </button>
                 {edit ? (
-                  <TaskEditor key={detail.taskId} item={detail} busy={busy} people={people} save={edit} close={() => setPanel("")} />
+                  <TaskEditor key={detail.taskId} item={detail} busy={busy} people={people} save={edit} suggest={suggest} close={() => setPanel("")} />
                 ) : <span>{detail.title}</span>}
                 {updateDemo && people.map((p) => (
                   <Dialog.Close key={p.id} onClick={() => updateDemo({ ...detail, person: p, conflict: undefined })}>

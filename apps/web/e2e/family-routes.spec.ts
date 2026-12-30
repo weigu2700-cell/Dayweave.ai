@@ -572,6 +572,43 @@ test("改期冲突保留编辑内容，转交也必须使用原版本", async ({
   }]);
 });
 
+test("调整指令只生成改期和转交预览，撤销建议保留手填内容", async ({ page }) => {
+  const path = api + "/families/" + first.familyId;
+  const task = { title: "买菜", taskId: randomUUID(), category: "采购", date: null, completed: false, version: 1 };
+  const text = "改到明天下午四点，交给小雨";
+  const url = path + "/task-drafts";
+  const methods: string[] = [];
+  page.on("request", (request) => methods.push(request.method()));
+  await page.route(path + "/tasks", (route) => route.fulfill({ json: [task] }));
+  await page.route(url, (route) => route.fulfill({ status: 201, json: { date: "2027-01-12", time: "16:00" } }));
+  await page.goto("/families");
+  await login(page);
+  await page.getByRole("button", { name: /^稍后安排/ }).click();
+  await button(page, "编辑记事：买菜").click();
+  const dialog = page.getByRole("dialog");
+  const preview = dialog.getByRole("region", { name: "变更预览" });
+  const instruction = dialog.getByLabel("调整指令");
+  await dialog.getByLabel("记事标题").fill("买水果");
+  await instruction.fill(text);
+  const request = page.waitForRequest(url);
+  await button(page, "生成调整建议").click();
+  expect((await request).postDataJSON()).toEqual({ kind: "adjust", text, today: expect.any(String) });
+  await expect(preview).toContainText("2027-01-12");
+  await expect(preview).toContainText("16:00");
+  await expect(preview).toContainText("小雨");
+  await button(page, "撤销建议").click();
+  await expect(dialog.getByLabel("记事标题")).toHaveValue("买水果");
+  await expect(dialog.getByLabel("安排日期")).toHaveValue("");
+  await expect(dialog.getByLabel("负责人", { exact: true })).toHaveValue("");
+  await page.route(url, (route) => route.fulfill({ status: 201, json: { date: null, time: "15:30" } }));
+  await dialog.getByLabel("安排日期").fill("2027-02-01");
+  await instruction.fill("改到下午三点半");
+  await button(page, "生成调整建议").click();
+  await expect(preview).toContainText("15:30");
+  await expect(preview).toContainText("2027-02-01");
+  expect(methods).not.toContain("PATCH");
+});
+
 test("撤销使用保存后的版本，不能覆盖随后发生的编辑", async ({ page }) => {
   const url = api + "/families/" + first.familyId + "/tasks";
   const task = { title: "买菜", taskId: randomUUID(), category: "采购", date: null, completed: false, version: 1 };

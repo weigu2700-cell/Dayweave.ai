@@ -1,5 +1,5 @@
 import { createMemberLabel } from "@dayweave/ui";
-import { matchDraftAssignee } from "@dayweave/contracts/draft-assignee";
+import { matchDraftAssignee, matchTransfer } from "@dayweave/contracts/draft-assignee";
 import { localDay } from "@dayweave/contracts/days";
 import { ApiError } from "@/lib/http/client";
 import { editableTask, type CreateTask, type FamilyTask, type TaskEdit } from "@dayweave/contracts";
@@ -9,6 +9,7 @@ import { useLocalDay } from "../hooks/use-local-day";
 import { noteApi } from "../api/note";
 import { taskApi } from "../api/tasks";
 import { Desk } from "../desk/desk";
+import type { SuggestEdit } from "../desk/adjustment-bar";
 import type { Item } from "../desk/types";
 import type { FamilyPanel } from "./workspace";
 
@@ -65,6 +66,17 @@ export function TaskBoard({ family, token, members, run, busy, title, renderCont
 
     return draft;
   }
+
+  const suggest: SuggestEdit = async (text) => {
+    let result: Awaited<ReturnType<SuggestEdit>>;
+
+    await run(async () => {
+      const schedule = await api.adjust(text, localDay(new Date()));
+      result = { ...schedule, assigneeId: matchTransfer(text, members) };
+    });
+
+    return result;
+  };
 
   async function edit(task: FamilyTask, draft: TaskEdit, reverting = false) {
     let message = "未能确认，请刷新后核对。";
@@ -129,7 +141,7 @@ export function TaskBoard({ family, token, members, run, busy, title, renderCont
   return (
     <Desk note={note} title={title} people={people} items={items ?? []} busy={!tasks || busy || session.busy}
       today={today} save={save} generate={generate}
-      edit={edit}
+      edit={edit} suggest={suggest}
       undo={undo && (
         <div className="flex items-center gap-3 rounded-lg border border-blue-100 bg-white px-3 py-2 text-sm shadow-md">
           <span className="max-w-52 truncate">已修改「{undo.task.title}」</span>

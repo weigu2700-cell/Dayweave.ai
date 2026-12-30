@@ -1,9 +1,11 @@
+import { taskAdjustmentRequestSchema, taskAdjustmentSchema } from "@dayweave/contracts";
 import { familyTaskSchema, generatedTaskDraftSchema, generateTaskDraftRequestSchema, type CreateTask, type TaskChange } from "@dayweave/contracts";
 import type { FamilyId } from "@dayweave/contracts/identifiers";
 import { ApiError, request } from "@/lib/http/client";
 
 export function taskApi(token: string, familyId: FamilyId) {
   const path = `families/${familyId}/tasks`;
+  const drafts = "families/" + familyId + "/task-drafts";
   return {
     async list() {
       return familyTaskSchema.array().parse(await request(path, "GET", undefined, token));
@@ -17,7 +19,7 @@ export function taskApi(token: string, familyId: FamilyId) {
       }
 
       try {
-        const result = await request(`families/${familyId}/task-drafts`, "POST", input.data, token);
+        const result = await request(drafts, "POST", input.data, token);
         return generatedTaskDraftSchema.safeParse(result).data;
       } catch (error) {
         if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
@@ -26,6 +28,11 @@ export function taskApi(token: string, familyId: FamilyId) {
 
         return undefined;
       }
+    },
+
+    async adjust(text: string, today: string) {
+      const input = taskAdjustmentRequestSchema.parse({ kind: "adjust", text, today });
+      return taskAdjustmentSchema.parse(await request(drafts, "POST", input, token));
     },
 
     async create(draft: CreateTask) {
