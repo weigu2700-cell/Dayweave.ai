@@ -39,6 +39,8 @@ export function useWorkspace(
       } else if (cause instanceof ApiError && cause.status === 403) {
         setData(undefined);
         setError("当前账号无权操作，请刷新列表核对权限。");
+      } else if (cause instanceof ApiError && cause.status === 409) {
+        setError("内容已更新，请刷新后核对再修改。");
       } else if (cause instanceof ApiError && cause.status === 400) {
         setError("请检查输入内容，名称限 100 字，称呼限 50 字。");
       } else if (cause instanceof ZodError) {

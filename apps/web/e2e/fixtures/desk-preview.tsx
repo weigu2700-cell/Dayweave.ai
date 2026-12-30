@@ -29,7 +29,7 @@ const rows: (Pick<Item, "title" | "category"> & Partial<Item>)[] = [
   { title: "借绘本", category: "孩子", date: null, person: people[3] },
 ];
 const initial: Item[] = rows.map((row, i) =>
-  ({ taskId: String(i), completed: false, date: today, ...row }));
+  ({ taskId: String(i), version: 1, completed: false, date: today, ...row }));
 
 export function Preview() {
   const [items, setItems] = useState(initial);
@@ -48,7 +48,7 @@ export function Preview() {
         })}
         save={async (draft) => {
           const steps = draft.steps?.map((title) => ({ title, done: false }));
-          setItems((old) => [{ ...draft, steps, completed: false, taskId: crypto.randomUUID() }, ...old]);
+          setItems((old) => [{ ...draft, steps, version: 1, completed: false, taskId: crypto.randomUUID() }, ...old]);
           return true;
         }}
       />

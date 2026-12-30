@@ -1,4 +1,8 @@
+import assert from 'node:assert/strict';
 import { createFamilyResponseSchema, familyTaskSchema } from '@dayweave/contracts';
+import { sql } from 'drizzle-orm';
+import { withMigrationDatabase } from '../src/database/migrate.js';
+import { DrizzleTasksRepository } from '../src/modules/families/family-tasks.repository.js';
 import { FamilyInvitationsService } from '../src/modules/families/family-invitations.service.js';
 import { withFamilyHttp } from './fixtures/family-http.js';
 
@@ -76,8 +80,9 @@ it('keeps wall time with its day and changes both independently of completion', 
     const created = await owner('POST', url, { ...draft, time: '00:00' });
     const task = familyTaskSchema.parse(created.json());
     expect(task.time).toBe('00:00');
+    expect(task.version).toBe(1);
     const target = url + '/' + task.taskId;
-    const next = { date: '2027-12-31', time: '23:59' };
+    const next = { version: 1, date: '2027-12-31', time: '23:59' };
     expect((await other('PATCH', target, next)).statusCode).toBe(404);
 
     for (const fields of [
@@ -88,13 +93,50 @@ it('keeps wall time with its day and changes both independently of completion', 
       expect((await owner('PATCH', target, { ...next, ...fields })).statusCode).toBe(400);
     }
 
-    expect((await owner('PATCH', target, { date: null })).statusCode).toBe(400);
+    expect((await owner('PATCH', target, { version: 1, date: null })).statusCode).toBe(400);
+    expect((await owner('PATCH', target, { date: null, time: null })).statusCode).toBe(400);
+    expect((await owner('PATCH', target, { ...next, version: 0 })).statusCode).toBe(400);
     expect((await owner('GET', url)).json()).toEqual([task]);
     await owner('PATCH', target, { completed: true });
     const changed = await owner('PATCH', target, next);
-    expect(changed.json()).toEqual({ ...task, ...next, completed: true });
-    await owner('PATCH', target, { date: null, time: null });
+    expect(changed.json()).toEqual({ ...task, ...next, version: 2, completed: true });
+    await owner('PATCH', target, { version: 2, date: null, time: null });
     expect((await owner('GET', url)).json()).toEqual([
-      { ...task, date: null, time: null, completed: true },
+      { ...task, version: 3, date: null, time: null, completed: true },
     ]);
+  }));
+
+it('rejects a stale schedule after waiting for a concurrent edit to commit', () =>
+  withFamilyHttp(async ({ owner, db }) => {
+    const created = await owner('POST', '/api/families', home);
+    const { familyId } = createFamilyResponseSchema.parse(created.json());
+    const url = `/api/families/${familyId}/tasks`;
+    const task = familyTaskSchema.parse((await owner('POST', url, draft)).json());
+    const change = { version: 1, date: '2028-03-01', time: '14:30' };
+    const { rows: [reader] } = await db.execute<{ name: string; pid: number }>(
+      sql`SELECT current_schema() AS name, pg_backend_pid() AS pid`,
+    );
+    assert(reader);
+
+    await withMigrationDatabase('test', async (writer) => {
+      const { pending } = await writer.transaction(async (tx) => {
+        await tx.execute(sql`SET LOCAL search_path TO ${sql.identifier(reader.name)}`);
+        const saved = await new DrizzleTasksRepository(tx).update(familyId, task.taskId, change);
+        expect(saved).toMatchObject({ ...change, version: 2 });
+        const stale = { ...change, time: '16:00' };
+        const pending = Promise.resolve(owner('PATCH', url + '/' + task.taskId, stale));
+
+        await vi.waitFor(async () => {
+          const blocked = await tx.execute(sql`SELECT 1
+            WHERE pg_backend_pid() = ANY(pg_blocking_pids(${reader.pid}))`);
+          expect(blocked.rowCount).toBe(1);
+        });
+
+        return { pending };
+      });
+
+      expect((await pending).statusCode).toBe(409);
+    });
+
+    expect((await owner('GET', url)).json()).toEqual([{ ...task, ...change, version: 2 }]);
   }));

@@ -488,7 +488,7 @@ test("收起加入表单会清空邀请码和称呼，重新填写后可以加�
 test("分类添加、勾选、取消完成与切换家庭", async ({ page }) => {
   const url = api + "/families/" + first.familyId + "/tasks";
   const draft = { title: "买燕麦", category: "采购", date: null };
-  const task = { ...draft, taskId: randomUUID(), completed: false };
+  const task = { ...draft, taskId: randomUUID(), version: 1, completed: false };
   let loads = 0;
   const reply = Promise.withResolvers<void>();
 
@@ -533,10 +533,46 @@ test("分类添加、勾选、取消完成与切换家庭", async ({ page }) => 
   await expect(page.getByLabel("记事标题")).toHaveValue("");
 });
 
+test("改期冲突保留编辑内容，转交也必须使用原版本", async ({ page }) => {
+  const url = api + "/families/" + first.familyId + "/tasks";
+  const task = { title: "买燕麦", taskId: randomUUID(), category: "采购", date: null, completed: false, version: 7 };
+  const target = url + "/" + task.taskId;
+  const writes: unknown[] = [];
+
+  await page.route(url, (route) => route.fulfill({ json: [task] }));
+
+  await page.route(url + "/**", (route) => {
+    writes.push(route.request().postDataJSON());
+    return route.fulfill({ status: 409 });
+  });
+
+  await page.goto("/families");
+  await login(page);
+  await page.getByRole("button", { name: /^稍后安排/ }).click();
+  await button(page, "调整安排：买燕麦").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("安排日期").fill("2027-01-12");
+  await dialog.getByLabel("安排时间").fill("16:30");
+  await button(page, "保存安排").click();
+  await expect(dialog.getByRole("alert")).toContainText("刷新后核对");
+  await expect(dialog.getByLabel("安排日期")).toHaveValue("2027-01-12");
+  await expect(dialog.getByLabel("安排时间")).toHaveValue("16:30");
+  const assigned = page.waitForResponse(target + "/assignee");
+  await button(page, "交给小雨").click();
+  await assigned;
+  await expect(page.getByRole("alert").filter({ hasText: "内容已更新" })).toBeVisible();
+  await expect(button(page, "调整安排：买燕麦")).toHaveText("待安排");
+  await expect(button(page, "买燕麦的负责人：待认领")).toBeVisible();
+  expect(writes).toEqual([
+    { version: 7, date: "2027-01-12", time: "16:30" },
+    { version: 7, assigneeId: first.memberId },
+  ]);
+});
+
 test("切换后到达的旧列表不会覆盖当前家庭", async ({ page }) => {
   const url = api + "/families/" + first.familyId + "/tasks";
   const reply = Promise.withResolvers<void>();
-  const old = { taskId: randomUUID(), title: "旧家庭", category: "家务", date: null, completed: false };
+  const old = { taskId: randomUUID(), title: "旧家庭", category: "家务", date: null, version: 1, completed: false };
 
   await page.route(url, async (route) => {
     await reply.promise;
@@ -692,7 +728,7 @@ test("从原文预选负责人和生成子项，可撤销，确认时保留手�
     }
 
     writes.push(route.request().postDataJSON());
-    return route.fulfill({ status: 201, json: { ...confirmed, taskId: randomUUID(), completed: false, steps } });
+    return route.fulfill({ status: 201, json: { ...confirmed, taskId: randomUUID(), version: 1, completed: false, steps } });
   });
 
   await page.goto("/families");
