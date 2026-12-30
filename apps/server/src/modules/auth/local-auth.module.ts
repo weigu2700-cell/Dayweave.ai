@@ -4,6 +4,10 @@ import { DatabaseModule } from '../../database/database.module.js';
 import { Database } from '../../database/database.provider.js';
 import { FamiliesController } from '../families/families.controller.js';
 import { FamiliesModule } from '../families/families.module.js';
+import {
+  AcceptInvitationController,
+  FamilyInvitationsController,
+} from '../families/family-invitations.controller.js';
 import { FamilyMembersController } from '../families/family-members.controller.js';
 import { SessionsModule } from '../sessions/sessions.module.js';
 import { EmailLoginController } from './email-login.controller.js';
@@ -19,6 +23,8 @@ import { SessionController } from './session.controller.js';
     SessionController,
     FamiliesController,
     FamilyMembersController,
+    FamilyInvitationsController,
+    AcceptInvitationController,
   ],
   providers: [
     LocalInbox,

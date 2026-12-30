@@ -10,12 +10,15 @@ import type { Environment } from './environment.js';
 function familyMethods(path: string) {
   if (path === '/api/families') return ['GET', 'HEAD', 'POST'];
   if (/^\/api\/families\/[^/]+$/.test(path)) return ['GET', 'HEAD'];
-  if (/^\/api\/families\/[^/]+\/members$/.test(path))
+  if (/^\/api\/families\/[^/]+\/(?:members|invitations)$/.test(path))
     return ['GET', 'HEAD', 'POST'];
   if (/^\/api\/families\/[^/]+\/members\/[^/]+$/.test(path))
     return ['PATCH', 'DELETE'];
   if (/^\/api\/families\/[^/]+\/members\/[^/]+\/leave$/.test(path))
     return ['POST'];
+  if (/^\/api\/families\/[^/]+\/invitations\/[^/]+$/.test(path))
+    return ['DELETE'];
+  if (path === '/api/family-invitations/accept') return ['POST'];
   return undefined;
 }
 
