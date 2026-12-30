@@ -1,4 +1,4 @@
-import type { FamilyMemberSummary, TaskDraft } from "@dayweave/contracts";
+import type { FamilyMemberSummary, FamilyRole, TaskDraft } from "@dayweave/contracts";
 
 export const brand = { name: "DayWeave", suffix: ".ai", accent: "#14675d" };
 
@@ -10,6 +10,11 @@ export const categoryNames = {
 export const categoryColors = {
   家务: "#3e9b7d", 采购: "#db9145", 孩子: "#916dcf", 出游: "#538bcf", 其他: "#9297a8",
 } satisfies Record<Category, string>;
+
+export const roleLabels = {
+  owner: "所有者",
+  member: "普通成员",
+} satisfies Record<FamilyRole, string>;
 
 export function avatarInitial(name: string) {
   return Array.from(name.trim())[0] ?? "";

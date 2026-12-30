@@ -12,9 +12,9 @@
     "./web/category-icon": "./src/web/category-icon.tsx",
     "./web/avatar": "./src/web/avatar.tsx",
     "./web/confirm-action": "./src/web/confirm-action.tsx",
-    "./web/schedule-fields": "./src/web/schedule-fields.tsx",
-    "./web/task-fields": "./src/web/task-fields.tsx",
-    "./web/step-editor": "./src/web/step-editor.tsx",
+    "./web/schedule-fields": "./src/web/tasks/schedule-fields.tsx",
+    "./web/task-fields": "./src/web/tasks/task-fields.tsx",
+    "./web/step-editor": "./src/web/tasks/step-editor.tsx",
     "./web/tick": "./src/web/tick.tsx",
     "./native/brand": "./src/native/brand.tsx"
   },
