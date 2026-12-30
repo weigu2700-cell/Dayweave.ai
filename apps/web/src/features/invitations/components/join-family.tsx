@@ -28,6 +28,7 @@ export function JoinFamily({ token, run, refresh }: JoinProps) {
           event.preventDefault();
           const form = event.currentTarget;
           setError("");
+
           void run(async () => {
             try {
               const id = await joinFamily(token, new FormData(form));
@@ -35,11 +36,19 @@ export function JoinFamily({ token, run, refresh }: JoinProps) {
               form.closest("details")?.removeAttribute("open");
               await refresh(id, "已加入家庭");
             } catch (cause) {
-              if (!(cause instanceof ApiError)) throw cause;
-              if (cause.status === 409) setError("你已在这个家庭中。");
-              else if (cause.status === 404) setError("邀请已失效，请索取新邀请码。");
-              else if (cause.status === 400) setError("请检查邀请码和称呼。");
-              else throw cause;
+              if (!(cause instanceof ApiError)) {
+                throw cause;
+              }
+
+              if (cause.status === 409) {
+                setError("你已在这个家庭中。");
+              } else if (cause.status === 404) {
+                setError("邀请已失效，请索取新邀请码。");
+              } else if (cause.status === 400) {
+                setError("请检查邀请码和称呼。");
+              } else {
+                throw cause;
+              }
             }
           });
         }}

@@ -23,16 +23,26 @@ export function Members({ token, family, members, run, refresh }: MemberProps) {
   }
 
   function remove(member: FamilyMemberSummary) {
-    if (!confirm(`确定将「${label(member)}」移出「${family.name}」？`)) return;
+    if (!confirm(`确定将「${label(member)}」移出「${family.name}」？`)) {
+      return;
+    }
+
     void run(async () => {
       await api.remove(member.memberId);
-      if (editing?.memberId === member.memberId) setEditing(null);
+
+      if (editing?.memberId === member.memberId) {
+        setEditing(null);
+      }
+
       await refresh(family.familyId, "成员已移除");
     });
   }
 
   function leave() {
-    if (!confirm(`确定退出「${family.name}」？重新加入需要新的邀请。`)) return;
+    if (!confirm(`确定退出「${family.name}」？重新加入需要新的邀请。`)) {
+      return;
+    }
+
     void run(async () => {
       await api.leave();
       await refresh(undefined, "已退出家庭");
@@ -77,10 +87,18 @@ export function Members({ token, family, members, run, refresh }: MemberProps) {
           onSubmit={(event) => {
             event.preventDefault();
             const input = new FormData(event.currentTarget).get("displayName");
-            if (typeof input !== "string") return;
+
+            if (typeof input !== "string") {
+              return;
+            }
+
             void run(async () => {
-              if (editing) await api.rename(editing.memberId, input);
-              else await api.add(input);
+              if (editing) {
+                await api.rename(editing.memberId, input);
+              } else {
+                await api.add(input);
+              }
+
               setEditing(null);
               await refresh(family.familyId, editing ? "称呼已更新" : "成员已添加");
             });

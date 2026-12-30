@@ -15,6 +15,7 @@ export function CreateFamilyForm({ token, empty, run, refresh }: CreateFamilyPro
         onSubmit={(event) => {
           event.preventDefault();
           const form = event.currentTarget;
+
           void run(async () => {
             const id = await createFamily(token, new FormData(form));
             form.reset();

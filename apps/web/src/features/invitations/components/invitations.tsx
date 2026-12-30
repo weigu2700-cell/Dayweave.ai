@@ -14,7 +14,10 @@ export function Invitations({ token, familyId, run }: InvitationsProps) {
   const [created, setCreated] = useState<CreateFamilyInvitationResponse>();
 
   useEffect(() => {
-    if (!created) return;
+    if (!created) {
+      return;
+    }
+
     const timer = setTimeout(
       () => setCreated(undefined),
       Date.parse(created.expiresAt) - Date.now(),
@@ -29,7 +32,10 @@ export function Invitations({ token, familyId, run }: InvitationsProps) {
   }
 
   function revoke(id: string) {
-    if (!confirm(`确定撤销邀请 ${id.slice(0, 8)}？撤销后将无法使用。`)) return;
+    if (!confirm(`确定撤销邀请 ${id.slice(0, 8)}？撤销后将无法使用。`)) {
+      return;
+    }
+
     void run(async () => {
       await api.revoke(id);
       setList((items) => items?.filter((item) => item.invitationId !== id));
@@ -77,6 +83,7 @@ function InvitationCode({
   close: () => void;
 }) {
   const [copyStatus, setCopyStatus] = useState("");
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(created.token);

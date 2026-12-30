@@ -9,6 +9,7 @@ const SessionContext = createContext<ReturnType<typeof useSessionState> | null>(
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const state = useSessionState();
+
   if (state.session === undefined) {
     return (
       <main className="grid min-h-dvh place-content-center gap-4">
@@ -28,13 +29,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
 export function useSession() {
   const state = use(SessionContext);
-  if (!state) throw new Error("缺少 SessionProvider");
+
+  if (!state) {
+    throw new Error("缺少 SessionProvider");
+  }
+
   return state;
 }
 
 export function useRequiredSession() {
   const { session, signOut, logout, busy, message } = useSession();
-  if (!session) redirect(routes.login);
+
+  if (!session) {
+    redirect(routes.login);
+  }
+
   const { token } = session;
   return { token, onExpired: () => signOut(token), logout, busy, message };
 }
