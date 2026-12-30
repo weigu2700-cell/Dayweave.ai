@@ -342,3 +342,112 @@ test("手机上可添加无账号成员、取消改名并保存新称呼", async
   await expect(page.getByText("雨点", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test("撤销邀请时可取消，确认后仅删除对应邀请", async ({ page }) => {
+  await page.goto("/families");
+  await login(page);
+  const url = `${api}/families/${first.familyId}/invitations`;
+  const invitation = { invitationId: randomUUID(), createdAt: new Date().toISOString(), expiresAt };
+  const writes: string[] = [];
+
+  await page.route(`${api}/**`, (route) => {
+    const request = route.request();
+
+    if (request.method() !== "GET") {
+      writes.push(`${request.method()} ${request.url()}`);
+      expect(request.postData()).toBeNull();
+      return route.fulfill({ status: 204 });
+    }
+
+    if (request.url() === url) {
+      return route.fulfill({ json: [invitation] });
+    }
+
+    return route.fallback();
+  });
+
+  await page.getByRole("link", { name: "邀请管理" }).click();
+  await button(page, "查看有效邀请").click();
+  const trigger = button(page, "撤销邀请");
+  const dialog = page.getByRole("alertdialog");
+  await trigger.click();
+  await expect(dialog).toContainText(invitation.invitationId.slice(0, 8));
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await expect(trigger).toBeFocused();
+  expect(writes).toEqual([]);
+
+  await trigger.click();
+  await dialog.getByRole("button", { name: "确认撤销" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("暂无有效邀请")).toBeVisible();
+  await expect(trigger).toHaveCount(0);
+  expect(writes).toEqual([`DELETE ${url}/${invitation.invitationId}`]);
+});
+
+test("关闭后立即清除邀请码，刷新摘要不会带回明文", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/families");
+  await login(page);
+  await page.getByRole("link", { name: new RegExp(second.name) }).click();
+  await expect(page.getByRole("heading", { name: second.name })).toBeVisible();
+  await showCode(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await button(page, "关闭").click();
+  await expect(page.locator("code")).toHaveCount(0);
+  const url = api + familyPath + "/invitations";
+  const item = { invitationId: randomUUID(), createdAt: new Date().toISOString(), expiresAt };
+  await page.route(url, (route) => route.fulfill({ json: [item] }));
+  await button(page, "查看有效邀请").click();
+  await expect(button(page, "撤销邀请")).toBeVisible();
+  await page.route(url, (route) => route.fulfill({ json: [] }));
+  await button(page, "刷新邀请").click();
+  await expect(page.getByText("暂无有效邀请")).toBeVisible();
+  await expect(page.locator("code")).toHaveCount(0);
+  await expect(page.getByRole("main")).not.toContainText("i".repeat(43));
+});
+
+test("收起加入表单会清空邀请码和称呼，重新填写后可以加入", async ({ page }) => {
+  const joined = { ...second, role: "member" };
+  let accepted = 0;
+
+  await page.route(api + "/families", (route) =>
+    route.fulfill({ json: accepted ? [first, joined] : [first] }),
+  );
+  await page.route(api + familyPath, (route) =>
+    accepted ? route.fulfill({ json: joined }) : route.fulfill({ status: 404 }),
+  );
+  await page.goto("/families");
+  await login(page);
+  await expect(page.getByRole("link", { name: new RegExp(second.name) })).toHaveCount(0);
+  const summary = page.getByText("加入家庭", { exact: true });
+  const code = page.getByLabel("邀请码", { exact: true });
+  const name = page.getByLabel("加入后的称呼");
+  const token = "b".repeat(43);
+  await summary.click();
+  await code.fill(token);
+  await name.fill("旧称呼");
+  await summary.click();
+  await expect(code).toHaveValue("");
+  await summary.click();
+  await expect(name).toHaveValue("");
+  await code.fill(token);
+  await name.fill("小雨");
+
+  await page.route(api + "/family-invitations/accept", (route) => {
+    accepted++;
+    expect(route.request().method()).toBe("POST");
+    expect(route.request().postDataJSON()).toEqual({ displayName: "小雨", token });
+    return route.fulfill({ status: 201, json: { familyId: second.familyId, memberId: second.memberId } });
+  });
+
+  await button(page, "确认加入").click();
+  await expect(page).toHaveURL(familyPath);
+  await expect(page.getByRole("heading", { name: second.name })).toBeVisible();
+  expect(accepted).toBe(1);
+  await expect(page.getByRole("link", { name: "邀请管理" })).toHaveCount(0);
+  await expect(code).toHaveValue("");
+});
