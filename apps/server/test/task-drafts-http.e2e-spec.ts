@@ -121,6 +121,59 @@ it('grounds the draft in the supplied day, clock and destination without saving'
     expect((await owner('GET', family + '/tasks')).json()).toEqual([]);
   }));
 
+it('grounds a yearless calendar date in the supplied local day for drafts and adjustments', () =>
+  withFamilyHttp(async ({ owner }) => {
+    const created = await owner('POST', '/api/families', home);
+    const { familyId } = createFamilyResponseSchema.parse(created.json());
+    const url = '/api/families/' + familyId + '/task-drafts';
+
+    for (const [today, day, suggested, date] of [
+      ['2026-12-30', '1月2日', '2026-01-02', '2027-01-02'],
+      ['2026-12-30', '12月30号', null, '2026-12-30'],
+      ['2026-12-30', '12月31日', '2029-12-31', '2026-12-31'],
+      ['2027-12-31', '2月29日', null, '2028-02-29'],
+      ['2026-12-30', '2月30日', null, null],
+      ['2026-12-30', '1月2日或1月3日', null, null],
+      ['9999-12-31', '1月1日', null, null],
+      ['2026-12-30', '2026年1月2日', null, '2026-01-02'],
+    ] as const) {
+      const schedule = { date: suggested, time: null };
+      const expected = { date, time: date ? '10:00' : null };
+      const text = day + '10:00';
+      content = JSON.stringify({ ...draft, ...schedule });
+      const result = await owner('POST', url, { today, text: text + '买桃子' });
+      expect(result.statusCode).toBe(201);
+      expect(result.json()).toEqual({ ...draft, ...expected });
+
+      content = JSON.stringify(schedule);
+      const adjustment = await owner('POST', url, { today, text: '改到' + text, kind: 'adjust' });
+      expect(adjustment.statusCode).toBe(201);
+      expect(adjustment.json()).toEqual(expected);
+    }
+  }));
+
+it('distinguishes a second date from a numbered destination after the first date', () =>
+  withFamilyHttp(async ({ owner }) => {
+    const created = await owner('POST', '/api/families', home);
+    const { familyId } = createFamilyResponseSchema.parse(created.json());
+    const url = '/api/families/' + familyId + '/task-drafts';
+    const today = '2026-12-30';
+
+    for (const [text, date] of [
+      ['1月2日到3号楼取快递', '2027-01-02'],
+      ['1月2号到2号航站楼接机', '2027-01-02'],
+      ['1月2日或者1月3日买桃子', null],
+      ['1月2日-1月5日出游', null],
+      ['1月2日到5日出游', null],
+      ['1月2号或3号买桃子', null],
+    ] as const) {
+      content = JSON.stringify({ ...draft, title: text, date: null });
+      const result = await owner('POST', url, { today, text });
+      expect(result.statusCode).toBe(201);
+      expect(result.json()).toMatchObject({ date });
+    }
+  }));
+
 it('preserves details and never treats quantities as dates or clocks', () =>
   withFamilyHttp(async ({ owner }) => {
     const created = await owner('POST', '/api/families', home);
@@ -128,6 +181,7 @@ it('preserves details and never treats quantities as dates or clocks', () =>
 
     for (const [text, title, date, time, expected] of [
       ['周末去湖边野餐，带风筝和折叠椅', '野餐，带风筝和折叠椅', null, null, '去湖边野餐，带风筝和折叠椅'],
+      ['明天上午九点二十去邮局寄包裹', '寄包裹', draft.date, '09:20', '去邮局寄包裹'],
       ['明天上午九点二十取快递', '取快递', draft.date, '09:20', '取快递'],
       ['明天买一点牛奶，下午四点取', '买一点牛奶', draft.date, '16:00', '买一点牛奶'],
       ['明天下午四点零五分取快递', '取快递', draft.date, '16:05', '取快递'],
@@ -169,6 +223,7 @@ it('never follows redirects or publishes invalid or unavailable model results', 
     for (const [code, value] of [
       [200, '无效输出'], [200, JSON.stringify({ ...draft, completed: true })],
       [200, JSON.stringify({ ...draft, time: '24:01' })],
+      [200, JSON.stringify({ ...draft, date: null, time: 'null' })],
       [200, JSON.stringify({ ...draft, date: null, time: '12:00' })],
       [200, JSON.stringify({ ...draft, assigneeId: familyId })],
       [200, JSON.stringify({ ...draft, steps: [{ title: '桃子', done: true }] })],
@@ -185,7 +240,7 @@ it('never follows redirects or publishes invalid or unavailable model results', 
 
     app.get(ConfigService).set('LOCAL_AI_MODEL', '');
     expect((await generate()).statusCode).toBe(503);
-    expect(calls).toHaveLength(10);
+    expect(calls).toHaveLength(11);
     expect((await owner('GET', family + '/tasks')).json()).toEqual([]);
   }));
 
