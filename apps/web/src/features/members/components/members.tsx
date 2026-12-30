@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FamilyMemberSummary, FamilySummary } from "@dayweave/contracts";
-import { createMemberLabel } from "@dayweave/ui";
+import { createMemberLabel, roleLabels } from "@dayweave/ui";
+import { Avatar } from "@dayweave/ui/web/avatar";
 import { ConfirmAction } from "@dayweave/ui/web/confirm-action";
 import { memberApi } from "../api/members";
 import { permissions } from "../permissions";
@@ -62,23 +63,22 @@ export function Members({ token, family, members, run, refresh }: MemberProps) {
         {members.map((member) => {
           const allowed = permissions(family, member);
           const color = avatarColors[member.memberId.charCodeAt(0) % avatarColors.length];
-          const role = member.role === "owner" ? "所有者" : "普通成员";
 
           return (
             <li key={member.memberId} className="flex flex-wrap items-center gap-1 py-3">
-              <span
-                aria-hidden="true"
-                className={`mr-2 grid size-9 place-items-center rounded-full font-semibold ${color}`}
-              >
-                {Array.from(member.displayName)[0]}
-              </span>
+              <Avatar
+                decorative
+                name={member.displayName}
+                size={36}
+                className={`mr-2 font-semibold ${color}`}
+              />
               <div className="mr-auto min-w-0 flex-1 basis-16 wrap-anywhere">
                 <strong>
                   {label(member)}
                   {allowed.self && "（我）"}
                 </strong>
                 <p className="mt-0.5 text-xs text-muted">
-                  {member.hasAccount ? role : "无账号成员"}
+                  {member.hasAccount ? roleLabels[member.role] : "无账号成员"}
                 </p>
               </div>
               {allowed.rename && (

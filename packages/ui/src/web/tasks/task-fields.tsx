@@ -1,8 +1,8 @@
 import { taskDraftSchema, type CreateTask } from "@dayweave/contracts";
 import { memberIdSchema } from "@dayweave/contracts/identifiers";
 import { ChevronDown, UserRound } from "lucide-react";
-import { categoryColors } from "../index";
-import { Avatar } from "./avatar";
+import { categoryColors } from "../../index";
+import { Avatar } from "../avatar";
 import { ScheduleFields } from "./schedule-fields";
 import { control, TaskField } from "./task-field";
 

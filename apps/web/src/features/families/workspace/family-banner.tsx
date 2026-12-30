@@ -1,5 +1,5 @@
 import type { FamilySummary } from "@dayweave/contracts";
-import { roleLabel } from "./labels";
+import { roleLabels } from "@dayweave/ui";
 import styles from "./family-banner.module.css";
 
 export function FamilyBanner({ family, title }: { family: FamilySummary | null; title: string }) {
@@ -10,7 +10,7 @@ export function FamilyBanner({ family, title }: { family: FamilySummary | null; 
         <p className="mb-3 text-xs font-semibold tracking-widest text-teal-100">我的家庭</p>
         <h1 className="font-display text-2xl md:text-4xl">{title}</h1>
         <p className="mt-2 text-sm">
-          {family ? `${family.displayName} · ${roleLabel(family)}` : "创建或加入家庭"}
+          {family ? `${family.displayName} · ${roleLabels[family.role]}` : "创建或加入家庭"}
         </p>
       </div>
     </header>
