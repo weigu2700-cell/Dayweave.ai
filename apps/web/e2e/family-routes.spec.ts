@@ -591,7 +591,7 @@ test("调整指令只生成改期和转交预览，撤销建议保留手填内�
   await dialog.getByLabel("记事标题").fill("买水果");
   await instruction.fill(text);
   const request = page.waitForRequest(url);
-  await button(page, "生成调整建议").click();
+  await instruction.press("Enter");
   expect((await request).postDataJSON()).toEqual({ kind: "adjust", text, today: expect.any(String) });
   await expect(preview).toContainText("2027-01-12");
   await expect(preview).toContainText("16:00");
@@ -606,6 +606,29 @@ test("调整指令只生成改期和转交预览，撤销建议保留手填内�
   await button(page, "生成调整建议").click();
   await expect(preview).toContainText("15:30");
   await expect(preview).toContainText("2027-02-01");
+  expect(methods).not.toContain("PATCH");
+});
+
+test("长清单滚动时可直接取消编辑，不改变原记事", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 600 });
+  const methods: string[] = [];
+  page.on("request", (request) => methods.push(request.method()));
+  const steps = Array.from({ length: 20 }, (_, index) => ({ title: "清单项" + index, done: false }));
+  const task = { title: "采购", taskId: randomUUID(), category: "采购", date: null, completed: false, version: 1, steps };
+  await page.route(api + "/families/" + first.familyId + "/tasks", (route) => route.fulfill({ json: [task] }));
+  await page.goto("/families");
+  await login(page);
+  await page.getByRole("button", { name: /^稍后安排/ }).click();
+  const open = button(page, "编辑记事：采购");
+  await open.click();
+  const dialog = page.getByRole("dialog", { name: "记事详情" });
+  const last = dialog.getByLabel("子项 20", { exact: true });
+  await last.fill("物品".repeat(50));
+  await expect(button(page, "确认修改")).toBeInViewport({ ratio: 1 });
+  await expect(button(page, "关闭")).toBeInViewport({ ratio: 1 });
+  await button(page, "取消").click();
+  await open.click();
+  await expect(last).toHaveValue("清单项19");
   expect(methods).not.toContain("PATCH");
 });
 

@@ -1,5 +1,5 @@
 import type { TaskAdjustment, TaskEdit } from "@dayweave/contracts";
-import { Sparkles, Undo2 } from "lucide-react";
+import { ArrowUp, LoaderCircle, Sparkles, Undo2 } from "lucide-react";
 import { useState } from "react";
 import styles from "./composer.module.css";
 
@@ -12,12 +12,15 @@ export function AdjustmentBar({ draft, change, suggest }: {
   change: (value: TaskEdit) => void;
   suggest: SuggestEdit;
 }) {
+  const [pending, setPending] = useState(false);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const [undo, setUndo] = useState<Adjustment>();
 
   async function generate() {
+    setPending(true);
     const result = await suggest(text.trim());
+    setPending(false);
 
     if (!result) {
       setError("未能生成建议，请重试或手动修改。");
@@ -52,12 +55,18 @@ export function AdjustmentBar({ draft, change, suggest }: {
 
   return (
     <>
-      <div className={styles.bar}>
+      <div className={styles.bar} aria-busy={pending}>
+        <Sparkles className="shrink-0 text-[#4779ee]" size={16} aria-hidden />
         <input aria-label="调整指令" placeholder="改到明天下午四点，交给小林" value={text}
-          onChange={(event) => setText(event.target.value)} />
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing && text.trim() && !pending) {
+              void generate();
+            }
+          }} />
         {undo && <button aria-label="撤销建议" title="撤销建议" onClick={() => revert(undo)}><Undo2 size={16} /></button>}
         <button aria-label="生成调整建议" title="生成调整建议" disabled={!text.trim()} onClick={generate}>
-          <Sparkles size={16} />
+          {pending ? <LoaderCircle className="motion-safe:animate-spin" size={16} /> : <ArrowUp size={16} />}
         </button>
       </div>
       {error && <span role="alert" className="text-sm text-slate-600">{error}</span>}
