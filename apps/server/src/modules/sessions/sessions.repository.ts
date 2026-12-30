@@ -54,10 +54,20 @@ export class SessionsRepository {
   }
 
   async revoke(tokenHash: string): Promise<boolean> {
-    const result = await this.database.db
-      .update(sessions)
-      .set({ revokedAt: sql`statement_timestamp()` })
-      .where(validSession(tokenHash));
-    return result.rowCount === 1;
+    return this.database.db.transaction(async (tx) => {
+      // 行锁等待可能跨过到期时间，更新时用新语句的数据库时间复查。
+      const [locked] = await tx
+        .select({ expiresAt: sessions.expiresAt })
+        .from(sessions)
+        .where(validSession(tokenHash))
+        .for('update');
+      if (!locked) return false;
+
+      const result = await tx
+        .update(sessions)
+        .set({ revokedAt: sql`statement_timestamp()` })
+        .where(validSession(tokenHash));
+      return result.rowCount === 1;
+    });
   }
 }
