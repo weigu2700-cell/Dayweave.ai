@@ -536,6 +536,8 @@ test("分类添加、勾选、取消完成与切换家庭", async ({ page }) => 
 test("键盘切换生活空间，可收起卡片再切回今天", async ({ page }) => {
   await page.goto("/families");
   await login(page);
+  await page.setViewportSize({ width: 1440, height: 840 });
+  await button(page, "切换侧栏").click();
   await button(page, "按空间").press("Enter");
   const menu = page.getByRole("menu", { name: "生活空间" });
   await menu.getByRole("menuitem", { name: "家庭采购" }).press("Enter");
@@ -543,7 +545,7 @@ test("键盘切换生活空间，可收起卡片再切回今天", async ({ page 
   await expect(page.getByRole("heading", { name: "今天", exact: true })).toHaveCount(0);
   await button(page, "收起家庭采购").click();
   await expect(button(page, "展开家庭采购")).toHaveAttribute("aria-expanded", "false");
-  await page.getByTitle("查看今天", { exact: true }).click();
+  await button(page, "回到今天").click();
   await expect(page.getByRole("heading", { name: "今天" })).toBeVisible();
 });
 
@@ -564,7 +566,7 @@ test("改期冲突保留编辑内容，转交也必须使用原版本", async ({
   await page.goto("/families");
   await login(page);
   await page.getByRole("button", { name: /^稍后安排/ }).click();
-  await button(page, "调整安排：买燕麦").click();
+  await button(page, "编辑记事：买燕麦").click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("安排日期").fill("2027-01-12");
   await dialog.getByLabel("安排时间").fill("16:30");
@@ -577,7 +579,7 @@ test("改期冲突保留编辑内容，转交也必须使用原版本", async ({
   await expect(dialog.getByLabel("安排时间")).toHaveValue("16:30");
   await expect(dialog.getByLabel("负责人", { exact: true })).toHaveValue(first.memberId);
   await button(page, "关闭").click();
-  await expect(button(page, "调整安排：买燕麦")).toHaveText("待安排");
+  await expect(button(page, "编辑记事：买燕麦")).toContainText("待安排");
   await button(page, "编辑记事：买燕麦").click();
   await expect(dialog.getByLabel("负责人", { exact: true })).toHaveValue(latest.assigneeId);
   expect(writes).toEqual([{
@@ -603,6 +605,8 @@ test("调整指令只生成改期和转交预览，撤销建议保留手填内�
   const preview = dialog.getByRole("region", { name: "变更预览" });
   const instruction = dialog.getByLabel("调整指令");
   await dialog.getByLabel("记事标题").fill("买水果");
+  await instruction.fill("选字中");
+  await instruction.dispatchEvent("keydown", { key: "Enter", keyCode: 229 });
   await instruction.fill(text);
   const request = page.waitForRequest(url);
   await instruction.press("Enter");
@@ -643,6 +647,12 @@ test("长清单滚动时可直接取消编辑，不改变原记事", async ({ pa
   await button(page, "取消").click();
   await open.click();
   await expect(last).toHaveValue("清单项19");
+  await last.fill("关闭时不提交");
+  await button(page, "确认修改").focus();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Enter");
+  // 焦点已回到入口时，Enter 会重开详情。两种情况都必须丢弃旧草稿。
+  await expect(page.locator('input[value="关闭时不提交"]')).toHaveCount(0);
   expect(methods).not.toContain("PATCH");
 });
 
@@ -709,8 +719,13 @@ test("生成失败保留手填，重试后可撤销，确认前不会保存", as
   const path = api + "/families/" + first.familyId;
   const title = page.getByLabel("记事标题");
   let writes = 0;
+  let generations = 0;
 
   page.on("request", (request) => {
+    if (request.url() === path + "/task-drafts") {
+      generations++;
+    }
+
     if (request.method() === "POST" && request.url() === path + "/tasks") {
       writes++;
     }
@@ -722,25 +737,31 @@ test("生成失败保留手填，重试后可撤销，确认前不会保存", as
   await page.route(path + "/task-drafts", (route) => route.fulfill({ status: 503 }), { times: 1 });
   await page.goto("/families");
   await login(page);
-  await title.fill("去超市买牛奶");
+  await expect(button(page, "智能生成")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /智能添加|生成.+草稿/ })).toHaveCount(0);
+  await title.fill("去超市");
+  await title.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+  await title.press("Shift+Enter");
+  await title.pressSequentially("买牛奶");
   await button(page, "添加子项").click();
   const step = page.getByLabel("子项 1", { exact: true });
   await step.fill("不发给模型");
   const assignee = page.getByLabel("负责人", { exact: true });
   await assignee.selectOption(first.memberId);
   const generate = page.waitForRequest(path + "/task-drafts");
-  await button(page, "智能生成").click();
-  expect((await generate).postDataJSON()).toEqual({ text: "去超市买牛奶", today: expect.any(String) });
+  await title.press("Enter");
+  expect((await generate).postDataJSON()).toEqual({ text: "去超市\n买牛奶", today: expect.any(String) });
   await expect(page.getByRole("alert").filter({ hasText: "未能生成" })).toBeVisible();
-  await expect(title).toHaveValue("去超市买牛奶");
+  await expect(title).toHaveValue("去超市\n买牛奶");
   await button(page, "智能生成").click();
   await expect(title).toHaveValue("买牛奶");
   await expect(assignee).toHaveValue(first.memberId);
   await expect(step).toHaveValue("不发给模型");
   await expect(page.getByLabel("分类", { exact: true })).toHaveValue("采购");
   await button(page, "撤销生成").click();
-  await expect(title).toHaveValue("去超市买牛奶");
+  await expect(title).toHaveValue("去超市\n买牛奶");
   await expect(step).toHaveValue("不发给模型");
+  expect(generations).toBe(2);
   expect(writes).toBe(0);
 });
 
@@ -855,7 +876,7 @@ test("从原文预选负责人和生成子项，可撤销，确认时保留手�
   await expect(title).toHaveValue(draft.title);
   await expect(secondStep).toHaveValue("原味燕麦");
   expect(writes).toHaveLength(0);
-  await button(page, "添加记事").click();
+  await button(page, "确认添加").click();
   await expect(title).toHaveValue("");
   expect(writes).toEqual([confirmed]);
 });

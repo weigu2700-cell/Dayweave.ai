@@ -1,6 +1,7 @@
 import type { TaskAdjustment, TaskEdit } from "@dayweave/contracts";
-import { ArrowUp, LoaderCircle, Sparkles, Undo2 } from "lucide-react";
+import { LoaderCircle, Sparkles, Undo2 } from "lucide-react";
 import { useState } from "react";
+import { isGenerateKey } from "./generate-key";
 import styles from "./composer.module.css";
 
 type Adjustment = { before: TaskEdit; after: TaskEdit };
@@ -60,13 +61,13 @@ export function AdjustmentBar({ draft, change, suggest }: {
         <input aria-label="调整指令" placeholder="改到明天下午四点，交给小林" value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.nativeEvent.isComposing && text.trim() && !pending) {
+            if (isGenerateKey(event) && text.trim() && !pending && !event.repeat) {
               void generate();
             }
           }} />
         {undo && <button aria-label="撤销建议" title="撤销建议" onClick={() => revert(undo)}><Undo2 size={16} /></button>}
-        <button aria-label="生成调整建议" title="生成调整建议" disabled={!text.trim()} onClick={generate}>
-          {pending ? <LoaderCircle className="motion-safe:animate-spin" size={16} /> : <ArrowUp size={16} />}
+        <button aria-label="生成调整建议" title="生成调整建议" disabled={pending || !text.trim()} onClick={generate}>
+          {pending ? <LoaderCircle className="motion-safe:animate-spin" size={16} /> : "生成调整建议"}
         </button>
       </div>
       {error && <span role="alert" className="text-sm text-slate-600">{error}</span>}

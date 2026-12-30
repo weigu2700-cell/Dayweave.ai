@@ -1,12 +1,16 @@
+import { Collapsible } from "@base-ui/react/collapsible";
+import { Button } from "@base-ui/react/button";
 import { maxTaskSteps, createTaskSchema, type CreateTask } from "@dayweave/contracts";
 import { StepEditor } from "@dayweave/ui/web/step-editor";
 import { TaskFields } from "@dayweave/ui/web/task-fields";
-import { ArrowUp, CalendarDays, LoaderCircle, Sparkles, Undo2 } from "lucide-react";
+import { CalendarDays, Check, LoaderCircle, Plus, Sparkles, Undo2 } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Category, Person } from "./types";
+import editor from "./task-editor.module.css";
+import { isGenerateKey } from "./generate-key";
 import styles from "./composer.module.css";
 
-export type Seed = { text: string; category: Category; date: string | null; generate?: boolean };
+export type Seed = { text: string; category: Category; date: string | null };
 type ManualFields = Partial<Omit<CreateTask, "title">>;
 type ComposerProps = {
   seed?: Seed;
@@ -19,7 +23,7 @@ type ComposerProps = {
 const empty: CreateTask = { title: "", category: "其他", date: null };
 
 export function Composer({ seed, busy, generate, save, assignees }: ComposerProps) {
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const revision = useRef(0);
   const [draft, setDraft] = useState<CreateTask>(empty);
   const manual = useRef<ManualFields>({});
@@ -79,7 +83,7 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
       return;
     }
 
-    if (value.generate && draft.title.trim()) {
+    if (value.text && draft.title.trim()) {
       void suggest(draft);
       return;
     }
@@ -91,7 +95,7 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
     edit(next);
     input.current?.focus();
 
-    if (value.generate && next.title) {
+    if (value.text) {
       void suggest(next);
     }
   });
@@ -124,41 +128,48 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
   }
 
   return (
-    <div className={styles.frame}>
-      <div className={styles.bar}>
-        <button aria-label="智能生成" title="智能生成" disabled={busy || pending} onClick={() => suggest(draft)}>
-          {pending ? <LoaderCircle size={17} className="motion-safe:animate-spin" /> : <Sparkles size={17} fill="currentColor" />}
-        </button>
-        <input ref={input} aria-label="记事标题" placeholder="添加安排，或用一句话说说你的计划…"
-          value={draft.title} onChange={(event) => edit({ ...draft, title: event.target.value })} />
-        {!draft.title && (
-          <button className={styles.example} onClick={() => edit({ ...draft, title: "明天去超市买牛奶和面包" })}>
-            试个例子
-          </button>
-        )}
-        <button aria-label="日期和分类" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-          <CalendarDays size={17} />
-        </button>
-        <button aria-label="添加记事" title="添加记事" disabled={busy || pending} onClick={submit}>
-          <ArrowUp size={17} />
-        </button>
-      </div>
-      {expanded && (
+    <Collapsible.Root open={expanded} onOpenChange={setExpanded} className={styles.frame} aria-busy={pending}>
+      <textarea ref={input} aria-label="记事标题" rows={1} placeholder="说说你的计划，比如明晚六点去超市买牛奶和面包"
+        value={draft.title} onChange={(event) => edit({ ...draft, title: event.target.value })}
+        onKeyDown={(event) => {
+          if (isGenerateKey(event)) {
+            event.preventDefault();
+
+            if (!pending && !busy && !event.repeat) {
+              void suggest(draft);
+            }
+          }
+        }} />
+      <Collapsible.Panel data-desk-reveal inert={!expanded}>
         <div className={styles.options}>
-          <TaskFields value={draft} assignees={assignees} onChange={changeFields} />
-          {undo && (
-            <button onClick={() => {
-              edit({ ...undo, ...manual.current });
-              setUndo(undefined);
-            }}>
-              <Undo2 size={15} />撤销生成
-            </button>
-          )}
+          <div className={editor.fields}>
+            <TaskFields value={draft} assignees={assignees} onChange={changeFields} />
+          </div>
           <StepEditor limit={maxTaskSteps} steps={draft.steps ?? []} busy={busy}
             change={(steps) => changeFields({ steps: steps.length ? steps : undefined })} />
         </div>
-      )}
+      </Collapsible.Panel>
       {error && <p role="alert">{error}</p>}
-    </div>
+      <div className={styles.actions}>
+        <Collapsible.Trigger>
+          <CalendarDays size={15} />{expanded ? "收起详情" : "日期和分类"}
+        </Collapsible.Trigger>
+        {undo && (
+          <button onClick={() => {
+            edit({ ...undo, ...manual.current });
+            setUndo(undefined);
+          }}>
+            <Undo2 size={15} />撤销生成
+          </button>
+        )}
+        <Button className="ml-auto" data-primary={!!undo} disabled={busy || pending} onClick={submit}>
+          {undo ? <Check size={15} /> : <Plus size={15} />}{undo ? "确认添加" : "添加记事"}
+        </Button>
+        <Button aria-label="智能生成" aria-keyshortcuts="Enter" title="智能生成（Enter）" data-primary={!undo} disabled={busy || pending} onClick={() => suggest(draft)}>
+          {pending ? <LoaderCircle size={15} className="motion-safe:animate-spin" /> : <Sparkles size={15} />}
+          {pending ? "生成中…" : "智能生成"}
+        </Button>
+      </div>
+    </Collapsible.Root>
   );
 }

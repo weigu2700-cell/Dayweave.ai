@@ -1,8 +1,8 @@
 import { categoryNames as names } from "@dayweave/ui";
 import { Dialog } from "@base-ui/react/dialog";
 import type { CreateTask } from "@dayweave/contracts";
-import { LayoutGrid, List, Plus, Sparkles } from "lucide-react";
-import { useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { LayoutGrid, List } from "lucide-react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import type { SyncNote } from "../api/note";
 import { DeskHeader } from "./desk-header";
 import { Composer, type Seed } from "./composer";
@@ -14,6 +14,7 @@ import { TaskTiles } from "./task-tiles";
 import type { Category, Item, Person } from "./types";
 import { deskView } from "./view";
 import styles from "./desk.module.css";
+import "./desk-motion.css";
 
 type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
   note?: SyncNote;
@@ -40,7 +41,6 @@ export function Desk({ note, title, items, today, people, busy, generate, save, 
   const [seed, setSeed] = useState<Seed>();
   const [detail, setDetail] = useState<Item>();
   const [panel, setPanel] = useState("");
-  const calendar = useRef<HTMLButtonElement>(null);
   const { counts, visible, done, category } = deskView(items, today, selected, query);
   const date = /^\d{4}-/.test(selected) ? selected : today;
   const day = new Date(date + "T12:00:00");
@@ -57,7 +57,7 @@ export function Desk({ note, title, items, today, people, busy, generate, save, 
   }
 
   function add(group: Category = category ?? "其他", text = "") {
-    setSeed({ text, category: group, date: selected === "稍后安排" ? null : date, generate: !!text });
+    setSeed({ text, category: group, date: selected === "稍后安排" ? null : date });
   }
 
   function inspect(item: Item) {
@@ -73,13 +73,12 @@ export function Desk({ note, title, items, today, people, busy, generate, save, 
   function action(key: string) {
     switch (key) {
       case "退出登录": return logout?.();
-      case "日历": return calendar.current?.click();
-      case "新建": return add();
-      case "智能添加": return setSeed({ text: "", category: category ?? "其他", date, generate: true });
       case "个人": return choose(people[0].id);
       case "搜索": return choose("搜索");
       case "演示": return location.reload();
-      default: setPanel(key);
+      default:
+        setDetail(undefined);
+        setPanel(key);
     }
   }
 
@@ -118,31 +117,28 @@ export function Desk({ note, title, items, today, people, busy, generate, save, 
           <Composer assignees={edit && people} seed={seed} busy={busy} generate={generate} save={confirm} />
           <div className={styles.tools}>
             <SpaceMenu category={category} choose={choose} />
-            <button className="ml-auto text-blue-600" onClick={() => action("智能添加")}><Sparkles size={14} />智能添加</button>
-            <button aria-label="添加安排" title="添加安排" onClick={() => add()}><Plus size={17} /></button>
-            <div className="flex rounded-lg bg-[#f0f1f4] p-0.5">
+            <div className={styles.switcher}>
               <button title="桌面" aria-label="桌面" aria-pressed={!list} onClick={() => setList(false)}><LayoutGrid size={16} /></button>
               <button title="列表" aria-label="列表" aria-pressed={list} onClick={() => setList(true)}><List size={16} /></button>
             </div>
           </div>
-          <TaskTiles items={visible} busy={busy} demo={demo} category={category} list={list} add={add} change={change}
-            inspect={inspect} assist={(c) => setSeed({ category: c, date, text: "", generate: true })}
-            step={step} />
+          <TaskTiles key={selected} items={visible} busy={busy} category={category} list={list} add={add} change={change}
+            inspect={inspect} step={step} />
         </div>
       </div>
-      <DayRail busy={busy} note={note} calendar={calendar} people={people} items={items} today={today} date={date} demo={demo} select={choose}
-        assist={(text) => add("其他", text)} inspect={inspect} coordinate={() => choose("待协调")} />
+      <DayRail busy={busy} note={note} people={people} items={items} today={today} date={date} demo={demo} select={choose}
+        assist={(text) => add("其他", text)} inspect={inspect} />
       {undo && <div className="fixed bottom-5 left-1/2 z-10 -translate-x-1/2">{undo}</div>}
       <Dialog.Root open={!!panel} onOpenChange={(open) => !open && setPanel("")}>
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-20 bg-slate-900/20 backdrop-blur-[2px]" />
-          {panel === "记事详情" && detail && edit ? (
-            <TaskEditor key={detail.taskId} item={detail} busy={busy} people={people} save={edit}
+          <Dialog.Backdrop data-desk-backdrop className="fixed inset-0 z-20 bg-slate-900/20 backdrop-blur-[2px]" />
+          {detail && edit ? (
+            <TaskEditor open={!!panel} key={detail.taskId} item={detail} busy={busy} people={people} save={edit}
               suggest={suggest} close={() => setPanel("")} locate={() => choose(detail.date ?? "稍后安排")} />
           ) : (
-            <Dialog.Popup className="panel fixed top-1/2 left-1/2 z-30 grid max-h-[85vh] w-[min(92vw,476px)] -translate-1/2 gap-4 overflow-auto">
-              <Dialog.Title>{panel}</Dialog.Title>
-              {panel === "记事详情" && detail ? (
+            <Dialog.Popup inert={!panel} data-desk-popup className="panel fixed top-1/2 left-1/2 z-30 grid max-h-[85vh] w-[min(92vw,476px)] -translate-1/2 gap-4 overflow-auto">
+              <Dialog.Title>{detail ? "记事详情" : "家庭管理"}</Dialog.Title>
+              {detail ? (
                 <>
                   <button className="justify-self-start" onClick={() => choose(detail.date ?? "稍后安排")}>
                     {detail.date ?? "稍后安排"}
