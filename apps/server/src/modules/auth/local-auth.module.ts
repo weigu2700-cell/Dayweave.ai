@@ -2,14 +2,16 @@ import { generateKeySync } from 'node:crypto';
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../../database/database.module.js';
 import { Database } from '../../database/database.provider.js';
+import { SessionsModule } from '../sessions/sessions.module.js';
 import { EmailLoginController } from './email-login.controller.js';
 import { EmailLoginRepository } from './email-login.repository.js';
 import { EmailLoginService } from './email-login.service.js';
 import { LocalInbox } from './local-inbox.js';
+import { SessionController } from './session.controller.js';
 
 @Module({
-  imports: [DatabaseModule],
-  controllers: [EmailLoginController],
+  imports: [DatabaseModule, SessionsModule],
+  controllers: [EmailLoginController, SessionController],
   providers: [
     LocalInbox,
     {
