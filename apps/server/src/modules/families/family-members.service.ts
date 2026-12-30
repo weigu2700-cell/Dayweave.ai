@@ -8,6 +8,7 @@ import {
 import {
   addUnlinkedMemberRequestSchema,
   type FamilyMemberSummary,
+  type FamilyRole,
   updateMemberDisplayNameRequestSchema,
 } from '@dayweave/contracts';
 import {
@@ -59,6 +60,25 @@ export class FamilyMembersService {
       memberId: MemberId,
     ) => Promise<T>,
   ): Promise<T> {
+    return this.withMember(userId, familyId, (tx, id, memberId, role) => {
+      if (role !== 'owner') {
+        throw new ForbiddenException();
+      }
+
+      return run(tx, id, memberId);
+    });
+  }
+
+  async withMember<T>(
+    userId: UserId,
+    familyId: unknown,
+    run: (
+      tx: FamilyTransaction,
+      id: FamilyId,
+      memberId: MemberId,
+      role: FamilyRole,
+    ) => Promise<T>,
+  ): Promise<T> {
     const target = familyIdSchema.safeParse(familyId);
 
     if (!target.success) {
@@ -78,11 +98,7 @@ export class FamilyMembersService {
         throw new NotFoundException();
       }
 
-      if (member.role !== 'owner') {
-        throw new ForbiddenException();
-      }
-
-      return run(tx, target.data, member.memberId);
+      return run(tx, target.data, member.memberId, member.role);
     });
   }
 

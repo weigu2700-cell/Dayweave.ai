@@ -3,6 +3,7 @@ import { Database } from '../../database/database.provider.js';
 import { DrizzleUsersRepository } from '../users/users.repository.js';
 import { DrizzleFamiliesRepository } from './families.repository.js';
 import { DrizzleInvitationsRepository } from './family-invitations.repository.js';
+import { DrizzleTasksRepository } from './family-tasks.repository.js';
 import { DrizzleMembersRepository } from './family-members.repository.js';
 import {
   type FamilyTransaction,
@@ -23,6 +24,7 @@ export class DrizzleFamilyUnitOfWork extends FamilyUnitOfWork {
   transaction<T>(run: (repos: FamilyTransaction) => Promise<T>): Promise<T> {
     return this.database.db.transaction((tx) =>
       run({
+        tasks: new DrizzleTasksRepository(tx),
         users: new DrizzleUsersRepository(tx),
         families: new DrizzleFamiliesRepository(tx),
         members: new DrizzleMembersRepository(tx),

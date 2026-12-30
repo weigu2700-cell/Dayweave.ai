@@ -2,6 +2,8 @@ import type {
   FamilyInvitationSummary,
   FamilyMemberSummary,
   FamilyRole,
+  FamilyTask,
+  TaskDraft,
   FamilySummary,
 } from '@dayweave/contracts';
 import type {
@@ -80,7 +82,18 @@ export interface FamilyInvitationsRepository {
   revoke(familyId: FamilyId, invitationId: InvitationId): Promise<boolean>;
 }
 
+export interface FamilyTasksRepository {
+  list(familyId: FamilyId): Promise<FamilyTask[]>;
+  create(familyId: FamilyId, draft: TaskDraft): Promise<FamilyTask>;
+  setCompleted(
+    familyId: FamilyId,
+    taskId: string,
+    completed: boolean,
+  ): Promise<FamilyTask | undefined>;
+}
+
 export interface FamilyTransaction {
+  readonly tasks: FamilyTasksRepository;
   readonly users: UsersRepository;
   readonly families: FamiliesRepository;
   readonly members: FamilyMembersRepository;

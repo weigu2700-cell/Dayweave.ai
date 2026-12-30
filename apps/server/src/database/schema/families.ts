@@ -1,3 +1,4 @@
+import type { TaskDraft } from '@dayweave/contracts';
 import type {
   FamilyId,
   InvitationId,
@@ -6,7 +7,9 @@ import type {
 } from '@dayweave/contracts/identifiers';
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
+  date,
   index,
   pgTable,
   text,
@@ -123,5 +126,29 @@ export const familyInvitations = pgTable(
     index('pending_family_invitations')
       .on(t.familyId, t.expiresAt)
       .where(sql`${t.revokedAt} IS NULL AND ${t.acceptedAt} IS NULL`),
+  ],
+);
+
+export const familyTasks = pgTable(
+  'family_tasks',
+  {
+    taskId: uuid('id').defaultRandom().primaryKey(),
+    familyId: uuid('family_id')
+      .$type<FamilyId>()
+      .notNull()
+      .references(() => families.id),
+    title: varchar({ length: 100 }).notNull(),
+    date: date('scheduled_on'),
+    category: text().$type<TaskDraft['category']>().notNull(),
+    completed: boolean().default(false).notNull(),
+    createdAt: recordedAt('created_at'),
+  },
+  (t) => [
+    index('family_task_order').on(t.familyId, t.createdAt, t.taskId),
+    check('task_title_not_blank', sql`${t.title} ~ '[^[:space:]]'`),
+    check(
+      'task_category',
+      sql`${t.category} IN ('家务','采购','孩子','出游','其他')`,
+    ),
   ],
 );
