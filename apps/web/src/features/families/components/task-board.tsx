@@ -1,5 +1,6 @@
+import { createMemberLabel } from "@dayweave/ui";
 import { localDay } from "@dayweave/contracts/days";
-import type { CreateTask, TaskChange, TaskDraft } from "@dayweave/contracts";
+import type { CreateTask, FamilyTask, TaskDraft } from "@dayweave/contracts";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRequiredSession } from "@/features/auth/session/session-provider";
 import { useLocalDay } from "../hooks/use-local-day";
@@ -55,11 +56,11 @@ export function TaskBoard({ family, token, members, run, busy, title, renderCont
     return draft;
   }
 
-  async function update(task: Item, change: TaskChange) {
+  async function update(request: () => Promise<FamilyTask>) {
     let saved = false;
 
     await run(async () => {
-      const next = await api.update(task.taskId, change);
+      const next = await request();
       setTasks((items) => items?.map((item) => item.taskId === next.taskId ? next : item));
       saved = true;
     });
@@ -77,13 +78,22 @@ export function TaskBoard({ family, token, members, run, busy, title, renderCont
     );
   }
 
-  const people = members.map((member) => ({ id: member.memberId, name: member.displayName }));
+  const label = createMemberLabel(members);
+  const people = members.map((member) => ({ id: member.memberId, name: label(member) }));
   people.sort((a, b) => Number(b.id === family.memberId) - Number(a.id === family.memberId));
 
+  const byId = new Map(people.map((p) => [p.id, p]));
+  const items = tasks?.map((task) => ({
+    ...task,
+    person: task.assigneeId ? byId.get(task.assigneeId) ?? { id: task.assigneeId, name: "成员待刷新" } : undefined,
+  }));
+
   return (
-    <Desk title={title} people={people} items={tasks ?? []} busy={!tasks || busy || session.busy}
-      today={today} save={save} generate={generate} schedule={update}
-      change={(item, completed) => update(item, { completed })}
+    <Desk title={title} people={people} items={items ?? []} busy={!tasks || busy || session.busy}
+      today={today} save={save} generate={generate}
+      schedule={(item, value) => update(() => api.update(item.taskId, value))}
+      assign={(item, id) => update(() => api.assign(item.taskId, id))}
+      change={(item, completed) => update(() => api.update(item.taskId, { completed }))}
       logout={session.logout} controls={renderControls(true)} />
   );
 }

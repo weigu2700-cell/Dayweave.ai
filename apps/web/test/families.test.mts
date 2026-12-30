@@ -51,7 +51,8 @@ test("switching fetches the selected family even when both names match", async (
     }
 
     if (path === `/api/families/${next.familyId}/members`) {
-      return Response.json([]);
+      const { memberId, displayName, role } = next;
+      return Response.json([{ memberId, displayName, role, hasAccount: true }]);
     }
 
     assert.equal(path, `/api/families/${next.familyId}`);
@@ -72,4 +73,13 @@ test("invalid and inaccessible routes never fetch another family", async (t) => 
   assert.equal(requests.mock.callCount(), 0);
   await assert.rejects(overview("token", randomUUID()), { status: 404 });
   assert.equal(requests.mock.callCount(), 1);
+});
+
+test("成员在加载过程中退出再加入时拒绝使用过期身份", async (t) => {
+  const rejoined = { memberId: randomUUID(), displayName: family.displayName, role: "member", hasAccount: true };
+  const previous = { ...family, role: "member" };
+  const owner = { memberId: randomUUID(), displayName: "小雨", role: "owner", hasAccount: true };
+  const responses = [[previous], previous, [owner, rejoined]];
+  t.mock.method(globalThis, "fetch", async () => Response.json(responses.shift()));
+  await assert.rejects(overview("token", family.familyId, true), /家庭成员身份已变化/);
 });

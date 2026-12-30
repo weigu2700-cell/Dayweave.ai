@@ -10,10 +10,12 @@ import {
   boolean,
   check,
   date,
+  foreignKey,
   index,
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
   varchar,
@@ -80,6 +82,7 @@ export const familyMembers = pgTable(
       'owner_not_removed',
       sql`${t.role} <> 'owner' OR ${t.removedAt} IS NULL`,
     ),
+    unique('family_member_identity').on(t.familyId, t.id),
     uniqueIndex('family_user_unique')
       .on(t.familyId, t.userId)
       .where(sql`${t.removedAt} IS NULL`),
@@ -140,11 +143,17 @@ export const familyTasks = pgTable(
     title: varchar({ length: 100 }).notNull(),
     date: date('scheduled_on'),
     time: varchar('scheduled_time', { length: 5 }),
+    assigneeId: uuid('assignee_id').$type<MemberId>(),
     category: text().$type<TaskDraft['category']>().notNull(),
     completed: boolean().default(false).notNull(),
     createdAt: recordedAt('created_at'),
   },
   (t) => [
+    foreignKey({
+      name: 'family_task_assignee',
+      columns: [t.familyId, t.assigneeId],
+      foreignColumns: [familyMembers.familyId, familyMembers.id],
+    }),
     index('family_task_order').on(t.familyId, t.createdAt, t.taskId),
     check(
       'task_time_requires_date',

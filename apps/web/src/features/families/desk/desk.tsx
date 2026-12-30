@@ -1,6 +1,7 @@
 import { categoryNames as names } from "@dayweave/ui";
 import { Dialog } from "@base-ui/react/dialog";
 import type { CreateTask } from "@dayweave/contracts";
+import { memberIdSchema, type MemberId } from "@dayweave/contracts/identifiers";
 import { ChevronDown, Layers, LayoutGrid, List, Plus, Sparkles } from "lucide-react";
 import { useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { DeskHeader } from "./desk-header";
@@ -13,19 +14,20 @@ import type { Category, Item, Person } from "./types";
 import { deskView } from "./view";
 import styles from "./desk.module.css";
 
-type Props = Omit<ComponentProps<typeof Composer>, "seed"> & {
+type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
   title: string;
   items: Item[];
   people: Person[];
   today: string;
   schedule?: ScheduleTask;
   change: (item: Item, completed: boolean) => void;
+  assign?: (item: Item, assigneeId: MemberId | null) => void;
   updateDemo?: (item: Item) => void;
   controls?: ReactNode;
   logout?: () => void;
 };
 
-export function Desk({ title, items, today, people, busy, generate, save, change, schedule, updateDemo, controls, logout }: Props) {
+export function Desk({ title, items, today, people, busy, generate, save, change, assign, schedule, updateDemo, controls, logout }: Props) {
   const demo = !!updateDemo;
   const [view, setView] = useState({ selected: "今天", query: "" });
   const { selected, query } = view;
@@ -42,11 +44,6 @@ export function Desk({ title, items, today, people, busy, generate, save, change
   const heading = category ? names[category] : person?.name ?? (date !== today ? "日程" : selected);
 
   function choose(key: string) {
-    if (!demo && people.some((p) => p.id === key)) {
-      setPanel("家庭成员");
-      return;
-    }
-
     if (window.matchMedia("(width < 1040px)").matches) {
       setHidden(false);
     }
@@ -114,7 +111,7 @@ export function Desk({ title, items, today, people, busy, generate, save, change
             </span>
           </div>
           {selected === "搜索" && <input autoFocus aria-label="搜索安排" className="mb-3" value={query} onChange={(e) => setView({ selected, query: e.target.value })} />}
-          <Composer seed={seed} busy={busy} generate={generate} save={confirm} />
+          <Composer assignees={assign && people} seed={seed} busy={busy} generate={generate} save={confirm} />
           <div className={styles.tools}>
             <button onClick={() => setPanel("生活空间")}><Layers size={15} />按空间<ChevronDown size={13} /></button>
             <button className="ml-auto text-blue-600" onClick={() => action("智能添加")}><Sparkles size={14} />智能添加</button>
@@ -143,6 +140,18 @@ export function Desk({ title, items, today, people, busy, generate, save, change
                 <button onClick={() => choose(detail.date ?? "稍后安排")}>{detail.title} · {detail.date ?? "稍后安排"}</button>
                 {schedule && (
                   <ScheduleEditor key={detail.taskId} item={detail} busy={busy} save={schedule} close={() => setPanel("")} />
+                )}
+                {assign && (
+                  <fieldset disabled={busy} className="grid gap-2">
+                    <legend className="mb-2 text-sm text-muted">负责人</legend>
+                    {people.map((p) => (
+                      <Dialog.Close key={p.id} disabled={p.id === detail.assigneeId}
+                        onClick={() => assign(detail, memberIdSchema.parse(p.id))}>
+                        {p.id === detail.assigneeId ? `${p.name}（当前）` : `交给${p.name}`}
+                      </Dialog.Close>
+                    ))}
+                    {detail.assigneeId && <Dialog.Close onClick={() => assign(detail, null)}>取消分配</Dialog.Close>}
+                  </fieldset>
                 )}
                 {updateDemo && people.map((p) => (
                   <Dialog.Close key={p.id} onClick={() => updateDemo({ ...detail, person: p, conflict: undefined })}>

@@ -1,13 +1,15 @@
 import { createTaskSchema, taskDraftSchema, type CreateTask, type TaskDraft } from "@dayweave/contracts";
+import { memberIdSchema } from "@dayweave/contracts/identifiers";
+import { ScheduleFields } from "@dayweave/ui/web/schedule-fields";
 import { ArrowUp, CalendarDays, LoaderCircle, Sparkles, Undo2 } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { ScheduleFields } from "@dayweave/ui/web/schedule-fields";
-import type { Category } from "./types";
+import type { Category, Person } from "./types";
 import styles from "./composer.module.css";
 
 export type Seed = { text: string; category: Category; date: string | null; generate?: boolean };
 type ComposerProps = {
   seed?: Seed;
+  assignees?: Person[];
   busy: boolean;
   generate: (text: string) => Promise<TaskDraft | undefined>;
   save: (draft: CreateTask) => Promise<boolean>;
@@ -16,7 +18,7 @@ type ComposerProps = {
 const empty: CreateTask = { title: "", category: "其他", date: null };
 const categories = taskDraftSchema.shape.category;
 
-export function Composer({ seed, busy, generate, save }: ComposerProps) {
+export function Composer({ seed, busy, generate, save, assignees }: ComposerProps) {
   const input = useRef<HTMLInputElement>(null);
   const revision = useRef(0);
   const [draft, setDraft] = useState<CreateTask>(empty);
@@ -143,6 +145,13 @@ export function Composer({ seed, busy, generate, save }: ComposerProps) {
             onChange={(event) => edit({ ...draft, category: categories.parse(event.target.value) })}>
             {categories.options.map((name) => <option key={name}>{name}</option>)}
           </select>
+          {assignees && (
+            <select aria-label="负责人" className="max-w-44" value={draft.assigneeId ?? ""}
+              onChange={(event) => edit({ ...draft, assigneeId: memberIdSchema.safeParse(event.target.value).data })}>
+              <option value="">待认领</option>
+              {assignees.map((p, i) => <option key={p.id} value={p.id}>{p.name}{i === 0 && "（我）"}</option>)}
+            </select>
+          )}
           {undo && (
             <button onClick={() => {
               edit(undo);

@@ -99,10 +99,15 @@ type Schedule = { date: string | null; time?: string | null | undefined };
 const validSchedule = (input: Schedule) => input.time == null || input.date !== null;
 
 export const taskScheduleSchema = z.strictObject(schedule).refine(validSchedule);
+export const taskAssignmentSchema = z.strictObject({
+  assigneeId: memberIdSchema.nullable(),
+});
 export const createTaskSchema = taskDraftSchema
-  .extend({ time: schedule.time.optional() })
+  .extend({
+    time: schedule.time.optional(),
+    assigneeId: taskAssignmentSchema.shape.assigneeId.optional(),
+  })
   .refine(validSchedule);
-export type CreateTask = z.infer<typeof createTaskSchema>;
 export type TaskSchedule = z.infer<typeof taskScheduleSchema>;
 
 export const taskCompletionSchema = z.strictObject({ completed: z.boolean() });
@@ -113,4 +118,5 @@ export const familyTaskSchema = createTaskSchema.safeExtend({
   ...taskCompletionSchema.shape,
 });
 export type TaskDraft = z.infer<typeof taskDraftSchema>;
+export type CreateTask = z.infer<typeof createTaskSchema>;
 export type FamilyTask = z.infer<typeof familyTaskSchema>;
