@@ -7,6 +7,7 @@ import {
 } from '@dayweave/contracts';
 import {
   BadRequestException,
+  ConflictException,
   Controller,
   Get,
   NotFoundException,
@@ -124,6 +125,10 @@ export class FamilyTasksController {
       'assigneeId' in change ? change.assigneeId : null,
       async (tx, id) => {
         const task = await tx.tasks.update(id, taskId, change);
+
+        if (task === 'conflict') {
+          throw new ConflictException();
+        }
 
         if (!task) {
           throw new NotFoundException();

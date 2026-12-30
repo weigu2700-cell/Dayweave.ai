@@ -86,7 +86,7 @@ export interface FamilyInvitationsRepository {
 }
 
 export type TaskChange =
-  TaskPatch | { assigneeId: MemberId | null };
+  TaskPatch | { version: number; assigneeId: MemberId | null };
 
 export interface FamilyTasksRepository {
   list(familyId: FamilyId): Promise<FamilyTask[]>;
@@ -101,7 +101,7 @@ export interface FamilyTasksRepository {
     familyId: FamilyId,
     taskId: string,
     change: TaskChange,
-  ): Promise<FamilyTask | undefined>;
+  ): Promise<FamilyTask | 'conflict' | undefined>;
 }
 
 export interface FamilyNotesRepository {

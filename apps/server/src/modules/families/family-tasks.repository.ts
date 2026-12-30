@@ -8,6 +8,7 @@ import { familyTasks as tasks } from '../../database/schema/families.js';
 
 const summary = {
   taskId: tasks.taskId,
+  version: tasks.version,
   title: tasks.title,
   date: tasks.date,
   time: tasks.time,
@@ -57,10 +58,29 @@ export class DrizzleTasksRepository {
   }
 
   async update(familyId: FamilyId, taskId: string, change: TaskChange) {
+    const target = and(eq(tasks.familyId, familyId), eq(tasks.taskId, taskId));
+
+    if ('version' in change) {
+      // 在成员事务里锁住当前版本，区分家庭内的并发编辑和不可见的记事。
+      const [current] = await this.db
+        .select({ version: tasks.version })
+        .from(tasks)
+        .where(target)
+        .for('update');
+
+      if (!current) {
+        return;
+      }
+
+      if (change.version !== current.version) {
+        return 'conflict';
+      }
+    }
+
     const [task] = await this.db
       .update(tasks)
-      .set(change)
-      .where(and(eq(tasks.familyId, familyId), eq(tasks.taskId, taskId)))
+      .set('version' in change ? { ...change, version: change.version + 1 } : change)
+      .where(target)
       .returning(summary);
     return task;
   }

@@ -149,6 +149,7 @@ export const familyTasks = pgTable(
     category: text().$type<TaskDraft['category']>().notNull(),
     steps: jsonb().$type<TaskStep[]>().notNull().default([]),
     completed: boolean().default(false).notNull(),
+    version: integer().notNull().default(1),
     createdAt: recordedAt('created_at'),
   },
   (t) => [
@@ -166,6 +167,7 @@ export const familyTasks = pgTable(
       'task_step_count',
       sql`jsonb_typeof(${t.steps}) = 'array' AND jsonb_array_length(${t.steps}) <= 20`,
     ),
+    check('task_version', sql`${t.version} > 0`),
     check('task_title_not_blank', sql`${t.title} ~ '[^[:space:]]'`),
     check(
       'task_category',
