@@ -6,7 +6,9 @@ import { useRequiredSession } from "@/features/auth/session/session-provider";
 import { JoinFamily } from "@/features/invitations/components/join-family";
 import { CreateFamilyForm } from "./create-family-form";
 import { useWorkspace } from "../hooks/use-workspace";
-import { roleLabel } from "../role-label";
+import { FamilyBanner } from "./family-banner";
+import { FamilyMenu } from "./family-menu";
+import { FamilyList } from "./family-list";
 
 type FamilyPanel = {
   token: string;
@@ -30,80 +32,70 @@ export function Workspace({ withMembers = false, children }: WorkspaceProps) {
     withMembers,
   );
 
-  return (
-    <fieldset disabled={busy} className="min-w-0">
-      <div className="mb-4 flex items-center justify-between">
-        <h1>我的家庭</h1>
-        <button onClick={() => run(() => refresh(familyId))}>
+  const nameCounts = new Map<string, number>();
+
+  for (const family of data?.list ?? []) {
+    nameCounts.set(family.name, (nameCounts.get(family.name) ?? 0) + 1);
+  }
+
+  function label(family: FamilySummary) {
+    return (nameCounts.get(family.name) ?? 0) > 1
+      ? `${family.name} · 编号 ${family.familyId.slice(0, 8)}`
+      : family.name;
+  }
+
+  const showPanel = Boolean(current && children);
+  const switcher = (
+    <section className="grid min-w-0 gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2>{current ? "我的家庭" : "开始使用"}</h2>
+        <button
+          className="bg-transparent px-2"
+          onClick={() => run(() => refresh(familyId))}
+        >
           {busy ? "同步中…" : "刷新列表"}
         </button>
       </div>
+      {current && data && <FamilyList families={data.list} selected={current.familyId} label={label} />}
+    </section>
+  );
+
+  return (
+    <fieldset disabled={busy} className="min-w-0">
       {error && (
-        <p role="alert" className="mb-4">
-          {error} {familyId && <Link href={routes.families}>返回我的家庭</Link>}
+        <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-4">
+          {error} {familyId && <Link className="underline" href={routes.families}>返回我的家庭</Link>}
         </p>
       )}
-      <div className="grid items-start gap-5 md:grid-cols-[18rem_minmax(0,1fr)]">
-        <aside className="grid min-w-0 gap-5">
-          {!!data?.list.length && (
-            <nav aria-label="切换家庭" className="panel grid gap-2">
-              {data.list.map((family) => (
-                <Link
-                  key={family.familyId}
-                  href={routes.family(family.familyId)}
-                  aria-current={family.familyId === current?.familyId ? "true" : undefined}
-                  className="grid gap-1 rounded-xl px-4 py-3 break-all aria-[current]:bg-teal-800 aria-[current]:text-white"
-                >
-                  {family.name}
-                  {data.list.some(
-                    (item) => item.name === family.name && item.familyId !== family.familyId,
-                  ) && <span className="text-xs">编号 {family.familyId.slice(0, 8)}</span>}
-                  <span className="text-xs font-normal">
-                    {family.displayName} · {roleLabel(family)}
-                  </span>
-                </Link>
-              ))}
-            </nav>
-          )}
-          <CreateFamilyForm
-            token={token}
-            empty={data?.list.length === 0}
-            run={run}
-            refresh={refresh}
-          />
-          <JoinFamily
-            key={current?.memberId ?? "empty"}
-            token={token}
-            run={run}
-            refresh={refresh}
-          />
-        </aside>
-        {data && (
-          <section className="grid min-w-0 gap-5">
-            <div className="relative overflow-hidden rounded-2xl bg-[#10233b] p-7 text-white">
-              <div aria-hidden="true" className="scenery" />
-              <div className="relative max-w-[70%] break-all">
-                <p className="mb-4 text-xs font-semibold tracking-widest text-teal-200">家庭空间</p>
-                <h2 className="text-2xl">{current?.name ?? "还没有家庭"}</h2>
-                <p className="mt-2 text-sm">
-                  {current
-                    ? `${current.displayName} · ${roleLabel(current)}`
-                    : "创建家庭，或用邀请码加入。"}
-                </p>
-              </div>
-            </div>
-            {current && (
-              <nav className="panel flex flex-wrap gap-5 text-teal-800" aria-label="家庭管理">
-                <Link href={routes.family(current.familyId)}>家庭概览</Link>
-                <Link href={routes.members(current.familyId)}>家庭成员</Link>
-                {current.role === "owner" && (
-                  <Link href={routes.invitations(current.familyId)}>邀请管理</Link>
-                )}
-              </nav>
-            )}
-            {current && children?.({ token, family: current, members: data.members, run, refresh })}
-          </section>
+      {data && <FamilyBanner family={data.current} title={current ? label(current) : "还没有家庭"} />}
+      <div
+        className={current
+          ? "mt-5 grid items-start gap-5 md:mt-8 md:grid-cols-[14rem_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-10"
+          : "mx-auto mt-5 max-w-xl"}
+      >
+        {current && <FamilyMenu family={current} />}
+        {current && data && children && (
+          <div className="min-w-0 md:col-start-2 md:row-span-2 md:row-start-1">
+            {children({ token, family: current, members: data.members, run, refresh })}
+          </div>
         )}
+        <div className={showPanel ? "min-w-0 border-t border-line pt-3" : "min-w-0"}>
+          {switcher}
+          <div className="mt-5 grid min-w-0 items-start gap-3">
+            <CreateFamilyForm
+              token={token}
+              empty={data?.list.length === 0}
+              run={run}
+              refresh={refresh}
+            />
+            <JoinFamily
+              key={current?.memberId ?? "empty"}
+              token={token}
+              run={run}
+              refresh={refresh}
+            />
+          </div>
+        </div>
       </div>
     </fieldset>
   );

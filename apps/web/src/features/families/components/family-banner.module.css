@@ -1,0 +1,15 @@
+.sunset {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 58%;
+  background: url("../../../../../../docs/assets/header.svg") right 55% / 290% auto no-repeat;
+  mask-image: linear-gradient(to right, transparent 12%, black 34%);
+}
+
+@media (width < 48rem) {
+  .sunset {
+    width: 72%;
+    background-size: max(290%, 38rem) auto;
+    mask-image: linear-gradient(to right, transparent 29%, black 58%);
+  }
+}
