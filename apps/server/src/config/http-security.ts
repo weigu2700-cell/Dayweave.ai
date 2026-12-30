@@ -73,9 +73,11 @@ export function configureHttpSecurity(
     // 普通表单无需预检，必须在写入验证码之前拒绝未授权来源。
     const server = app.getHttpAdapter().getInstance();
 
-    // 正文解析失败时也禁止缓存。
+    // 在解析正文和鉴权前设置，失败响应同样不得缓存。
     server.addHook('onRequest', async (request, reply) => {
-      if (familyMethods(request.routeOptions.url ?? '')) {
+      const path = request.routeOptions.url ?? '';
+
+      if (emailPaths.includes(path) || path === sessionPath || familyMethods(path)) {
         reply.header('Cache-Control', 'no-store');
       }
     });

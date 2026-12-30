@@ -3,7 +3,6 @@ import {
   Controller,
   Delete,
   Get,
-  Header,
   HttpCode,
   Req,
   Res,
@@ -23,7 +22,6 @@ export class SessionController {
 
   @Get()
   @UseGuards(SessionGuard)
-  @Header('Cache-Control', 'no-store')
   current(@Req() request: AuthenticatedRequest): SessionResponse {
     const { userId, expiresAt } = request.session;
     return { userId, expiresAt: expiresAt.toISOString() };
