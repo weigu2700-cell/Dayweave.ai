@@ -6,14 +6,13 @@ import type { Item } from "./types";
 import styles from "./day-rail.module.css";
 
 type MonthProps = {
-  calendar: React.RefObject<HTMLButtonElement | null>;
   items: Item[];
   today: string;
   date: string;
   select: (iso: string) => void;
 };
 
-export function Month({ calendar, items, today, date, select }: MonthProps) {
+export function Month({ items, today, date, select }: MonthProps) {
   const [start, setStart] = useState(date.slice(0, 7) + "-01");
   const first = new Date(start + "T12:00:00");
   const lead = (first.getDay() + 6) % 7;
@@ -49,10 +48,10 @@ export function Month({ calendar, items, today, date, select }: MonthProps) {
       <header className={styles.month}>
         <strong className="mr-auto text-base">{first.getFullYear()}年 {first.getMonth() + 1}月</strong>
         <button aria-label="上个月" onClick={() => move(-1)}><ChevronLeft size={16} /></button>
-        <button ref={calendar} aria-label="回到今天" className="rounded-md border border-slate-200" onClick={() => choose(today)}>今</button>
+        <button aria-label="回到今天" className="rounded-md border border-slate-200" onClick={() => choose(today)}>今</button>
         <button aria-label="下个月" onClick={() => move(1)}><ChevronRight size={16} /></button>
       </header>
-      <div className={styles.days}>
+      <div data-days key={start} className={styles.days}>
         {Array.from("一二三四五六日", (day) => <span key={day} className="pb-1.5 text-xs text-slate-500">{day}</span>)}
         {Array.from({ length: cells }, (_, i) => {
           const iso = shiftDay(start, i - lead);

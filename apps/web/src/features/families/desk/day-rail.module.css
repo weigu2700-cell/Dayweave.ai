@@ -6,15 +6,10 @@
 }
 
 .scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--edge) 20px; }
-.summary { @apply grid grid-cols-3 text-xs text-slate-500; }
-.summary button:first-child { @apply col-span-2 grid grid-cols-2; }
+.summary { @apply grid grid-cols-3 text-center text-xs text-slate-500; }
 .summary span { @apply block py-1; }
 .summary strong { @apply mt-1 block text-xl font-semibold text-[#333b4c] tabular-nums; }
 .summary .pending { color: #3566d1; }
-.actions { display: flex; gap: 9px; margin-top: 14px; }
-.actions button { gap: 6px; height: 33px; padding: 0 12px; background: #f5f6f9; font-size: 13px; font-weight: 510; border-radius: 8px; }
-.actions button:first-child { background: #edf3ff; color: #3566d1; }
-.actions button:hover { background: #e1ebff; }
 
 .month { display: flex; height: 55px; align-items: center; gap: 3px; }
 .month button { width: 28px; min-height: 28px; color: #636b79; font-size: 13px; }
@@ -33,8 +28,6 @@
 .paper .save { @apply h-7 shrink-0 bg-blue-50 px-2 font-medium text-blue-700 enabled:hover:bg-blue-100; }
 .cover { height: clamp(42px, 6.5vh, 66px); background: url("/desk/cover.webp") 50% 64% / cover; }
 .event { width: 100%; gap: 12px; padding: 8px 0; border-bottom: 1px solid #eceef1; border-radius: 0; text-align: left; }
-
-.ask { margin: 12px var(--edge) 18px; }
 
 @media (max-height: 700px) {
   .scroll > section:first-child { padding-bottom: 10px; }

@@ -1,5 +1,5 @@
 import { familyNoteUpdateSchema, type FamilyNote } from "@dayweave/contracts";
-import { Pencil, RefreshCw, Sparkles } from "lucide-react";
+import { RefreshCw, Sparkles } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { SyncNote } from "../api/note";
 import { Avatar } from "./avatar";
@@ -15,7 +15,6 @@ type NoteProps = {
 };
 
 export function FamilyNoteCard({ busy, demo, people, assist, note }: NoteProps) {
-  const editor = useRef<HTMLTextAreaElement>(null);
   const started = useRef(false);
   const [saved, setSaved] = useState<FamilyNote>();
   const [text, setText] = useState(demo ? "周末去湖边野餐，记得带上风筝，还有外婆的折叠椅。" : "");
@@ -70,12 +69,8 @@ export function FamilyNoteCard({ busy, demo, people, assist, note }: NoteProps) 
               <RefreshCw size={14} className={pending ? "motion-safe:animate-spin" : ""} />
             </button>
           )}
-          <button aria-label="编辑便签" title="编辑便签" disabled={disabled}
-            className="size-7 text-slate-500" onClick={() => editor.current?.focus()}>
-            <Pencil size={15} />
-          </button>
         </div>
-        <textarea ref={editor} rows={2} aria-label="家庭便签" value={text} disabled={disabled}
+        <textarea rows={2} aria-label="家庭便签" value={text} disabled={disabled}
           className="my-1 block w-full resize-y text-sm leading-[1.65] text-[#4a4942]"
           placeholder="写下想记住的事…" onChange={(event) => setText(event.target.value)} />
         {error && <p role="alert">{error}</p>}

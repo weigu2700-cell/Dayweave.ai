@@ -35,7 +35,8 @@ function changes(before: TaskEdit, next: TaskEdit, people: Person[]) {
   return rows;
 }
 
-export function TaskEditor({ item, people, busy, save, suggest, close, locate }: {
+export function TaskEditor({ open, item, people, busy, save, suggest, close, locate }: {
+  open: boolean;
   item: Item;
   people: Person[];
   busy: boolean;
@@ -71,7 +72,7 @@ export function TaskEditor({ item, people, busy, save, suggest, close, locate }:
   }
 
   return (
-    <Dialog.Popup className={styles.popup}>
+    <Dialog.Popup inert={!open} data-desk-popup className={styles.popup}>
       <header className="flex items-center justify-between px-6 pt-4">
         <Dialog.Title className="flex items-center gap-2 text-sm font-medium text-slate-600">
           <NotebookPen size={16} aria-hidden />记事详情
@@ -81,7 +82,7 @@ export function TaskEditor({ item, people, busy, save, suggest, close, locate }:
       <div className="min-h-0 overflow-y-auto overscroll-contain">
         <fieldset ref={form} disabled={busy} className={styles.body}>
           <label className={styles.title}>
-            <input aria-label="记事标题" title={draft.title} placeholder="记事标题" value={draft.title}
+            <textarea rows={1} aria-label="记事标题" title={draft.title} placeholder="记事标题" value={draft.title}
               onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
             <Pencil size={15} aria-hidden />
           </label>
@@ -118,7 +119,7 @@ export function TaskEditor({ item, people, busy, save, suggest, close, locate }:
           <CalendarDays size={15} aria-hidden />{item.date ? "查看原日程" : "稍后安排"}
         </button>
         <Dialog.Close disabled={busy}>取消</Dialog.Close>
-        <button className={styles.primary} disabled={busy || !preview.length} onClick={submit}>确认修改</button>
+        <button className={styles.primary} disabled={!open || busy || !preview.length} onClick={submit}>确认修改</button>
       </footer>
     </Dialog.Popup>
   );

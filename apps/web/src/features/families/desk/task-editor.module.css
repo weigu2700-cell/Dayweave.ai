@@ -9,8 +9,9 @@
 .popup .close { @apply -mr-2 grid size-8 min-h-0 place-items-center rounded-lg bg-transparent p-0 text-slate-500 hover:bg-slate-100; }
 .body { @apply grid min-w-0 gap-4 px-6 pt-2 pb-5; }
 .title { @apply flex cursor-text items-center gap-2 text-slate-400; }
-.title input {
-  @apply -ml-2 mt-0 h-10 min-w-0 flex-1 rounded-lg border-0 px-2 text-[21px] font-semibold text-[#20232c];
+.title textarea {
+  field-sizing: content;
+  @apply -ml-2 max-h-28 min-h-10 min-w-0 flex-1 resize-none rounded-lg border-0 px-2 py-1 text-[21px] font-semibold text-[#20232c];
   @apply hover:bg-slate-50 focus-visible:bg-slate-50;
 }
 .fields { display: grid; grid-template-columns: 1.28fr 1fr .9fr 1.35fr; gap: 10px; }
@@ -34,7 +35,7 @@
 .preview { @apply grid gap-2 border-t border-slate-100 pt-4 text-[13px] tabular-nums; }
 .preview h3 { @apply mb-1 flex items-center gap-2 font-semibold; }
 .preview h3 span { @apply rounded-md bg-blue-50 px-1.5 text-xs leading-5 text-blue-600; }
-.preview div { @apply grid grid-cols-[4.5rem_1fr_2rem_1fr] items-center gap-2 text-slate-500 wrap-anywhere; }
+.preview div { @apply grid grid-cols-[4.5rem_1fr_2rem_1fr] items-center gap-2 whitespace-pre-wrap text-slate-500 wrap-anywhere; }
 .preview svg { @apply justify-self-center text-slate-400; }
 .preview strong { @apply font-medium text-[#3065dd]; }
 

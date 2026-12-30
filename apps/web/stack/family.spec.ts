@@ -126,10 +126,10 @@ test("家庭记事的钟点在刷新后保留，清除日期也会清除时间",
   await page.getByLabel("记事标题").fill("接孩子");
   await page.getByLabel("安排时间").fill("16:30");
   await button(page, "添加记事").click();
-  const edit = button(page, "调整安排：接孩子");
-  await expect(edit).toHaveText("16:30");
+  const edit = button(page, "编辑记事：接孩子");
+  await expect(edit.locator(":scope > span").first()).toHaveText("16:30");
   await page.reload();
-  await expect(edit).toHaveText("16:30");
+  await expect(edit.locator(":scope > span").first()).toHaveText("16:30");
   await edit.click();
   const dialog = page.getByRole("dialog");
   const release = Promise.withResolvers<void>();
@@ -152,7 +152,7 @@ test("家庭记事的钟点在刷新后保留，清除日期也会清除时间",
     release.resolve();
   }
 
-  await expect(edit).toHaveText("17:30");
+  await expect(edit.locator(":scope > span").first()).toHaveText("17:30");
   await edit.click();
   await expect(dialog.getByLabel("安排时间")).toHaveValue("17:30");
   await dialog.getByLabel("安排日期").fill("");
@@ -162,7 +162,7 @@ test("家庭记事的钟点在刷新后保留，清除日期也会清除时间",
   await expect(dialog).toBeHidden();
   await page.reload();
   await page.getByRole("button", { name: /^稍后安排/ }).click();
-  await expect(edit).toHaveText("待安排");
+  await expect(edit.locator(":scope > span").first()).toHaveText("待安排");
 });
 
 test("分配给无账号家人后可按成员筛选、转交自己和取消分配", async ({ page }) => {
@@ -182,7 +182,7 @@ test("分配给无账号家人后可按成员筛选、转交自己和取消分�
   await page.getByLabel("负责人", { exact: true }).selectOption({ label: "小满" });
   await page.getByLabel("记事标题").fill("浇花");
   await button(page, "添加记事").click();
-  const assigned = button(page, "浇花的负责人：小满");
+  const assigned = page.getByTitle("浇花的负责人：小满");
   await expect(assigned).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: /小满.*1/ }).click();
@@ -193,12 +193,12 @@ test("分配给无账号家人后可按成员筛选、转交自己和取消分�
   await button(page, "确认修改").click();
   await expect(assigned).toHaveCount(0);
   await page.getByRole("button", { name: /小雨.*1/ }).click();
-  await button(page, "浇花的负责人：小雨").click();
+  await page.getByTitle("浇花的负责人：小雨").click();
   await person.selectOption({ label: "待认领" });
   await button(page, "确认修改").click();
-  await expect(button(page, "浇花的负责人：小雨")).toHaveCount(0);
+  await expect(page.getByTitle("浇花的负责人：小雨")).toHaveCount(0);
   await page.reload();
-  await expect(button(page, "浇花的负责人：待认领")).toBeVisible();
+  await expect(page.getByTitle("浇花的负责人：待认领")).toBeVisible();
 });
 
 test("增删草稿子项，独立勾选，预览和撤销已完成记事的修改", async ({ page }) => {
@@ -209,7 +209,7 @@ test("增删草稿子项，独立勾选，预览和撤销已完成记事的修�
   await expect(button(page, "添加记事")).toBeEnabled();
   await button(page, "添加采购记事").click();
   await expect(page.getByLabel("分类", { exact: true })).toHaveValue("采购");
-  await page.getByLabel("记事标题").fill("超市采购");
+  await page.getByLabel("记事标题").fill("超市采购\n周末");
   await button(page, "添加子项").click();
   await button(page, "添加记事").click();
   await expect(page.getByRole("alert").filter({ hasText: "子项 1 限 1 至 100 字" })).toBeVisible();
@@ -236,8 +236,9 @@ test("增删草稿子项，独立勾选，预览和撤销已完成记事的修�
   await expect(eggs).not.toBeChecked();
   await expect(task).toBeChecked();
 
-  await button(page, "调整安排：超市采购").click();
+  await button(page, "编辑记事：超市采购 周末").click();
   const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("记事标题")).toHaveValue("超市采购\n周末");
   await dialog.getByLabel("记事标题").fill("野餐准备");
   await dialog.getByLabel("分类", { exact: true }).selectOption("出游");
   await dialog.getByLabel("子项 2", { exact: true }).fill("水果");
@@ -261,6 +262,6 @@ test("增删草稿子项，独立勾选，预览和撤销已完成记事的修�
   await page.reload();
   await expect(task).toBeChecked();
   await expect(eggs).toBeChecked();
-  await button(page, "调整安排：超市采购").click();
+  await button(page, "编辑记事：超市采购 周末").click();
   await expect(dialog.getByLabel("分类", { exact: true })).toHaveValue("采购");
 });

@@ -19,8 +19,8 @@ export function StepEditor({ limit, steps, busy, change }: Props) {
         <div className="grid max-h-48 w-full gap-1 overflow-y-auto">
           {steps.map((title, index) => (
             <div key={index} className="flex items-center gap-2">
-              <input aria-label={`子项 ${index + 1}`} autoFocus disabled={busy} value={title}
-                className="min-w-0 flex-1" placeholder={`子项 ${index + 1}`}
+              <input aria-label={`子项 ${index + 1}`} autoFocus={!title} disabled={busy} value={title}
+                className="mt-0 h-9 min-w-0 flex-1 rounded-lg border-slate-200 px-2 text-sm" placeholder={`子项 ${index + 1}`}
                 onChange={(event) => change(steps.map((value, i) => i === index ? event.target.value : value))} />
               <button className="size-8" aria-label={`移除子项 ${index + 1}`} disabled={busy}
                 onClick={() => change(steps.filter((_, i) => i !== index))}>

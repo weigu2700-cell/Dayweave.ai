@@ -8,10 +8,10 @@ import type { Category } from "./types";
 export function SpaceMenu({ category, choose }: { category?: Category; choose: (key: Category) => void }) {
   return (
     <Menu.Root>
-      <Menu.Trigger><Layers size={15} />按空间<ChevronDown size={13} /></Menu.Trigger>
+      <Menu.Trigger data-spaces><Layers size={15} />按空间<ChevronDown size={13} /></Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner align="start" sideOffset={6} className="z-20">
-          <Menu.Popup aria-label="生活空间" className="max-h-[var(--available-height)] w-44 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 text-sm shadow-lg">
+          <Menu.Popup data-desk-popup aria-label="生活空间" className="max-h-[var(--available-height)] w-44 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 text-sm shadow-lg">
             {taskDraftSchema.shape.category.options.map((key) => (
               <Menu.Item key={key} aria-current={category === key || undefined} onClick={() => choose(key)}
                 className="flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-slate-700 data-highlighted:bg-blue-50">
