@@ -3,6 +3,7 @@ import { Button } from "@base-ui/react/button";
 import type { FamilyPoll, PollChange } from "@dayweave/contracts/polls";
 import { ConfirmAction } from "@dayweave/ui/web/confirm-action";
 import { CalendarDays, Check } from "lucide-react";
+import { formatCalendarDay } from "@/lib/i18n/calendar-day";
 import { useText } from "@/lib/i18n/language";
 import motion from "../shared/motion.module.css";
 import { PollSchedulePanel, type Scheduling } from "./poll-schedule";
@@ -20,9 +21,6 @@ export function PollCard({ poll, busy, change, people, schedule }: Props) {
   const total = counts.reduce((sum, count) => sum + count, 0);
   const highest = Math.max(...counts);
   const tied = counts.filter((count) => count === highest).length > 1;
-  const format = new Intl.DateTimeFormat(locale, {
-    timeZone: "UTC", year: "numeric", month: "short", day: "numeric", weekday: "short",
-  });
 
   async function vote() {
     if (selected && await change(pollId, { action: "vote", date: selected })) {
@@ -43,7 +41,7 @@ export function PollCard({ poll, busy, change, people, schedule }: Props) {
         {poll.dates.map((date, index) => {
           const votes = counts[index];
           const winner = closed && votes > 0 && votes === highest;
-          const day = format.format(new Date(date + "T00:00:00Z"));
+          const day = formatCalendarDay(date, locale, "withWeekday");
 
           return (
             <label key={date} className="relative isolate flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-[13px] has-checked:ring-1 has-checked:ring-blue-500 has-enabled:cursor-pointer has-enabled:hover:bg-blue-50">
@@ -72,7 +70,7 @@ export function PollCard({ poll, busy, change, people, schedule }: Props) {
           <Check size={16} aria-hidden />{t("pollScheduled")}
         </span>
       ) : poll.canSchedule && (
-        <PollSchedulePanel poll={poll} busy={busy} people={people} schedule={schedule} format={format} />
+        <PollSchedulePanel poll={poll} busy={busy} people={people} schedule={schedule} />
       )}
       {!closed && (
         <fieldset disabled={busy} className="flex min-w-0 flex-wrap items-center justify-end gap-2">
