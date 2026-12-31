@@ -18,6 +18,10 @@ test("route and feature boundaries apply to aliases and relative imports", async
   assert.deepEqual(await rules(composer, 'import "../editor/task-editor.module.css";'), restricted);
   assert.deepEqual(await rules(composer, 'import "../shared/motion.module.css";'), []);
 
+  const poll = "src/features/families/desk/polls/poll-card.tsx";
+  assert.deepEqual(await rules(poll, 'import "../editor/task-editor.module.css";'), restricted);
+  assert.deepEqual(await rules(poll, 'import "../shared/motion.module.css";'), []);
+
   const helper = "src/features/families/desk/shared/avatar.tsx";
   assert.deepEqual(await rules(helper, 'import "../capture/composer";'), restricted);
 

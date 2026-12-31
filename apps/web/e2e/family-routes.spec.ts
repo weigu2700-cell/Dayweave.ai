@@ -133,6 +133,28 @@ test("上个页面迟到的 401 仍会清除同一会话和邀请码", async ({ 
   expect(await page.evaluate(() => sessionStorage.getItem("dayweave.session"))).toBeNull();
 });
 
+test("离开家庭桌面后投票读取返回 401，清除同一会话", async ({ page }) => {
+  await page.goto("/families");
+  await login(page);
+  const url = api + familyPath + "/polls";
+  const reply = Promise.withResolvers<void>();
+
+  await page.route(url, async (route) => {
+    await reply.promise;
+    await route.fulfill({ status: 401 });
+  }, { times: 1 });
+
+  const loading = page.waitForRequest(url);
+  await button(page, "切换家庭").click();
+  await page.getByRole("link", { name: new RegExp(second.name) }).click();
+  await loading;
+  await showCode(page);
+  reply.resolve();
+  await expect(page).toHaveURL("/login");
+  await expect(page.locator("code")).toHaveCount(0);
+  expect(await page.evaluate(() => sessionStorage.getItem("dayweave.session"))).toBeNull();
+});
+
 test("跨页读取失败也要告知创建已成功", async ({ page }) => {
   await page.goto("/families");
   await login(page);

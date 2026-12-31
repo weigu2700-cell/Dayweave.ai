@@ -19,11 +19,13 @@ export function usePolls(token: string, familyId: FamilyId, deny: (error: ApiErr
       const latest = await api.list();
 
       if (!signal?.aborted && id === generation.current) {
+        // 读取可能早于改投发起、晚于结束投票完成。已应用的新结果也要使在途写响应失效。
+        generation.current++;
         setPolls(latest);
         setError(undefined);
       }
     } catch (cause) {
-      if (signal?.aborted) {
+      if (signal?.aborted && !(cause instanceof ApiError && cause.status === 401)) {
         return;
       }
 

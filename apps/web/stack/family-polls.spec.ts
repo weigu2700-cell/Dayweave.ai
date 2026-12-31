@@ -44,6 +44,18 @@ test("出游日期单选可改，未投计入待协调，结束后显示并列�
       await route.fulfill({ response });
     });
 
+    // 读取先发起，服务端在结束后才处理，验证返回顺序和发起顺序不一致。
+    const read = Promise.withResolvers<void>();
+    const closed = Promise.withResolvers<void>();
+
+    await guest.route("**/polls", async (route) => {
+      read.resolve();
+      await closed.promise;
+      await route.fallback();
+    }, { times: 1 });
+
+    await focusDesk(guest);
+    await read.promise;
     await button(guest, "改投").click();
     await saved.promise;
     await focusDesk(owner);
@@ -51,7 +63,7 @@ test("出游日期单选可改，未投计入待协调，结束后显示并列�
     await button(owner, "结束投票").click();
     await button(owner, "确认结束").click();
     await expect(owner.getByText("并列最高")).toHaveCount(2);
-    await focusDesk(guest);
+    closed.resolve();
     await expect(guest.getByText("已结束", { exact: true })).toBeVisible();
     release.resolve();
     await expect(button(guest, "发起投票")).toBeEnabled();

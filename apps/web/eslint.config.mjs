@@ -17,7 +17,7 @@ const domains = {
 };
 
 const desk = "src/features/families/desk";
-const deskSections = ["navigation", "capture", "tasks", "editor", "agenda"];
+const deskSections = ["navigation", "capture", "tasks", "editor", "agenda", "polls"];
 
 const familyHooks = "src/features/families/hooks";
 const zones = [
