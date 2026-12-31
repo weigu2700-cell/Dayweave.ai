@@ -48,7 +48,9 @@ In this simulated draft, DayWeave has turned “tomorrow” into a date and pick
 
 **Overdue** groups unfinished tasks dated before today by category, using your device’s local date. Select a task’s date to preview a new date, confirm the change or undo your last edit.
 
-In task details, add, remove or reorder up to 20 items, preview the changes and undo the last edit. If a save is unconfirmed, retry the unchanged draft on the same page without creating a duplicate. Apply migrations through 0014, update Web and Server together and reload open tabs.
+For a dated family task, preview 2–12 weekly occurrences before adding them. Each has its own checklist. Editing, completing or removing one leaves the rest unchanged.
+
+In task details, add, remove or reorder up to 20 items, preview the changes and undo the last edit. If a save is unconfirmed, retry the unchanged draft on the same page without creating a duplicate. Apply migrations through 0015, update Web and Server together and reload open tabs.
 
 <details>
 <summary>What does the AI see? Can I use DayWeave without it?</summary>

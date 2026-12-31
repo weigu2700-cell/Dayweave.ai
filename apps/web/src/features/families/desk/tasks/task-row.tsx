@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { useText } from "@/lib/i18n/language";
 import { Tick } from "@dayweave/ui/web/tick";
-import { TriangleAlert } from "lucide-react";
+import { Repeat2, TriangleAlert } from "lucide-react";
 import { Avatar } from "../shared/avatar";
 import type { Item } from "../types";
 import styles from "./task-tiles.module.css";
@@ -18,13 +18,15 @@ type RowProps = {
 export function TaskRow({ item, overdueOn, busy, change, inspect, step }: RowProps) {
   const description = useId();
   const { t, locale } = useText();
-  const originalDate = overdueOn && item.date
+  const originalDate = (overdueOn || item.weekly) && item.date
     ? new Date(item.date).toLocaleDateString(locale, {
         timeZone: "UTC", month: "short", day: "numeric",
-        year: item.date.slice(0, 4) === overdueOn.slice(0, 4) ? undefined : "numeric",
+        year: item.date.slice(0, 4) === overdueOn?.slice(0, 4) ? undefined : "numeric",
       })
     : null;
   const schedule = originalDate ?? item.time ?? item.date ?? t("later");
+  const occurrence = item.weekly ? t("occurrence", item.weekly) : undefined;
+  const checkboxLabel = occurrence ? [item.title, occurrence, schedule].join(" · ") : item.title;
 
   return (
     <li className={styles.item}>
@@ -34,7 +36,7 @@ export function TaskRow({ item, overdueOn, busy, change, inspect, step }: RowPro
         <label className={styles.line}>
           <Tick
             className={styles.tick}
-            title={item.title}
+            title={checkboxLabel}
             done={item.completed}
             busy={busy}
             toggle={(done) => change(item, done)}
@@ -49,7 +51,12 @@ export function TaskRow({ item, overdueOn, busy, change, inspect, step }: RowPro
           onClick={() => inspect(item)}
           aria-describedby={description}
         >
-          <span className="grid justify-items-end leading-4">
+          {item.weekly && (
+            <span className="flex items-center gap-1 text-xs" title={occurrence}>
+              <Repeat2 size={14} aria-hidden />{item.weekly.index}/{item.weekly.count}
+            </span>
+          )}
+          <span className="grid justify-items-end leading-4 data-weekly:min-w-24" data-weekly={item.weekly ? "" : undefined}>
             <span className={overdueOn ? "font-medium text-amber-900" : undefined}>{schedule}</span>
             {originalDate && item.time && <span>{item.time}</span>}
           </span>
@@ -63,6 +70,7 @@ export function TaskRow({ item, overdueOn, busy, change, inspect, step }: RowPro
           </span>
         </button>
         <span id={description} className="sr-only">
+          {occurrence}{" "}
           {t("scheduleOwner", {
             date: originalDate && item.time ? `${originalDate} ${item.time}` : schedule,
             name: item.person?.name ?? t("unassigned"),
@@ -89,7 +97,7 @@ export function TaskRow({ item, overdueOn, busy, change, inspect, step }: RowPro
             <label className={styles.line} key={stepId}>
               <Tick
                 className={styles.tick}
-                title={title}
+                title={occurrence ? [title, occurrence, schedule].join(" · ") : title}
                 done={done}
                 busy={busy}
                 toggle={(checked) => step(item, stepId, checked)}

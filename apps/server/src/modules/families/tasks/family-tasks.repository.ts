@@ -1,5 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { taskDraftKey, type CreateTaskRequest, type TaskTrashChange } from '@dayweave/contracts';
+import {
+  taskDraftKey,
+  weeklyDates,
+  type CreateTaskRequest,
+  type FamilyTask,
+  type TaskTrashChange,
+} from '@dayweave/contracts';
 import type { FamilyId, MemberId, UserId } from '@dayweave/contracts/identifiers';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -17,7 +23,17 @@ const summary = {
   completed: tasks.completed,
   assigneeId: tasks.assigneeId,
   steps: tasks.steps,
+  weekly: tasks.weekly,
 };
+
+// 单次记事保留原响应结构，兼容只认识旧字段的客户端。
+function publicTask<T extends { weekly: FamilyTask['weekly'] }>({ weekly, ...task }: T) {
+  return weekly ? { ...task, weekly } : task;
+}
+
+function byOccurrence(a: FamilyTask, b: FamilyTask) {
+  return (a.weekly?.index ?? 0) - (b.weekly?.index ?? 0);
+}
 
 function submission(family: FamilyId, user: UserId, draft: CreateTaskRequest) {
   if (!draft.submissionId) {
@@ -42,16 +58,17 @@ function visibleTrash(member: MemberId) {
 export class DrizzleTasksRepository {
   constructor(private readonly db: NodePgDatabase) {}
 
-  list(familyId: FamilyId) {
-    return this.db
+  async list(familyId: FamilyId) {
+    const rows = await this.db
       .select(summary)
       .from(tasks)
       .where(and(eq(tasks.familyId, familyId), isNull(tasks.deletedAt)))
-      .orderBy(desc(tasks.createdAt), desc(tasks.taskId));
+      .orderBy(desc(tasks.createdAt), sql`(${tasks.weekly}->>'index')::int`, desc(tasks.taskId));
+    return rows.map(publicTask);
   }
 
-  trash(familyId: FamilyId, member: MemberId) {
-    return this.db
+  async trash(familyId: FamilyId, member: MemberId) {
+    const rows = await this.db
       .select({
         taskId: tasks.taskId,
         version: tasks.version,
@@ -59,11 +76,13 @@ export class DrizzleTasksRepository {
         date: tasks.date,
         time: tasks.time,
         assigneeId: tasks.assigneeId,
+        weekly: tasks.weekly,
         expiresAt: expiresAt.mapWith((value: string) => new Date(value).toISOString()),
       })
       .from(tasks)
       .where(and(eq(tasks.familyId, familyId), visibleTrash(member)))
       .orderBy(desc(tasks.deletedAt), desc(tasks.taskId));
+    return rows.map(publicTask);
   }
 
   async move(familyId: FamilyId, member: MemberId, taskId: string, change: TaskTrashChange) {
@@ -99,20 +118,40 @@ export class DrizzleTasksRepository {
       })
       .where(target)
       .returning(summary);
-    return task;
+    return task && publicTask(task);
   }
 
   async create(familyId: FamilyId, input: CreateTaskRequest, user: UserId) {
-    const { steps = [], title, category, date, time, assigneeId } = input;
-    const checklist = steps.map((item) => ({ stepId: randomUUID(), title: item, done: false }));
+    const { steps = [], title, category, date, time, assigneeId, weeklyCount } = input;
+    const dates = weeklyCount ? weeklyDates(date, weeklyCount) : [date];
+    const seriesId = weeklyCount ? randomUUID() : null;
+    const [first, ...rest] = dates.map((day, index) => ({
+      familyId, title, category, date: day, time, assigneeId,
+      steps: steps.map((item) => ({ stepId: randomUUID(), title: item, done: false })),
+      weekly: seriesId ? { seriesId, index: index + 1, count: dates.length } : null,
+    }));
+
+    if (!first) {
+      return;
+    }
+
+    // 仅首条占用提交标识，同一成员事务内抢占成功后才写入其余日期。
     const [task] = await this.db
       .insert(tasks)
-      .values({ familyId, title, category, date, time, assigneeId, steps: checklist, ...submission(familyId, user, input) })
+      .values({ ...first, ...submission(familyId, user, input) })
       .onConflictDoNothing({ target: tasks.submissionKey })
       .returning(summary);
 
-    // 唯一键等待并发事务提交后，下一条语句才能看到对方的记录。
-    return task ?? this.replay(familyId, input, user);
+    if (!task) {
+      return this.replay(familyId, input, user);
+    }
+
+    if (!task.weekly) {
+      return publicTask(task);
+    }
+
+    const others = await this.db.insert(tasks).values(rest).returning(summary);
+    return [task, ...others].sort(byOccurrence);
   }
 
   async replay(familyId: FamilyId, input: CreateTaskRequest, user: UserId) {
@@ -128,7 +167,18 @@ export class DrizzleTasksRepository {
       eq(tasks.draftDigest, key.draftDigest),
       isNull(tasks.deletedAt),
     ));
-    return task;
+
+    if (!task?.weekly) {
+      return task && publicTask(task);
+    }
+
+    // 在同一快照重新读取所有日期（含首条），任何一次被移除都不能补建。
+    const series = await this.db.select(summary).from(tasks).where(and(
+      eq(tasks.familyId, familyId),
+      sql`${tasks.weekly}->>'seriesId' = ${task.weekly.seriesId}`,
+      isNull(tasks.deletedAt),
+    ));
+    return series.length === input.weeklyCount ? series.sort(byOccurrence) : undefined;
   }
 
   async setStep(familyId: FamilyId, taskId: string, stepId: string, done: boolean) {
@@ -143,7 +193,7 @@ export class DrizzleTasksRepository {
 
     step.done = done;
     const [task] = await this.db.update(tasks).set({ steps: current.steps }).where(target).returning(summary);
-    return task;
+    return task && publicTask(task);
   }
 
   async update(familyId: FamilyId, taskId: string, change: TaskChange) {
@@ -185,6 +235,6 @@ export class DrizzleTasksRepository {
       .set(values)
       .where(target)
       .returning(summary);
-    return task;
+    return task && publicTask(task);
   }
 }

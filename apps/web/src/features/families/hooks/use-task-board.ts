@@ -60,10 +60,11 @@ export function useTaskBoard(
 
     await run(async () => {
       try {
-        const task = await api.create({ ...draft, submissionId });
-        // 响应丢失后，前台同步可能已经取回这条记事。
-        setTasks((items) => [task, ...(items ?? []).filter((item) => item.taskId !== task.taskId)]);
-        result = task;
+        const saved = await api.create({ ...draft, submissionId });
+        // 响应丢失后，前台同步可能已经取回整组或其中几次。
+        const ids = new Set(saved.map((task) => task.taskId));
+        setTasks((items) => [...saved, ...(items ?? []).filter((item) => !ids.has(item.taskId))]);
+        result = saved[0];
       } catch (error) {
         if (error instanceof ApiError && [400, 409].includes(error.status)) {
           result = error.status === 409 ? "saveConflict" : "invalidTask";

@@ -1265,3 +1265,32 @@ test("保存响应迟到时，已被刷新读到的记事不会重复出现", as
   await expect(page.getByLabel("记事标题")).toHaveValue("");
   await expect(button(page, "编辑记事：散步")).toHaveCount(1);
 });
+
+test("每周安排需有首日，手选次数与日期不被生成、撤销或语言切换覆盖", async ({ page }) => {
+  await page.setViewportSize({ width: 1050, height: 760 });
+  await page.route(api + "/families/" + first.familyId + "/task-drafts", (route) =>
+    route.fulfill({ json: { title: "钢琴课", category: "孩子", date: null } }),
+  );
+  await page.goto("/login");
+  await login(page);
+  await expect(button(page, "添加记事")).toBeEnabled();
+  await page.getByLabel("记事标题").fill("上钢琴课");
+  const repeat = page.getByLabel("重复安排");
+  await expect(repeat).toHaveValue("");
+  await repeat.selectOption("12");
+  await button(page, "添加 12 次").click();
+  await expect(page.getByText("请选择首次日期")).toBeVisible();
+  const date = page.getByLabel("安排日期");
+  await date.fill("9999-12-31");
+  await expect(page.getByText("请选择更早的日期或减少次数")).toBeVisible();
+  await date.fill("2027-12-30");
+  await button(page, "智能生成").click();
+  await expect(page.locator('time[datetime="2028-01-06"]')).toBeVisible();
+  await button(page, "撤销生成").click();
+  await expect(date).toHaveValue("2027-12-30");
+  await page.getByRole("combobox", { name: "语言" }).selectOption("en");
+  await expect(page.getByLabel("Repeat", { exact: true })).toHaveValue("12");
+  await expect(page.getByRole("status").locator("time")).toHaveCount(12);
+  await button(page, "Hide details").click();
+  await expect(button(page, "Add 12 tasks")).toBeVisible();
+});

@@ -1,0 +1,81 @@
+import { expect, test } from "@playwright/test";
+import { button, createHome, invite, joinHome, login } from "./family-helpers";
+
+test("每周课程重试不重复，另一位家人可单独取消本周并恢复", async ({ page: owner, browser }) => {
+  const now = new Date();
+  await owner.clock.setFixedTime(now);
+  await login(owner, "weekly-owner@example.test");
+  await createHome(owner);
+  const code = await invite(owner);
+  await owner.getByRole("link", { name: "家庭概览" }).click();
+  await expect(button(owner, "添加记事")).toBeEnabled();
+  await button(owner, "添加孩子记事").click();
+  await expect(owner.getByLabel("安排日期")).not.toHaveValue("");
+  await owner.getByLabel("记事标题").fill("钢琴课");
+  await owner.getByLabel("安排时间").fill("16:30");
+  await owner.getByLabel("负责人", { exact: true }).selectOption({ label: "小雨（我）" });
+  const repeat = owner.getByLabel("重复安排");
+  await repeat.selectOption("4");
+  await expect(owner.getByRole("status").filter({ hasText: "小雨" }).locator("time")).toHaveCount(4);
+
+  // 真实事务提交后丢失响应。改次数应另存，改回后才能安全重试。
+  await owner.route("**/tasks", async (route) => {
+    const result = await route.fetch({ url: process.env.STACK_API + new URL(route.request().url()).pathname });
+    expect(result.status()).toBe(201);
+    await route.abort();
+  }, { times: 1 });
+
+  await button(owner, "添加 4 次").click();
+  const retry = button(owner, "重试保存 · 4 次");
+  await expect(retry).toBeEnabled();
+  await repeat.selectOption("3");
+  await expect(button(owner, "另存为新记事 · 3 次")).toBeVisible();
+  await repeat.selectOption("4");
+  await retry.click();
+  const title = "编辑记事：钢琴课";
+  await expect(button(owner, title)).toHaveCount(1);
+  await button(owner, "全部安排").click();
+  await expect(button(owner, title)).toHaveCount(4);
+  const member = await browser.newPage({ locale: "zh-CN" });
+
+  try {
+    await member.clock.setFixedTime(now);
+    await login(member, "weekly-member@example.test");
+    await joinHome(member, code);
+    await button(member, title).click();
+    await expect(member.getByRole("dialog")).toContainText("仅修改本次");
+    await button(member, "删除记事").click();
+    await expect(member.getByRole("alertdialog")).toContainText("接送");
+    await button(member, "移入回收站").click();
+    await expect(button(member, title)).toHaveCount(0);
+    await button(member, "全部安排").click();
+    await expect(button(member, title)).toHaveCount(3);
+    await expect(button(member, title).first()).toContainText("2/4");
+
+    // 第二次转交给自己，其余次数保留原负责人，撤销只还原本次。
+    const second = button(member, title).first();
+    await second.click();
+    const dialog = member.getByRole("dialog");
+    await dialog.getByLabel("负责人", { exact: true }).selectOption({ label: "小满（我）" });
+    await dialog.getByLabel("安排时间").fill("17:00");
+    await button(member, "确认修改").click();
+    await expect(second).toContainText("17:00");
+    await expect(second.getByTitle("钢琴课的负责人：小满")).toBeVisible();
+    await expect(member.getByTitle("钢琴课的负责人：小雨")).toHaveCount(2);
+    await button(member, "撤销修改").click();
+    await expect(second).toContainText("16:30");
+    await expect(member.getByTitle("钢琴课的负责人：小雨")).toHaveCount(3);
+
+    await owner.reload();
+    await button(owner, "回收站").click();
+    await button(owner, "恢复记事").click();
+    await expect(owner.getByRole("alertdialog")).toContainText("每周 · 1/4");
+    await button(owner, "确认恢复").click();
+    await expect(owner.getByText("回收站为空")).toBeVisible();
+    await button(owner, "关闭").click();
+    await expect(button(owner, title)).toContainText("1/4");
+    await expect(button(owner, title)).toContainText("16:30");
+  } finally {
+    await member.close();
+  }
+});

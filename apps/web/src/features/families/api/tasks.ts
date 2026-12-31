@@ -45,7 +45,23 @@ export function taskApi(token: string, familyId: FamilyId) {
     },
 
     async create(draft: CreateTaskRequest) {
-      return familyTaskSchema.parse(await request(path, "POST", draft, token));
+      const response = await request(path, "POST", draft, token);
+
+      if (!draft.weeklyCount) {
+        return [familyTaskSchema.parse(response)];
+      }
+
+      const count = draft.weeklyCount;
+      const tasks = familyTaskSchema.array().length(count).parse(response);
+      const seriesId = tasks[0].weekly?.seriesId;
+
+      if (!tasks.every(({ weekly }, i) =>
+        weekly && weekly.seriesId === seriesId && weekly.count === count && weekly.index === i + 1
+      )) {
+        throw new Error("Invalid weekly task response");
+      }
+
+      return tasks;
     },
 
     async setStep(taskId: string, stepId: string, done: boolean) {

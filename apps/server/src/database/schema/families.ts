@@ -1,4 +1,4 @@
-import type { TaskDraft, TaskStep } from '@dayweave/contracts';
+import type { FamilyTask, TaskDraft, TaskStep } from '@dayweave/contracts';
 import type {
   FamilyId,
   InvitationId,
@@ -140,6 +140,7 @@ export const familyTasks = pgTable(
     taskId: uuid('id').defaultRandom().primaryKey(),
     submissionKey: text('submission_key').unique(),
     draftDigest: text('draft_digest'),
+    weekly: jsonb().$type<NonNullable<FamilyTask['weekly']>>(),
     familyId: uuid('family_id')
       .$type<FamilyId>()
       .notNull()

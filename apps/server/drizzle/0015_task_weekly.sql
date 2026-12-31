@@ -1,0 +1,1 @@
+ALTER TABLE "family_tasks" ADD COLUMN "weekly" jsonb;

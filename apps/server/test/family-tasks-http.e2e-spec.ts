@@ -162,11 +162,12 @@ it('scopes retries to the account and rechecks membership even if the assignee l
     expect((await owner('GET', url)).json()).toHaveLength(2);
   }));
 
-it('waits for a concurrent create and replays only the same active submission', () =>
+it.each(['once', 'weekly'])('waits for a concurrent %s create and replays only the same submission', (mode) =>
   withFamilyHttp(async ({ owner, ownerId, db }) => {
     const { familyId } = createFamilyResponseSchema.parse((await owner('POST', '/api/families', home)).json());
     const url = `/api/families/${familyId}/tasks`;
-    const input = { title: '买早餐', category: '采购' as const, date: null, steps: ['牛奶'], submissionId: randomUUID() };
+    const schedule = mode === 'weekly' ? { date: draft.date, weeklyCount: 12 } : { date: null };
+    const input = { title: '买早餐', category: '采购' as const, ...schedule, steps: ['牛奶'], submissionId: randomUUID() };
     const { rows: [reader] } = await db.execute<{ name: string; pid: number }>(
       sql`SELECT current_schema() AS name, pg_backend_pid() AS pid`,
     );
@@ -191,6 +192,14 @@ it('waits for a concurrent create and replays only the same active submission', 
       const replay = await pending;
       expect(replay.statusCode).toBe(201);
       expect(replay.json()).toEqual(task);
+
+      if (mode === 'weekly') {
+        expect(task).toHaveLength(12);
+        expect((await owner('GET', url)).json()).toHaveLength(12);
+        return;
+      }
+
+      assert(!Array.isArray(task));
       expect((await owner('GET', url)).json()).toEqual([task]);
       expect((await owner('POST', url, { ...input, steps: [] })).statusCode).toBe(409);
       const move = await owner('PATCH', `${url}/${task.taskId}/trash`, { version: 1, trashed: true });
@@ -199,4 +208,50 @@ it('waits for a concurrent create and replays only the same active submission', 
       expect((await owner('GET', url)).json()).toEqual([]);
       expect((await owner('POST', url, { ...input, submissionId: randomUUID() })).statusCode).toBe(201);
     });
+  }));
+
+it('checks weekly bounds and membership, replays current occurrences and never replaces a deleted one', () =>
+  withFamilyHttp(async ({ owner, other, db }) => {
+    const { familyId } = createFamilyResponseSchema.parse((await owner('POST', '/api/families', home)).json());
+    const url = `/api/families/${familyId}/tasks`;
+    const input = {
+      ...draft, date: '2027-12-30', time: '08:30', steps: ['牛奶'], submissionId: randomUUID(), weeklyCount: 2,
+    };
+    expect((await other('POST', url, input)).statusCode).toBe(404);
+
+    for (const fields of [
+      { date: null }, { date: '9999-12-26' }, { submissionId: undefined },
+      { weeklyCount: 1 }, { weeklyCount: 2.5 }, { weeklyCount: 13 },
+    ]) {
+      expect((await owner('POST', url, { ...input, ...fields })).statusCode).toBe(400);
+    }
+
+    expect((await owner('GET', url)).json()).toEqual([]);
+
+    // 第二次写入失败时，首条和提交标识也必须一起回滚。
+    await db.execute(sql`ALTER TABLE family_tasks ADD CONSTRAINT reject_second CHECK (scheduled_on <> '2028-01-06')`);
+    expect((await owner('POST', url, input)).statusCode).toBe(500);
+    expect((await owner('GET', url)).json()).toEqual([]);
+    await db.execute(sql`ALTER TABLE family_tasks DROP CONSTRAINT reject_second`);
+    const created = await owner('POST', url, input);
+    expect(created.statusCode).toBe(201);
+    const [first, second] = familyTaskSchema.array().length(2).parse(created.json());
+    assert(first?.weekly && first.steps?.[0] && second?.steps?.[0]);
+    const { seriesId } = first.weekly;
+    expect(first).toMatchObject({ date: input.date, time: input.time, weekly: { seriesId, index: 1, count: 2 } });
+    expect(second).toMatchObject({ date: '2028-01-06', time: input.time, weekly: { seriesId, index: 2, count: 2 } });
+    expect(first.steps[0].done).toBe(false);
+    expect(second.steps[0].done).toBe(false);
+    expect(second.taskId).not.toBe(first.taskId);
+    expect(second.steps[0].stepId).not.toBe(first.steps[0].stepId);
+    const target = `${url}/${second.taskId}`;
+    const step = await owner('PATCH', `${target}/steps/${second.steps[0].stepId}`, { done: true });
+    expect(step.statusCode).toBe(200);
+    const updated = { ...second, steps: [{ ...second.steps[0], done: true }] };
+    expect((await owner('POST', url, input)).json()).toEqual([first, updated]);
+    expect((await owner('POST', url, { ...input, weeklyCount: 3 })).statusCode).toBe(409);
+    const removed = await owner('PATCH', target + '/trash', { version: 1, trashed: true });
+    expect(removed.statusCode).toBe(200);
+    expect((await owner('POST', url, input)).statusCode).toBe(409);
+    expect((await owner('GET', url)).json()).toEqual([first]);
   }));
