@@ -1,3 +1,6 @@
+import { taskLabels } from "../shared/labels";
+import type { Message } from "@/lib/i18n/messages";
+import { useText } from "@/lib/i18n/language";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { Button } from "@base-ui/react/button";
 import { maxTaskSteps, createTaskSchema, type CreateTask } from "@dayweave/contracts";
@@ -23,6 +26,7 @@ type ComposerProps = {
 const empty: CreateTask = { title: "", category: "其他", date: null };
 
 export function Composer({ seed, busy, generate, save, assignees }: ComposerProps) {
+  const { t } = useText();
   const input = useRef<HTMLTextAreaElement>(null);
   const revision = useRef(0);
   const [draft, setDraft] = useState<CreateTask>(empty);
@@ -30,7 +34,7 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
   const [undo, setUndo] = useState<CreateTask>();
   const [expanded, setExpanded] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Message | "" | number>("");
 
   function edit(next: CreateTask) {
     revision.current++;
@@ -64,7 +68,7 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
     setPending(false);
 
     if (!result) {
-      setError("未能生成，请手填或重试。");
+      setError("generateFailed");
       return;
     }
 
@@ -78,7 +82,7 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
     }
 
     if (value.text && draft.title.trim() && value.text !== draft.title) {
-      setError("请先保存或清空当前草稿。");
+      setError("finishDraft");
       input.current?.focus();
       return;
     }
@@ -113,7 +117,7 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
     if (!parsed.success) {
       const [field, index] = parsed.error.issues[0].path;
       setExpanded(true);
-      setError(field === "steps" ? `子项 ${Number(index) + 1} 限 1 至 100 字。` : "标题限 1 至 100 字，日期可留空。");
+      setError(field === "steps" ? Number(index) + 1 : "invalidTask");
       return;
     }
 
@@ -129,7 +133,7 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
 
   return (
     <Collapsible.Root open={expanded} onOpenChange={setExpanded} className={styles.frame} aria-busy={pending}>
-      <textarea ref={input} aria-label="记事标题" rows={1} placeholder="说说你的计划，比如明晚六点去超市买牛奶和面包"
+      <textarea ref={input} aria-label={t("taskTitle")} rows={1} placeholder={t(assignees ? "planHint" : "demoHint")}
         value={draft.title} onChange={(event) => edit({ ...draft, title: event.target.value })}
         onKeyDown={(event) => {
           if (isGenerateKey(event)) {
@@ -142,30 +146,35 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
         }} />
       <Collapsible.Panel data-panel className={motion.reveal} inert={!expanded}>
         <div className={`${styles.options} grid min-w-0 gap-2 px-1.5`}>
-          <TaskFields value={draft} assignees={assignees} onChange={changeFields} />
-          <StepEditor limit={maxTaskSteps} steps={draft.steps ?? []} busy={busy}
+          <TaskFields labels={taskLabels(t)} value={draft} assignees={assignees} onChange={changeFields} />
+          <StepEditor
+            labels={{
+              add: t("addItem"), full: t("limit", { limit: maxTaskSteps }),
+              item: (index) => t("item", { index }), remove: (index) => t("removeItem", { index }),
+            }}
+            limit={maxTaskSteps} steps={draft.steps ?? []} busy={busy}
             change={(steps) => changeFields({ steps: steps.length ? steps : undefined })} />
         </div>
       </Collapsible.Panel>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{typeof error === "number" ? t("stepError", { index: error }) : t(error)}</p>}
       <div className={`${styles.actions} flex flex-wrap items-center gap-1.5`}>
         <Collapsible.Trigger>
-          <CalendarDays size={15} />{expanded ? "收起详情" : "日期和分类"}
+          <CalendarDays size={15} />{expanded ? t("collapseDetails") : t("scheduleCategory")}
         </Collapsible.Trigger>
         {undo && (
           <button onClick={() => {
             edit({ ...undo, ...manual.current });
             setUndo(undefined);
           }}>
-            <Undo2 size={15} />撤销生成
+            <Undo2 size={15} />{t("undoDraft")}
           </button>
         )}
         <Button className="ml-auto" data-primary={!!undo} disabled={busy || pending} onClick={submit}>
-          {undo ? <Check size={15} /> : <Plus size={15} />}{undo ? "确认添加" : "添加记事"}
+          {undo ? <Check size={15} /> : <Plus size={15} />}{undo ? t("confirmAdd") : t("addTask")}
         </Button>
-        <Button aria-label="智能生成" aria-keyshortcuts="Enter" title="智能生成（Enter）" data-primary={!undo} disabled={busy || pending} onClick={() => suggest(draft)}>
+        <Button aria-label={t("generate")} aria-keyshortcuts="Enter" title={t("generateHint")} data-primary={!undo} disabled={busy || pending} onClick={() => suggest(draft)}>
           {pending ? <LoaderCircle size={15} className="motion-safe:animate-spin" /> : <Sparkles size={15} />}
-          {pending ? "生成中…" : "智能生成"}
+          {pending ? t("generating") : t("generate")}
         </Button>
       </div>
     </Collapsible.Root>

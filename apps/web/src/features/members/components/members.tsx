@@ -1,6 +1,8 @@
+import type { Message } from "@/lib/i18n/messages";
+import { useText } from "@/lib/i18n/language";
 import { useState } from "react";
 import type { FamilyMemberSummary, FamilySummary } from "@dayweave/contracts";
-import { createMemberLabel, roleLabels } from "@dayweave/ui";
+import { createMemberLabel } from "@dayweave/ui";
 import { Avatar } from "@dayweave/ui/web/avatar";
 import { ConfirmAction } from "@dayweave/ui/web/confirm-action";
 import { memberApi } from "../api/members";
@@ -18,10 +20,11 @@ type MemberProps = {
   family: FamilySummary;
   members: FamilyMemberSummary[];
   run: (action: () => Promise<void>) => Promise<void>;
-  refresh: (id?: string, completed?: string) => Promise<void>;
+  refresh: (id?: string, completed?: Message) => Promise<void>;
 };
 
 export function Members({ token, family, members, run, refresh }: MemberProps) {
+  const { t } = useText();
   const api = memberApi(token, family);
   const [form, setForm] = useState<FamilyMemberSummary | "add" | null>(null);
   const editing = form === "add" ? null : form;
@@ -36,14 +39,14 @@ export function Members({ token, family, members, run, refresh }: MemberProps) {
         setForm(null);
       }
 
-      await refresh(family.familyId, "成员已移除");
+      await refresh(family.familyId, "removed");
     });
   }
 
   function leave() {
     void run(async () => {
       await api.leave();
-      await refresh(undefined, "已退出家庭");
+      await refresh(undefined, "left");
     });
   }
 
@@ -51,11 +54,11 @@ export function Members({ token, family, members, run, refresh }: MemberProps) {
     <section className="grid min-w-0 gap-4">
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl">
-          家庭成员 <span className="ml-1 text-base text-muted">{members.length}</span>
+          {t("members")} <span className="ml-1 text-base text-muted">{members.length}</span>
         </h2>
         {family.role === "owner" && !form && (
           <button className="primary" onClick={() => setForm("add")}>
-            <span aria-hidden="true">＋ </span>添加成员
+            <span aria-hidden="true">＋ </span>{t("addMember")}
           </button>
         )}
       </div>
@@ -75,23 +78,24 @@ export function Members({ token, family, members, run, refresh }: MemberProps) {
               <div className="mr-auto min-w-0 flex-1 basis-16 wrap-anywhere">
                 <strong>
                   {label(member)}
-                  {allowed.self && "（我）"}
+                  {allowed.self && t("self")}
                 </strong>
                 <p className="mt-0.5 text-xs text-muted">
-                  {member.hasAccount ? roleLabels[member.role] : "无账号成员"}
+                  {member.hasAccount ? t(member.role) : t("noAccount")}
                 </p>
               </div>
               {allowed.rename && (
                 <button className="bg-transparent px-2" onClick={() => setForm(member)}>
-                  改称呼
+                  {t("rename")}
                 </button>
               )}
               {allowed.remove && (
                 <ConfirmAction
-                  label="移除"
-                  title="移除成员？"
-                  description={`确定将「${label(member)}」移出「${family.name}」？`}
-                  confirmLabel="确认移除"
+                  label={t("remove")}
+                  title={t("removeTitle")}
+                  description={t("removePrompt", { name: label(member), family: family.name })}
+                  cancelLabel={t("cancel")}
+                  confirmLabel={t("confirmRemove")}
                   onConfirm={() => remove(member)}
                 />
               )}
@@ -119,34 +123,35 @@ export function Members({ token, family, members, run, refresh }: MemberProps) {
               }
 
               setForm(null);
-              await refresh(family.familyId, editing ? "称呼已更新" : "成员已添加");
+              await refresh(family.familyId, editing ? "renamed" : "added");
             });
           }}
         >
           <label className="min-w-0 flex-1 basis-40 break-all">
-            {editing ? `修改「${label(editing)}」的称呼` : "添加无账号成员"}
+            {editing ? t("renamePrompt", { name: label(editing) }) : t("addUnlinked")}
             <input
               autoFocus
               name="displayName"
               defaultValue={editing?.displayName}
               required
-              placeholder="家庭称呼"
+              placeholder={t("displayName")}
             />
           </label>
-          <button className="primary">{editing ? "保存" : "添加成员"}</button>
+          <button className="primary">{editing ? t("save") : t("addMember")}</button>
           <button type="button" onClick={() => setForm(null)}>
-            取消
+            {t("cancel")}
           </button>
         </form>
       )}
-      <p className="text-sm leading-relaxed text-muted">已关联账号的家人可以自行修改称呼。</p>
+      <p className="text-sm leading-relaxed text-muted">{t("renameHint")}</p>
       {family.role === "member" && (
         <div className="justify-self-start">
           <ConfirmAction
-            label="退出家庭"
-            title="退出家庭？"
-            description={`确定退出「${family.name}」？重新加入需要新的邀请。`}
-            confirmLabel="确认退出"
+            label={t("leave")}
+            title={t("leaveTitle")}
+            description={t("leavePrompt", { family: family.name })}
+            cancelLabel={t("cancel")}
+            confirmLabel={t("confirmLeave")}
             onConfirm={leave}
           />
         </div>

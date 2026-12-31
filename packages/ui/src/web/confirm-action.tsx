@@ -6,11 +6,12 @@ type ConfirmActionProps = {
   label: string;
   title: string;
   description: string;
+  cancelLabel: string;
   confirmLabel: string;
   onConfirm: () => void;
 };
 
-export function ConfirmAction({ label, title, description, confirmLabel, onConfirm }: ConfirmActionProps) {
+export function ConfirmAction({ label, title, description, cancelLabel, confirmLabel, onConfirm }: ConfirmActionProps) {
   return (
     <AlertDialog.Root>
       <AlertDialog.Trigger className="bg-transparent px-2 text-danger enabled:hover:bg-rose-50">
@@ -24,7 +25,7 @@ export function ConfirmAction({ label, title, description, confirmLabel, onConfi
             {description}
           </AlertDialog.Description>
           <div className="mt-6 flex flex-wrap justify-end gap-3">
-            <AlertDialog.Close>取消</AlertDialog.Close>
+            <AlertDialog.Close>{cancelLabel}</AlertDialog.Close>
             <AlertDialog.Close
               className="bg-danger text-white enabled:hover:bg-rose-900"
               onClick={onConfirm}
