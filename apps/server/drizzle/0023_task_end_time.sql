@@ -1,0 +1,3 @@
+ALTER TABLE "family_tasks" ADD COLUMN "scheduled_end_time" varchar(5);--> statement-breakpoint
+ALTER TABLE "family_tasks" ADD CONSTRAINT "task_end_after_start" CHECK ("family_tasks"."scheduled_end_time" IS NULL OR ("family_tasks"."scheduled_time" IS NOT NULL AND
+        "family_tasks"."scheduled_end_time" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' AND "family_tasks"."scheduled_end_time" > "family_tasks"."scheduled_time"));
