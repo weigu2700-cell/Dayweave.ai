@@ -1,3 +1,5 @@
+import type { Message } from "@/lib/i18n/messages";
+import { useText } from "@/lib/i18n/language";
 import { useState } from "react";
 import { ApiError } from "@/lib/http/client";
 import { joinFamily } from "../api/invitations";
@@ -5,11 +7,12 @@ import { joinFamily } from "../api/invitations";
 type JoinProps = {
   token: string;
   run: (action: () => Promise<void>) => Promise<void>;
-  refresh: (id: string, completed: string) => Promise<void>;
+  refresh: (id: string, completed: Message) => Promise<void>;
 };
 
 export function JoinFamily({ token, run, refresh }: JoinProps) {
-  const [error, setError] = useState("");
+  const { t } = useText();
+  const [error, setError] = useState<Message | "">("");
   return (
     <details
       className="panel"
@@ -20,7 +23,7 @@ export function JoinFamily({ token, run, refresh }: JoinProps) {
         }
       }}
     >
-      <summary>加入家庭</summary>
+      <summary>{t("joinFamily")}</summary>
       <form
         className="mt-4 grid gap-4"
         autoComplete="off"
@@ -34,18 +37,18 @@ export function JoinFamily({ token, run, refresh }: JoinProps) {
               const id = await joinFamily(token, new FormData(form));
               form.reset();
               form.closest("details")?.removeAttribute("open");
-              await refresh(id, "已加入家庭");
+              await refresh(id, "joined");
             } catch (cause) {
               if (!(cause instanceof ApiError)) {
                 throw cause;
               }
 
               if (cause.status === 409) {
-                setError("你已在这个家庭中。");
+                setError("alreadyJoined");
               } else if (cause.status === 404) {
-                setError("邀请已失效，请索取新邀请码。");
+                setError("invalidInvite");
               } else if (cause.status === 400) {
-                setError("请检查邀请码和称呼。");
+                setError("checkInvite");
               } else {
                 throw cause;
               }
@@ -54,15 +57,15 @@ export function JoinFamily({ token, run, refresh }: JoinProps) {
         }}
       >
         <label>
-          邀请码
-          <input name="token" spellCheck={false} placeholder="粘贴家人发来的邀请码" required />
+          {t("inviteCode")}
+          <input name="token" spellCheck={false} placeholder={t("pasteCode")} required />
         </label>
         <label>
-          加入后的称呼
-          <input name="displayName" required placeholder="家人怎么称呼你" />
+          {t("joinedName")}
+          <input name="displayName" required placeholder={t("nameHint")} />
         </label>
-        {error && <p role="alert">{error}</p>}
-        <button className="primary">确认加入</button>
+        {error && <p role="alert">{t(error)}</p>}
+        <button className="primary">{t("confirmJoin")}</button>
       </form>
     </details>
   );

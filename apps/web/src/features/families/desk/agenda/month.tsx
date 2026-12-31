@@ -1,3 +1,4 @@
+import { useText } from "@/lib/i18n/language";
 import { categoryColors } from "@dayweave/ui";
 import { localDay, shiftDay } from "@dayweave/contracts/days";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -14,8 +15,10 @@ type MonthProps = {
 };
 
 export function Month({ items, today, date, select }: MonthProps) {
+  const { t, locale, en } = useText();
   const [start, setStart] = useState(date.slice(0, 7) + "-01");
   const first = new Date(start + "T12:00:00");
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: en ? "short" : "narrow" });
   const lead = (first.getDay() + 6) % 7;
   const end = new Date(first);
   end.setMonth(first.getMonth() + 1, 0);
@@ -45,15 +48,19 @@ export function Month({ items, today, date, select }: MonthProps) {
   }
 
   return (
-    <section aria-label="家庭日历">
+    <section aria-label={t("calendar")}>
       <header className={styles.month}>
-        <strong className="mr-auto text-base">{first.getFullYear()}年 {first.getMonth() + 1}月</strong>
-        <button aria-label="上个月" onClick={() => move(-1)}><ChevronLeft size={16} /></button>
-        <button aria-label="回到今天" className="rounded-md border border-slate-200" onClick={() => choose(today)}>今</button>
-        <button aria-label="下个月" onClick={() => move(1)}><ChevronRight size={16} /></button>
+        <strong className="mr-auto text-base">{first.toLocaleDateString(locale, { year: "numeric", month: "short" })}</strong>
+        <button aria-label={t("prevMonth")} onClick={() => move(-1)}><ChevronLeft size={16} /></button>
+        <button aria-label={t("goToday")} className="rounded-md border border-slate-200" onClick={() => choose(today)}>{t("todayShort")}</button>
+        <button aria-label={t("nextMonth")} onClick={() => move(1)}><ChevronRight size={16} /></button>
       </header>
       <div key={start} className={`${styles.days} ${motion.days}`}>
-        {Array.from("一二三四五六日", (day) => <span key={day} className="pb-1.5 text-xs text-slate-500">{day}</span>)}
+        {Array.from({ length: 7 }, (_, i) => (
+          <span key={i} className="pb-1.5 text-xs text-slate-500">
+            {weekday.format(new Date(first).setDate(1 - lead + i))}
+          </span>
+        ))}
         {Array.from({ length: cells }, (_, i) => {
           const iso = shiftDay(start, i - lead);
 
@@ -65,7 +72,7 @@ export function Month({ items, today, date, select }: MonthProps) {
           return (
             <button
               key={iso}
-              aria-label={`${iso}，${tasks.length} 项待办`}
+              aria-label={t("pendingCount", { date: iso, count: tasks.length })}
               aria-pressed={iso === date}
               aria-current={iso === today ? "date" : undefined}
               className={iso.slice(0, 7) === start.slice(0, 7) ? "" : "text-slate-400"}

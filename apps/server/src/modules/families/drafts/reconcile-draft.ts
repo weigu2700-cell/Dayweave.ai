@@ -11,7 +11,7 @@ import { shiftDay } from '@dayweave/contracts/days';
 // 只在首个日期之后检查备选日期。到 3 号楼、2 号航站楼等属于地点。
 function hasAnotherDate(rest: string) {
   const monthDay = /\d{1,2}月\d{1,2}[日号]/u;
-  const dayOnly = /^\s*(?:或者?|还是|至|到|、|[-~—～])\s*\d{1,2}(?:日|号(?!楼|航站楼|线|门|口|站))/u;
+  const dayOnly = /(?:或者?|还是|至|到|、|[-~—～])\s*\d{1,2}(?:日|号(?!楼|航站楼|线|门|口|站))/u;
   return monthDay.test(rest) || dayOnly.test(rest);
 }
 

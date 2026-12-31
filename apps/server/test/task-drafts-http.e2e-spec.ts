@@ -166,6 +166,9 @@ it('distinguishes a second date from a numbered destination after the first date
       ['1月2日-1月5日出游', null],
       ['1月2日到5日出游', null],
       ['1月2号或3号买桃子', null],
+      ['1月2日上午10点或3日下午2点买牛奶', null],
+      ['1月2日，或3日买牛奶', null],
+      ['1月2日上午10点到3号楼取快递', '2027-01-02'],
     ] as const) {
       content = JSON.stringify({ ...draft, title: text, date: null });
       const result = await owner('POST', url, { today, text });

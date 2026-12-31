@@ -1,7 +1,7 @@
+import { useText } from "@/lib/i18n/language";
 import type { FamilySummary } from "@dayweave/contracts";
 import Link from "next/link";
 import { routes } from "@/config/routes";
-import { roleLabels } from "@dayweave/ui";
 
 type FamilyListProps = {
   families: FamilySummary[];
@@ -10,8 +10,9 @@ type FamilyListProps = {
 };
 
 export function FamilyList({ families, selected, label }: FamilyListProps) {
+  const { t } = useText();
   return (
-    <nav aria-label="切换家庭" className="grid gap-1">
+    <nav aria-label={t("switchFamily")} className="grid gap-1">
       {families.map((family) => (
         <Link
           key={family.familyId}
@@ -22,10 +23,10 @@ export function FamilyList({ families, selected, label }: FamilyListProps) {
           <div>
             <strong>{label(family)}</strong>
             <p className="mt-1 text-xs text-muted">
-              {family.displayName} · {roleLabels[family.role]}
+              {family.displayName} · {t(family.role)}
             </p>
           </div>
-          {family.familyId === selected && <span className="text-xs font-medium text-pine">当前</span>}
+          {family.familyId === selected && <span className="text-xs font-medium text-pine">{t("current")}</span>}
         </Link>
       ))}
     </nav>

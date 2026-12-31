@@ -1,3 +1,5 @@
+import type { Message } from "@/lib/i18n/messages";
+import { useText } from "@/lib/i18n/language";
 import { useEffect, useState } from "react";
 import type { CreateFamilyInvitationResponse, FamilyInvitationSummary } from "@dayweave/contracts";
 import { InvitationList } from "./invitation-list";
@@ -10,6 +12,7 @@ type InvitationsProps = {
 };
 
 export function Invitations({ token, familyId, run }: InvitationsProps) {
+  const { t } = useText();
   const api = invitationApi(token, familyId);
   const [list, setList] = useState<FamilyInvitationSummary[]>();
   const [created, setCreated] = useState<CreateFamilyInvitationResponse>();
@@ -41,21 +44,21 @@ export function Invitations({ token, familyId, run }: InvitationsProps) {
 
   return (
     <section className="grid min-w-0 gap-4">
-      <h2 className="flex min-h-11 items-center text-xl">邀请家人</h2>
+      <h2 className="flex min-h-11 items-center text-xl">{t("inviteFamily")}</h2>
       {created ? (
         <InvitationCode created={created} close={() => setCreated(undefined)} />
       ) : (
         <div className="panel">
-          <h3 className="font-semibold">生成一次性邀请码</h3>
+          <h3 className="font-semibold">{t("singleUse")}</h3>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            每个邀请码只显示一次，24 小时内有效。请私下分享给要加入的家人。
+            {t("inviteHint")}
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             <button className="primary" onClick={() => run(create)}>
-              创建邀请
+              {t("createInvite")}
             </button>
             <button onClick={() => run(async () => setList(await api.list()))}>
-              {list ? "刷新邀请" : "查看有效邀请"}
+              {list ? t("refreshInvites") : t("viewInvites")}
             </button>
           </div>
         </div>
@@ -72,30 +75,31 @@ function InvitationCode({
   created: CreateFamilyInvitationResponse;
   close: () => void;
 }) {
-  const [copyStatus, setCopyStatus] = useState("");
+  const { t } = useText();
+  const [copyStatus, setCopyStatus] = useState<Message | "">("");
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(created.token);
-      setCopyStatus("已复制，请仅发送给受邀人。");
+      setCopyStatus("copied");
     } catch {
-      setCopyStatus("无法复制，请手动选择邀请码。");
+      setCopyStatus("copyFailed");
     }
   }
 
   return (
     <div className="panel grid gap-4">
       <p className="text-sm">
-        邀请 {created.invitationId.slice(0, 8)} · 24 小时内有效。邀请码仅显示一次，请先复制再离开。
+        {t("inviteNotice", { id: created.invitationId.slice(0, 8) })}
       </p>
       <code className="select-all break-all rounded-xl bg-mint p-4 font-mono text-pine">{created.token}</code>
       <div className="flex flex-wrap gap-2">
         <button className="primary" onClick={copy}>
-          复制邀请码
+          {t("copyCode")}
         </button>
-        <button onClick={close}>关闭</button>
+        <button onClick={close}>{t("close")}</button>
       </div>
-      {copyStatus && <p role="status">{copyStatus}</p>}
+      {copyStatus && <p role="status">{t(copyStatus)}</p>}
     </div>
   );
 }
