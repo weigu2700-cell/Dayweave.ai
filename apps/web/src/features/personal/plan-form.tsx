@@ -1,9 +1,9 @@
-import { useRef, useState, type FormEvent, type RefObject } from "react";
+import { useMemo, useRef, useState, type FormEvent, type RefObject } from "react";
 import { Check, Plus } from "lucide-react";
 import { createPersonalPlan, type NewPersonalPlan, type PersonalPlan } from "@dayweave/contracts/personal-plans";
 import { useText } from "@/lib/i18n/language";
 import { addPlan, changePlan } from "./api";
-import { fields, labels, recipientLabel } from "./share-labels";
+import { recipientLabels, scopeLabel } from "./share-labels";
 import type { usePlans } from "./use-plans";
 
 type Props = {
@@ -27,6 +27,8 @@ export function PlanForm({ state, editing, titleRef, close }: Props) {
     && attempt.time === (time || null);
   // 读取最新内容只用于核对，用户明确确认后才允许按新版本提交原草稿。
   const latest = editing && plans?.find((plan) => plan.planId === editing.planId);
+  const recipients = state.available && latest?.grants.length ? state.people : undefined;
+  const names = useMemo(() => recipients && recipientLabels(recipients), [recipients]);
   const disabled = busy || !plans || (!!editing && !state.available);
   const changed = !!editing && latest?.version !== version;
   const unchanged = latest && latest.title === title.trim() && latest.date === (date || null)
@@ -72,15 +74,13 @@ export function PlanForm({ state, editing, titleRef, close }: Props) {
 
   return (
     <form className={editing ? "mt-5" : "panel"} onSubmit={submit} autoComplete="off">
-      {state.available && latest && latest.grants.length > 0 && (
+      {names && latest && (
         <aside className="mb-4 rounded-xl bg-mint p-4 text-sm text-pine">
           <strong>{t("sharedEditNotice")}</strong>
           {latest.grants.map(({ recipientId, scope }) => {
-            const person = state.people.find((item) => item.recipientId === recipientId);
-            const summary = scope.mode === "busy" ? t(time ? "shareBusyOnly" : "busyEnds")
-              : fields.filter((field) => scope[field]).map((field) => t(labels[field])).join(" · ");
+            const name = names.get(recipientId);
 
-            return person && <p key={recipientId} className="mt-1 wrap-anywhere">{recipientLabel(person, state.people)} — {summary}</p>;
+            return name && <p key={recipientId} className="mt-1 wrap-anywhere">{name} — {scopeLabel(scope, t, !!time)}</p>;
           })}
         </aside>
       )}

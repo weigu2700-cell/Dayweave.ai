@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Eye } from "lucide-react";
 import { projectPlan, type PlanScope, type PlanSharing, type ShareChange } from "@dayweave/contracts/personal-plans";
 import { useText } from "@/lib/i18n/language";
-import { audienceKey, fields, labels, recipientLabel } from "./share-labels";
+import { audienceKey, fields, labels, recipientLabels, scopeLabel } from "./share-labels";
 import { SharedViewCard } from "./shared-view";
 
 type Props = {
@@ -18,7 +18,9 @@ const control = "m-0 size-4 shrink-0 accent-pine";
 export function SharePanel({ plan, people, busy, submit }: Props) {
   const { t } = useText();
   const [selected, setSelected] = useState<string>();
+  const names = useMemo(() => recipientLabels(people), [people]);
   const person = people.find((p) => audienceKey(p) === selected);
+  const selectedName = person && names.get(person.recipientId);
   const grants = new Map(plan.grants.map((grant) => [grant.recipientId, grant.scope]));
 
   if (!people.length) {
@@ -39,11 +41,10 @@ export function SharePanel({ plan, people, busy, submit }: Props) {
                 <input type="radio" name="recipient" className={control} checked={p === person}
                   onChange={() => setSelected(audienceKey(p))} />
                 <span className="min-w-0 wrap-anywhere">
-                  <bdi>{recipientLabel(p, people)}</bdi>
+                  <bdi>{names.get(p.recipientId)}</bdi>
                   {access && (
                     <span className="block text-xs text-pine">
-                      {t("shareCurrent")} · {access.mode === "busy" ? t("shareBusyOnly")
-                        : fields.filter((f) => access[f]).map((f) => t(labels[f])).join(" · ")}
+                      {t("shareCurrent")} · {scopeLabel(access, t)}
                     </span>
                   )}
                 </span>
@@ -52,9 +53,9 @@ export function SharePanel({ plan, people, busy, submit }: Props) {
           })}
         </div>
       </fieldset>
-      {person && (
+      {person && selectedName && (
         <AccessEditor key={audienceKey(person)} person={person} plan={plan} submit={submit}
-          current={grants.get(person.recipientId)} label={recipientLabel(person, people)} />
+          current={grants.get(person.recipientId)} label={selectedName} />
       )}
     </fieldset>
   );
