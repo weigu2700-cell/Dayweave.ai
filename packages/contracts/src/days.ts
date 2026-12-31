@@ -1,3 +1,10 @@
+import type { FamilyTask } from '@dayweave/contracts/tasks';
+
+// 按查看者本地自然日判断，今天的钟点即使已过也不算逾期。
+export function isOverdue(task: Pick<FamilyTask, 'date' | 'completed'>, today: string) {
+  return !task.completed && task.date !== null && task.date < today;
+}
+
 export function shiftDay(iso: string, offset: number): string | null {
   const day = new Date(iso + "T00:00:00Z");
   day.setUTCDate(day.getUTCDate() + offset);

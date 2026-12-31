@@ -989,6 +989,62 @@ test("读取失败先重试，跨日后新建使用本地今天", async ({ page 
   await expect(page.getByLabel("安排日期")).toHaveValue("2026-01-01");
 });
 
+test.describe("跨年逾期", () => {
+  test.use({ timezoneId: "America/Los_Angeles" });
+
+  test("按本地午夜移入逾期，完成后移出，取消完成后回到原日期", async ({ page }) => {
+    // 此时 UTC 已经进入新年，不能把当地今天已过钟点的记事提前算进逾期。
+    await page.clock.install({ time: new Date("2025-12-31T23:59:00-08:00") });
+    await page.route(api + "/auth/email/login", (route) =>
+      route.fulfill({ json: { token, expiresAt: "2026-01-02T00:00:00Z" } }),
+    );
+    const url = api + "/families/" + first.familyId + "/tasks";
+    const tasks = [
+      { title: "买牛奶", date: "2025-12-31", time: "08:30" },
+      { title: "补纸巾", date: "2025-12-30" },
+      { title: "去公园", date: "2026-01-03" },
+      { title: "买燕麦", date: null },
+      { title: "取面包", date: "2025-12-29", completed: true },
+    ].map((item) => ({ taskId: randomUUID(), category: "采购", version: 1, completed: false, ...item }));
+    await page.route(url, (route) => route.fulfill({ json: tasks }));
+
+    for (const task of tasks) {
+      await page.route(url + "/" + task.taskId, (route) => {
+        expect(route.request().postDataJSON()).toEqual({ completed: !task.completed });
+        task.completed = !task.completed;
+        return route.fulfill({ json: task });
+      });
+    }
+
+    await page.goto("/families");
+    await login(page);
+    await button(page, "逾期 1").click();
+    const rows = page.getByRole("checkbox");
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toHaveAccessibleName("补纸巾");
+    await page.clock.fastForward(61_000);
+    await expect(button(page, "逾期 2")).toHaveAttribute("aria-pressed", "true");
+    await expect(rows).toHaveCount(2);
+    await expect(rows.first()).toHaveAccessibleName("补纸巾");
+    await expect(rows.last()).toHaveAccessibleName("买牛奶");
+    await expect(button(page, "编辑记事：买牛奶")).toContainText("2025年12月31日");
+    const upcoming = page.getByRole("button", { name: /去公园/ });
+    await upcoming.press("Enter");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(upcoming).toBeFocused();
+    await rows.last().click();
+    await expect(rows).toHaveCount(1);
+    await rows.click();
+    await expect(page.getByText("暂无逾期记事", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "逾期", exact: true })).toBeFocused();
+    await button(page, "已完成").click();
+    await page.getByRole("checkbox", { name: "买牛奶" }).click();
+    await button(page, "逾期 1").click();
+    await expect(rows).toHaveAccessibleName("买牛奶");
+  });
+});
+
 test("共享便签冲突保留草稿，核对新版后手动保存", async ({ page }) => {
   const url = api + "/families/" + first.familyId + "/note";
   const note = { version: 1, text: "家人补充的内容", editorMemberId: first.memberId };

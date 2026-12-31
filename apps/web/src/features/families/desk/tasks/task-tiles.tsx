@@ -3,7 +3,7 @@ import { Collapsible } from "@base-ui/react/collapsible";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { categoryLabels, shortCategoryLabels } from "../shared/labels";
 import { CategoryIcon } from "@dayweave/ui/web/category-icon";
-import { ChevronDown, Plus } from "lucide-react";
+import { CalendarCheck, ChevronDown, Plus } from "lucide-react";
 import { useState } from "react";
 import { TaskRow } from "./task-row";
 import type { Category, Item } from "../types";
@@ -18,6 +18,7 @@ type TileProps = {
   items: Item[];
   busy: boolean;
   list: boolean;
+  overdueOn?: string;
   category?: Category;
   add: (category: Category) => void;
   change: (task: Item, done: boolean) => void;
@@ -40,9 +41,11 @@ function TaskTile({ category, items, add, ...actions }: TileProps & { category: 
         <CategoryIcon category={category} size={22} />
         <h2 className="mx-1.5 text-base text-[#282f3c]">{names[category]}</h2>
         <span className="mr-auto rounded-md bg-white/65 px-1.5 text-xs leading-5 font-medium tabular-nums">{remaining}</span>
-        <button aria-label={t("addIn", { category: shortCategoryLabels(t)[category] })} onClick={() => add(category)}>
-          <Plus aria-hidden size={17} strokeWidth={1.5} />
-        </button>
+        {!actions.overdueOn && (
+          <button aria-label={t("addIn", { category: shortCategoryLabels(t)[category] })} onClick={() => add(category)}>
+            <Plus aria-hidden size={17} strokeWidth={1.5} />
+          </button>
+        )}
         <Collapsible.Trigger aria-label={label} title={label}>
           <ChevronDown aria-hidden size={16} />
         </Collapsible.Trigger>
@@ -58,15 +61,27 @@ function TaskTile({ category, items, add, ...actions }: TileProps & { category: 
 }
 
 export function TaskTiles(props: TileProps) {
-  const { items, category, list } = props;
+  const { t } = useText();
+  const { items, category, list, overdueOn } = props;
+
+  if (overdueOn && !items.length) {
+    return (
+      <div role="status" className={`${motion.preview} flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-10 text-sm text-slate-600`}>
+        <CalendarCheck size={19} aria-hidden className="text-emerald-700" />
+        {t("emptyOverdue")}
+      </div>
+    );
+  }
+
   const categories: Category[] = category ? [category] : ["孩子", "家务", "采购", "出游", "其他"];
 
+  const oneGroup = overdueOn && items.every((item) => item.category === items[0].category);
   return (
-    <div className={`${styles.tiles} ${motion.tiles}`} data-single={list || !!category}>
+    <div className={`${styles.tiles} ${motion.tiles}`} data-single={list || !!category || !!oneGroup}>
       {categories.map((name) => {
         const group = items.filter((item) => item.category === name);
 
-        if (!category && !group.length && (name === "其他" || (list && items.length))) {
+        if (!category && !group.length && (overdueOn || name === "其他" || (list && items.length))) {
           return null;
         }
 

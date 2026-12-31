@@ -46,6 +46,8 @@ In this simulated draft, DayWeave has turned “tomorrow” into a date and pick
 
 **Deleted a task by mistake?** Open Trash in the sidebar. Only members with accounts who belonged to the family at deletion and stayed in it can view and restore that task for 30 days. Restoring makes it visible to everyone currently in the family, including new members.
 
+**Overdue** groups unfinished tasks dated before today by category, using your device’s local date. Select a task’s date to preview a new date, confirm the change or undo your last edit.
+
 In task details, add, remove or reorder up to 20 items, preview the changes and undo the last edit. If a save is unconfirmed, retry the unchanged draft on the same page without creating a duplicate. Apply migrations through 0014, update Web and Server together and reload open tabs.
 
 <details>

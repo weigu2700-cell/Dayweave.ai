@@ -3,7 +3,7 @@ import { categoryLabels } from "../shared/labels";
 import { WeaveMark } from "@dayweave/ui/web/brand";
 import { CategoryIcon } from "@dayweave/ui/web/category-icon";
 import {
-  CalendarDays, CalendarRange, CircleCheck, Clock3,
+  CalendarClock, CalendarDays, CalendarRange, CircleCheck, Clock3,
   MessagesSquare, MonitorPlay, Search, Trash2,
   SquareCheck, UserRound, UsersRound, type LucideIcon,
 } from "lucide-react";
@@ -68,7 +68,7 @@ export function Navigation(props: NavigationProps) {
         {icon}
         <span className="min-w-0 truncate">{label}</span>
         {!!count && (
-          <span className={key === "review"
+          <span className={key === "review" || key === "overdue"
             ? "ml-auto min-w-[21px] rounded-[7px] bg-[#fff0e0] text-[12px] font-[570] text-[#aa551e]"
             : "ml-auto text-[12px] text-[#646e80] tabular-nums group-aria-pressed:text-inherit"}>
             {count}
@@ -89,6 +89,7 @@ export function Navigation(props: NavigationProps) {
         <div className="min-h-0 flex-1 overflow-auto">
           <nav className={styles.group} aria-label={t("views")}>
             {entry("today", <CalendarRange size={18} />, t("today"))}
+            {entry("overdue", <CalendarClock size={18} />, t("overdue"))}
             {entry("week", <CalendarDays size={18} />, t("week"))}
             {demo && entry("review", <MessagesSquare size={18} color="#b77b41" />, t("review"))}
             {entry("unscheduled", <Clock3 size={18} />, t("unscheduled"))}

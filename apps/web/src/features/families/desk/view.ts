@@ -1,8 +1,8 @@
 import { taskDraftSchema } from "@dayweave/contracts";
-import { shiftDay } from "@dayweave/contracts/days";
+import { isOverdue, shiftDay } from "@dayweave/contracts/days";
 import type { Item } from "./types";
 
-const views = ["today", "week", "unscheduled", "all", "review", "done", "search"] as const;
+const views = ["today", "overdue", "week", "unscheduled", "all", "review", "done", "search"] as const;
 type View = typeof views[number];
 
 export function viewName(key: string) {
@@ -16,6 +16,7 @@ export function deskView(items: Item[], today: string, selected: string, query: 
   const filters: Record<View, (item: Item) => boolean> = {
     search: () => true,
     today: (item) => item.date === today,
+    overdue: (item) => isOverdue(item, today),
     week: (item) => !!item.date && item.date >= today && item.date <= last,
     unscheduled: (item) => !item.date,
     all: () => true,
@@ -42,6 +43,13 @@ export function deskView(items: Item[], today: string, selected: string, query: 
   const match = view ? filters[view] : ((item: Item) =>
     category ? item.category === category : item.date === selected || item.person?.id === selected);
   const visible = items.filter((item) => match(item) && item.title.includes(query.trim()));
+
+  if (selected === "overdue") {
+    // 同一天先列有明确钟点的安排，未定时间的排在其后。
+    visible.sort((a, b) => (a.date ?? "").localeCompare(b.date ?? "")
+      || (a.time ?? "24:00").localeCompare(b.time ?? "24:00"));
+  }
+
   const done = visible.filter((item) => item.completed).length;
   return { counts, visible, done, category };
 }

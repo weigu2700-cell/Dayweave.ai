@@ -2,12 +2,14 @@ import { stepLabels, taskLabels } from "../shared/labels";
 import type { Message } from "@/lib/i18n/messages";
 import { useText } from "@/lib/i18n/language";
 import { editableTask, maxTaskSteps, taskEditSchema, type TaskEdit } from "@dayweave/contracts";
+import { isOverdue, shiftDay } from "@dayweave/contracts/days";
 import { StepEditor } from "@dayweave/ui/web/step-editor";
 import { TaskFields } from "@dayweave/ui/web/task-fields";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
+import { Button } from "@base-ui/react/button";
 import { Dialog } from "@base-ui/react/dialog";
 import { ArrowRight, CalendarDays, NotebookPen, Pencil, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { type RefObject, useRef, useState } from "react";
 import { stepChanges } from "./step-changes";
 import { AdjustmentBar } from "./adjustment-bar";
 import { ConfirmAction } from "@dayweave/ui/web/confirm-action";
@@ -48,7 +50,29 @@ function changes(item: Item, next: TaskEdit, people: Person[], t: ReturnType<typ
   return [...rows, ...stepChanges(item.steps ?? [], next.steps, t)];
 }
 
-export function TaskEditor({ move, changed, open, item, people, busy, save, suggest, close, locate }: {
+function QuickDates({ today, date, choose }: {
+  today: string;
+  date: string | null;
+  choose: (date: string) => void;
+}) {
+  const { t } = useText();
+  const options = [[today, t("moveToday")], [shiftDay(today, 1), t("moveTomorrow")]] as const;
+
+  return (
+    <div className="-mt-1.5 flex gap-2">
+      {options.map(([day, label]) => day && (
+        <Button key={day} title={day} aria-pressed={date === day} onClick={() => choose(day)}
+          className="min-h-8 rounded-lg bg-slate-50 px-2.5 text-[13px] font-medium text-slate-600 enabled:hover:bg-blue-50 aria-pressed:bg-blue-100 aria-pressed:text-blue-700">
+          {label}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+export function TaskEditor({ move, changed, open, item, today, finalFocus, people, busy, save, suggest, close, locate }: {
+  today: string;
+  finalFocus?: RefObject<HTMLElement | null>;
   changed: boolean;
   move?: TaskTrash["move"];
   open: boolean;
@@ -97,7 +121,7 @@ export function TaskEditor({ move, changed, open, item, people, busy, save, sugg
   }
 
   return (
-    <Dialog.Popup inert={!open} className={`${styles.popup} ${motion.popup}`}>
+    <Dialog.Popup finalFocus={finalFocus} inert={!open} className={`${styles.popup} ${motion.popup}`}>
       <header className="flex items-center justify-between px-6 pt-4">
         <Dialog.Title className="flex items-center gap-2 text-sm font-medium text-slate-600">
           <NotebookPen size={16} aria-hidden />{t("details")}
@@ -124,6 +148,9 @@ export function TaskEditor({ move, changed, open, item, people, busy, save, sugg
               });
             }}
           />
+          {isOverdue(item, today) && (
+            <QuickDates today={today} date={draft.date} choose={(date) => setDraft((current) => ({ ...current, date }))} />
+          )}
           {suggest && <AdjustmentBar draft={draft} change={setDraft} suggest={suggest} />}
           <StepEditor sortable listRef={animateSteps} labels={stepLabels(t, maxTaskSteps)} limit={maxTaskSteps} busy={busy}
             invalidItem={typeof error === "number" ? error : undefined} steps={draft.steps} change={(steps) => {

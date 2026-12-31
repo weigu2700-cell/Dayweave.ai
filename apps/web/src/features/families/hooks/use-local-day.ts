@@ -18,10 +18,12 @@ export function useLocalDay() {
 
     sync();
     window.addEventListener("focus", sync);
+    document.addEventListener("visibilitychange", sync);
 
     return () => {
       clearTimeout(timer);
       window.removeEventListener("focus", sync);
+      document.removeEventListener("visibilitychange", sync);
     };
   }, []);
 
