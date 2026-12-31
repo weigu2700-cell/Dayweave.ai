@@ -1,3 +1,4 @@
+import { needsFamilyAccessCheck } from "./access";
 import { familyNoteSchema, type FamilyNote, type FamilyNoteUpdate } from "@dayweave/contracts";
 import type { FamilyId } from "@dayweave/contracts/identifiers";
 import { ApiError, request } from "@/lib/http/client";
@@ -14,7 +15,7 @@ export function noteApi(token: string, familyId: FamilyId, denied?: (error: ApiE
         schema: familyNoteSchema,
       });
     } catch (error) {
-      if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
+      if (needsFamilyAccessCheck(error)) {
         await denied?.(error);
       }
 
