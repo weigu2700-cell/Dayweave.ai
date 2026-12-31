@@ -48,7 +48,7 @@ export function useDeskSync(
 
     const [people, items, note] = await Promise.all([
       read(roster()),
-      read(taskApi(token, family.familyId).list()),
+      read(taskApi(token, family.familyId).list(signal)),
       read(noteApi(token, family.familyId)()),
     ]);
 

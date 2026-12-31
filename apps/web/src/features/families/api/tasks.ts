@@ -8,12 +8,12 @@ export function taskApi(token: string, familyId: FamilyId) {
   const path = `families/${familyId}/tasks`;
   const drafts = "families/" + familyId + "/task-drafts";
   return {
-    async list() {
-      return familyTaskSchema.array().parse(await request(path, "GET", undefined, token));
+    list(signal?: AbortSignal) {
+      return request(path, { token, signal, schema: familyTaskSchema.array() });
     },
 
-    async trash() {
-      return trashedTaskSchema.array().parse(await request(path + "/trash", "GET", undefined, token));
+    trash() {
+      return request(path + "/trash", { token, schema: trashedTaskSchema.array() });
     },
 
     async move(taskId: string, version: number, trashed: boolean) {
