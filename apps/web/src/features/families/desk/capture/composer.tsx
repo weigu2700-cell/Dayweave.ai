@@ -8,7 +8,7 @@ import { AgentIcon } from "@dayweave/ui/web/agent-icon";
 import { StepEditor } from "@dayweave/ui/web/step-editor";
 import { TaskFields } from "@dayweave/ui/web/task-fields";
 import { CalendarDays, Check, LoaderCircle, Plus, Undo2 } from "lucide-react";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { type SetStateAction, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Category, Person } from "../types";
 import { isGenerateKey } from "../shared/generate-key";
 import styles from "./composer.module.css";
@@ -37,7 +37,7 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<Message | "" | number>("");
 
-  function edit(next: CreateTask) {
+  function edit(next: SetStateAction<CreateTask>) {
     revision.current++;
     setDraft(next);
     setExpanded(next !== empty);
@@ -48,7 +48,7 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
   function changeFields(fields: ManualFields) {
     // 手动清空的字段也要保留，不能被建议或入口默认值填回。
     manual.current = { ...manual.current, ...fields };
-    edit({ ...draft, ...fields });
+    edit((current) => ({ ...current, ...fields }));
   }
 
   async function suggest(source: CreateTask) {
@@ -135,7 +135,10 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
   return (
     <Collapsible.Root open={expanded} onOpenChange={setExpanded} className={styles.frame} aria-busy={pending}>
       <textarea ref={input} aria-label={t("taskTitle")} rows={1} placeholder={t(assignees ? "planHint" : "demoHint")}
-        value={draft.title} onChange={(event) => edit({ ...draft, title: event.target.value })}
+        value={draft.title} onChange={(event) => {
+          const title = event.target.value;
+          edit((current) => ({ ...current, title }));
+        }}
         onKeyDown={(event) => {
           if (isGenerateKey(event)) {
             event.preventDefault();

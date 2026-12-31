@@ -513,6 +513,25 @@ test("收起加入表单会清空邀请码和称呼，重新填写后可以加�
   await expect(code).toHaveValue("");
 });
 
+test("分类入口聚焦时立即输入，标题和所选分类都保留", async ({ page }) => {
+  await page.goto("/families");
+  await login(page);
+  await expect(button(page, "添加记事")).toBeEnabled();
+  const title = page.getByLabel("记事标题");
+
+  await title.evaluate((input) => {
+    // 在聚焦当帧输入，复现分类更新还未渲染时收到的首个输入事件。
+    input.addEventListener("focus", () => {
+      Reflect.set(HTMLTextAreaElement.prototype, "value", "买燕麦", input);
+      input.dispatchEvent(new InputEvent("input", { bubbles: true, data: "买燕麦" }));
+    }, { once: true });
+  });
+
+  await button(page, "添加采购记事").click();
+  await expect(title).toHaveValue("买燕麦");
+  await expect(page.getByLabel("分类", { exact: true })).toHaveValue("采购");
+});
+
 test("分类添加、勾选、取消完成与切换家庭", async ({ page }) => {
   const url = api + "/families/" + first.familyId + "/tasks";
   const draft = { title: "买燕麦", category: "采购", date: null };
