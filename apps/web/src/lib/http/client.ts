@@ -1,3 +1,4 @@
+import { conflictProblem, type ConflictCode } from "@dayweave/contracts/problems";
 import type { ZodType } from "zod";
 import { localApi } from "../../config/local-http.ts";
 
@@ -16,12 +17,14 @@ export class ApiError extends Error {
   readonly status: number;
   readonly kind: ErrorKind;
   readonly requestId?: string;
+  readonly code?: ConflictCode;
 
-  constructor(status: number, kind: ErrorKind = "http", requestId?: string) {
+  constructor(status: number, kind: ErrorKind = "http", requestId?: string, code?: ConflictCode) {
     super("请求失败");
     this.status = status;
     this.kind = kind;
     this.requestId = requestId;
+    this.code = code;
   }
 }
 
@@ -62,7 +65,17 @@ export async function request(
     requestId = response.headers.get("X-Request-ID") ?? undefined;
 
     if (!response.ok) {
-      throw new ApiError(response.status, "http", requestId);
+      let code: ConflictCode | undefined;
+
+      // 旧服务端或网关可能只返回状态码，不能因解析失败丢掉已经确认的冲突。
+      const mediaType = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+
+      if (response.status === 409 && mediaType === "application/problem+json") {
+        const problem: unknown = await response.json().catch(() => undefined);
+        code = conflictProblem.safeParse(problem).data?.code;
+      }
+
+      throw new ApiError(response.status, "http", requestId, code);
     }
 
     if (response.status !== 204) {

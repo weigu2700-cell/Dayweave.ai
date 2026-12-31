@@ -29,6 +29,12 @@ it('shares one note, detects stale edits after clearing and excludes former memb
 
     const stale = await owner('PATCH', url, { text: '', version: 2_147_483_647 });
     expect(stale.statusCode).toBe(409);
+    expect(stale.json()).toEqual({
+      type: 'about:blank',
+      title: 'Conflict',
+      status: 409,
+      code: 'NOTE_VERSION_CONFLICT',
+    });
     const invitations = app.get(FamilyInvitationsService);
     const { token } = await invitations.createInvitation(ownerId, familyId);
     const guest = await invitations.acceptInvitation(otherId, { token, displayName: '小满' });
