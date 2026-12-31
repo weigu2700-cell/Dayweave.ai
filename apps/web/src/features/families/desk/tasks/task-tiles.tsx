@@ -1,3 +1,4 @@
+import type { TaskOverlapIndex } from "@dayweave/contracts/task-overlap";
 import { useText } from "@/lib/i18n/language";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
@@ -15,6 +16,7 @@ const themes = {
 };
 
 type TileProps = {
+  overlaps: TaskOverlapIndex;
   items: Item[];
   busy: boolean;
   list: boolean;

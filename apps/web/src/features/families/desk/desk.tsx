@@ -1,10 +1,11 @@
 import { useText } from "@/lib/i18n/language";
 import { categoryLabels } from "./shared/labels";
 import { Dialog } from "@base-ui/react/dialog";
+import { taskOverlapIndex } from "@dayweave/contracts/task-overlap";
 import { isOverdue } from "@dayweave/contracts/days";
 import type { CreateTask } from "@dayweave/contracts";
 import { LayoutGrid, List } from "lucide-react";
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import type { SyncNote } from "../api/note";
 import { DeskHeader } from "./navigation/desk-header";
 import { Composer, type Seed } from "./capture/composer";
@@ -51,6 +52,7 @@ export function Desk({ note, trash, stale, title, items, today, people, busy, ge
   const [seed, setSeed] = useState<Seed>();
   const [detail, setDetail] = useState<Item>();
   const [panel, setPanel] = useState("");
+  const overlaps = useMemo(() => taskOverlapIndex(demo ? [] : items), [demo, items]);
   const { counts, visible, done, category } = deskView(items, today, selected, query, demo ? undefined : people[0]?.id);
   const reviewing = !demo && selected === "review";
   const date = /^\d{4}-/.test(selected) ? selected : today;
@@ -176,7 +178,7 @@ export function Desk({ note, trash, stale, title, items, today, people, busy, ge
           </div>
           {reviewing ? (
             <HandoffList items={visible} viewer={people[0].id} busy={busy} inspect={inspect} />
-          ) : <TaskTiles overdueOn={overdue ? today : undefined} key={selected} items={visible} busy={busy}
+          ) : <TaskTiles overlaps={overlaps} overdueOn={overdue ? today : undefined} key={selected} items={visible} busy={busy}
             category={category} list={list} add={add} inspect={inspect} step={step}
             change={(item, done) => {
               completing.current = overdue && done ? item.taskId : null;
@@ -193,7 +195,7 @@ export function Desk({ note, trash, stale, title, items, today, people, busy, ge
           {panel === "trash" && trash ? (
             <TrashPopup trash={trash} busy={busy} people={people} />
           ) : detail && edit ? (
-            <TaskEditor today={today} move={trash?.move}
+            <TaskEditor overlaps={overlaps} today={today} move={trash?.move}
               items={items} retime={retime} scope={panel} onScope={setPanel}
               handoff={handoff} finalFocus={leftView ? headingRef : undefined}
               changed={items.some((task) => task.taskId === detail.taskId && task.version !== detail.version)}
