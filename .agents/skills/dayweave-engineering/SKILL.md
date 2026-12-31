@@ -1,11 +1,15 @@
 ---
 name: dayweave-engineering
-description: 在 DayWeave 设计、实现、重构或审查 Web、Expo、NestJS、共享包及工程脚本时，定位可复用实现和现成依赖，防止重复造轮子。仅改文案时无需使用。
+description: 在 DayWeave 设计、实现、重构或审查 Web、Expo、NestJS、共享包及工程脚本时，检查 Web 页面入口、组件命名、目录归属，定位可复用实现和现成依赖，防止重复造轮子。仅改文案时无需使用。
 ---
 
 # DayWeave 工程复用
 
 按仓库 AGENTS.md 和现有阶段技能执行。审查任务保持只读。先看当前分支和实际文件，计划中的库不能当作已安装能力。
+
+## Web 入口和目录
+
+涉及 apps/web 的页面、组件、Hook 或文件迁移时，先按 [Web 目录规范](references/web-layout.md) 从路由找到业务入口，确认父子关系和数据来源。新组件不能平铺在功能根目录。
 
 ## 写代码之前
 
