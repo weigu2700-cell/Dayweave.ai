@@ -42,6 +42,8 @@ In this simulated draft, DayWeave has turned “tomorrow” into a date and pick
 
 **The task only appears on the family dashboard when you confirm.** For an existing task, you can also preview a new time or a different person before saving the change.
 
+**Who can see my tasks?** Everyone in the family can read saved family tasks and the shared note, regardless of the assignee. The signed-in dashboard checks for updates every 30 seconds while visible and when you return. Offline data may be stale. The dashboard clears family content when it detects that access has ended.
+
 <details>
 <summary>What does the AI see? Can I use DayWeave without it?</summary>
 

@@ -151,6 +151,8 @@
   "tools": "常用工具",
   "allTasks": "全部安排",
   "saveFailed": "保存未确认，请核对新版后重试。",
+  "deskStale": "同步失败，当前内容可能已过期。",
+  "familyShared": "全家可见",
   "readFailed": "便签读取失败，请刷新便签。",
   "note": "家庭便签",
   "refreshNote": "刷新便签",

@@ -6,11 +6,11 @@ import { useLocalDay } from "../hooks/use-local-day";
 import { useTaskBoard } from "../hooks/use-task-board";
 import type { FamilyPanel } from "../workspace/workspace";
 
-export function TaskBoard({ family, token, members, run, busy, title, renderControls }: FamilyPanel) {
+export function TaskBoard({ family, token, members: initialMembers, run, busy, title, renderControls }: FamilyPanel) {
   const { t } = useText();
   const session = useRequiredSession();
   const today = useLocalDay();
-  const { tasks, failed, load, actions, undo } = useTaskBoard(token, family.familyId, members, run);
+  const { tasks, members, stale, failed, load, actions, undo } = useTaskBoard(token, family, initialMembers, busy, run);
 
   if (failed) {
     return (
@@ -35,6 +35,7 @@ export function TaskBoard({ family, token, members, run, busy, title, renderCont
   return (
     <Desk
       {...actions}
+      stale={stale}
       title={title}
       people={people}
       items={items ?? []}
