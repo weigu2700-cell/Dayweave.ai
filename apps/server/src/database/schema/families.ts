@@ -148,6 +148,7 @@ export const familyTasks = pgTable(
     title: varchar({ length: 100 }).notNull(),
     date: date('scheduled_on'),
     time: varchar('scheduled_time', { length: 5 }),
+    endTime: varchar('scheduled_end_time', { length: 5 }),
     assigneeId: uuid('assignee_id').$type<MemberId>(),
     handoffTo: uuid('handoff_to').$type<MemberId>(),
     category: text().$type<TaskDraft['category']>().notNull(),
@@ -179,6 +180,11 @@ export const familyTasks = pgTable(
     check(
       'task_time_requires_date',
       sql`${t.time} IS NULL OR (${t.date} IS NOT NULL AND ${t.time} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$')`,
+    ),
+    check(
+      'task_end_after_start',
+      sql`${t.endTime} IS NULL OR (${t.time} IS NOT NULL AND
+        ${t.endTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' AND ${t.endTime} > ${t.time})`,
     ),
     check(
       'task_step_count',

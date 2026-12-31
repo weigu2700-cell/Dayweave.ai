@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { createFamilyResponseSchema, familyTaskSchema } from '@dayweave/contracts';
+import { createFamilyResponseSchema, editableTask, familyTaskSchema } from '@dayweave/contracts';
 import { sql } from 'drizzle-orm';
 import { withMigrationDatabase } from '../src/database/migrate.js';
 import { DrizzleTasksRepository } from '../src/modules/families/tasks/family-tasks.repository.js';
@@ -261,4 +261,38 @@ it('checks weekly bounds and membership, replays current occurrences and never r
     expect(removed.statusCode).toBe(200);
     expect((await owner('POST', url, input)).statusCode).toBe(409);
     expect((await owner('GET', url)).json()).toEqual([first]);
+  }));
+
+it('stores only explicit same-day intervals and preserves them on legacy edits and restore', () =>
+  withFamilyHttp(async ({ owner, other, db }) => {
+    const { familyId } = createFamilyResponseSchema.parse((await owner('POST', '/api/families', home)).json());
+    const url = `/api/families/${familyId}/tasks`;
+    const input = { ...draft, time: '09:00', endTime: '10:00', submissionId: randomUUID() };
+
+    for (const invalid of [
+      { date: null }, { time: null }, { endTime: '09:00' }, { endTime: '08:00' }, { endTime: '24:00' },
+    ]) {
+      expect((await owner('POST', url, { ...input, ...invalid })).statusCode).toBe(400);
+    }
+
+    const task = familyTaskSchema.parse((await owner('POST', url, input)).json());
+    expect(task.endTime).toBe('10:00');
+    expect((await owner('POST', url, input)).json()).toEqual(task);
+    expect((await owner('POST', url, { ...input, endTime: '11:00' })).statusCode).toBe(409);
+    const target = url + '/' + task.taskId;
+    const legacy = { version: 1, date: input.date, time: '09:30' };
+    expect((await other('PATCH', target, { ...legacy, endTime: '12:00' })).statusCode).toBe(404);
+    expect((await owner('PATCH', target, { ...legacy, time: '10:00' })).statusCode).toBe(409);
+    expect((await owner('PATCH', target, legacy)).json()).toMatchObject({ time: '09:30', endTime: '10:00' });
+    await expect(db.execute(sql`UPDATE family_tasks SET scheduled_end_time = '09:15'`))
+      .rejects.toMatchObject({ cause: { constraint: 'task_end_after_start' } });
+
+    const edit = { ...editableTask(task), version: 2, endTime: '11:00' };
+    expect((await owner('PATCH', target, edit)).json()).toMatchObject({ endTime: '11:00' });
+    expect((await owner('PATCH', target + '/trash', { version: 3, trashed: true })).statusCode).toBe(200);
+    expect((await owner('GET', url + '/trash')).json()).toMatchObject([{ endTime: '11:00' }]);
+    const restored = await owner('PATCH', target + '/trash', { version: 4, trashed: false });
+    expect(restored.json()).toMatchObject({ version: 5, endTime: '11:00' });
+    expect((await owner('PATCH', target, { ...legacy, version: 5, endTime: null })).statusCode).toBe(200);
+    expect((await owner('GET', url)).json()).toEqual([{ ...task, ...legacy, version: 6, endTime: undefined }]);
   }));
