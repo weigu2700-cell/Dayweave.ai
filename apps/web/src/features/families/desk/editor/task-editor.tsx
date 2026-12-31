@@ -1,7 +1,7 @@
 import { stepLabels, taskLabels } from "../shared/labels";
 import type { Message } from "@/lib/i18n/messages";
 import { useText } from "@/lib/i18n/language";
-import { editableTask, maxTaskSteps, taskEditSchema, type TaskEdit } from "@dayweave/contracts";
+import { editableTask, maxTaskSteps, taskEditSchema, type TaskEdit, type TaskHandoff } from "@dayweave/contracts";
 import { isOverdue, shiftDay } from "@dayweave/contracts/days";
 import { StepEditor } from "@dayweave/ui/web/step-editor";
 import { TaskFields } from "@dayweave/ui/web/task-fields";
@@ -11,6 +11,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { ArrowRight, CalendarDays, NotebookPen, Pencil, X } from "lucide-react";
 import { type RefObject, useRef, useState } from "react";
 import { WeeklyTime, type Retime } from "./weekly-time";
+import { HandoffPanel } from "./handoff-panel";
 import { stepChanges } from "./step-changes";
 import { AdjustmentBar } from "./adjustment-bar";
 import { ConfirmAction } from "@dayweave/ui/web/confirm-action";
@@ -71,10 +72,11 @@ function QuickDates({ today, date, choose }: {
   );
 }
 
-export function TaskEditor({ items, retime, scope, onScope, move, changed, open, item, today, finalFocus, people, busy, save, suggest, close, locate }: {
+export function TaskEditor({ items, retime, handoff, scope, onScope, move, changed, open, item, today, finalFocus, people, busy, save, suggest, close, locate }: {
   today: string;
   items: Item[];
   retime?: Retime;
+  handoff?: (item: Item, change: TaskHandoff) => Promise<Message | "">;
   scope: string;
   onScope: (scope: string) => void;
   finalFocus?: RefObject<HTMLElement | null>;
@@ -175,6 +177,18 @@ export function TaskEditor({ items, retime, scope, onScope, move, changed, open,
               });
             }}
           />
+          {handoff && !changed && items.some((task) => task.taskId === item.taskId && !task.completed) && (
+            <HandoffPanel item={item} people={people} dirty={!parsed.success || !!preview.length}
+              send={async (change) => {
+                const failure = await handoff(item, change);
+
+                if (failure) {
+                  setError(failure);
+                } else if (form.current) {
+                  close();
+                }
+              }} />
+          )}
           {isOverdue(item, today) && (
             <QuickDates today={today} date={draft.date} choose={(date) => setDraft((current) => ({ ...current, date }))} />
           )}

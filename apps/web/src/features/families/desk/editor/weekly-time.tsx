@@ -107,6 +107,7 @@ export function WeeklyTime({ item, weekly, items, following, initialTime, busy, 
           );
         })}
       </div>
+      {selected.some((row) => row.handoffTo) && <p className="px-6 pb-2 text-xs text-amber-800">{t("handoffEnds")}</p>}
       {error && <p role="alert" className="px-6 pb-2">{t(error)}</p>}
       <footer className="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4 text-sm font-medium">
         {error === "weeklyConflict" && <button disabled={busy} className="mr-auto flex min-h-9 items-center gap-1 rounded-lg bg-blue-50 px-3 font-medium text-blue-700 enabled:hover:bg-blue-100" onClick={review}>

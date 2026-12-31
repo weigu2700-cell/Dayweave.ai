@@ -149,6 +149,7 @@ export const familyTasks = pgTable(
     date: date('scheduled_on'),
     time: varchar('scheduled_time', { length: 5 }),
     assigneeId: uuid('assignee_id').$type<MemberId>(),
+    handoffTo: uuid('handoff_to').$type<MemberId>(),
     category: text().$type<TaskDraft['category']>().notNull(),
     steps: jsonb().$type<TaskStep[]>().notNull().default([]),
     removedSteps: jsonb('removed_steps').$type<TaskStep[]>().notNull().default([]),
@@ -164,6 +165,15 @@ export const familyTasks = pgTable(
       columns: [t.familyId, t.assigneeId],
       foreignColumns: [familyMembers.familyId, familyMembers.id],
     }),
+    foreignKey({
+      name: 'family_task_handoff',
+      columns: [t.familyId, t.handoffTo],
+      foreignColumns: [familyMembers.familyId, familyMembers.id],
+    }),
+    check(
+      'task_handoff_state',
+      sql`${t.handoffTo} IS NULL OR (${t.assigneeId} IS NOT NULL AND ${t.assigneeId} <> ${t.handoffTo} AND NOT ${t.completed} AND ${t.deletedAt} IS NULL)`,
+    ),
     index('family_task_order').on(t.familyId, t.createdAt, t.taskId),
     check(
       'task_time_requires_date',

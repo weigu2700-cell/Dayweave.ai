@@ -15,7 +15,7 @@ async function client(app: NestFastifyApplication, userId: UserId) {
   ) => app.inject({ method, url, headers, ...(payload && { payload }) });
 }
 
-interface FamilyHttpFixture extends LocalAuthFixture {
+export interface FamilyHttpFixture extends LocalAuthFixture {
   owner: Awaited<ReturnType<typeof client>>;
   other: Awaited<ReturnType<typeof client>>;
   ownerId: UserId;

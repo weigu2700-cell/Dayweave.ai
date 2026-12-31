@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { useText } from "@/lib/i18n/language";
 import { Tick } from "@dayweave/ui/web/tick";
-import { Repeat2, TriangleAlert } from "lucide-react";
+import { ArrowRightLeft, Repeat2, TriangleAlert } from "lucide-react";
 import { TaskOwner } from "../shared/avatar";
 import type { Item } from "../types";
 import styles from "./task-tiles.module.css";
@@ -77,6 +77,12 @@ export function TaskRow({ item, overdueOn, busy, change, inspect, step }: RowPro
           })}
         </span>
       </div>
+      {item.handoffTo && (
+        <div className="ml-6 flex items-center gap-1 pb-2 text-xs font-medium">
+          <ArrowRightLeft size={13} aria-hidden />
+          <span className="truncate">{t("awaitingReply", { name: item.recipient?.name ?? t("staleMember") })}</span>
+        </div>
+      )}
       {item.conflict && !item.completed && (
         <div className="ml-6 flex items-center gap-1 pb-1.5 text-xs text-[#985a32]">
           <TriangleAlert size={14} aria-hidden />

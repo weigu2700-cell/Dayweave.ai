@@ -28,6 +28,12 @@ const validSchedule = (input: Schedule) => input.time == null || input.date !== 
 
 export const taskScheduleSchema = z.strictObject(schedule).refine(validSchedule);
 const taskVersion = z.int32().positive();
+export const taskHandoffSchema = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('request'), version: taskVersion, recipientId: memberIdSchema }),
+  z.strictObject({ action: z.enum(['accept', 'reject', 'withdraw']), version: taskVersion }),
+]);
+export type TaskHandoff = z.infer<typeof taskHandoffSchema>;
+
 export const taskAssignmentSchema = z.strictObject({
   version: taskVersion,
   assigneeId: memberIdSchema.nullable(),
@@ -141,6 +147,7 @@ const weeklyOccurrence = z.strictObject({
 }).refine((part) => part.index <= part.count);
 
 export const familyTaskSchema = taskFields.safeExtend({
+  handoffTo: memberIdSchema.optional(),
   weekly: weeklyOccurrence.nullish(),
   version: taskVersion,
   taskId: z.uuid(),

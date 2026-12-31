@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   taskAssigneeAt,
@@ -10,6 +11,7 @@ import {
 } from '@dayweave/contracts';
 import type { FamilyId, MemberId, UserId } from '@dayweave/contracts/identifiers';
 import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { TaskChange } from '../persistence/family-unit-of-work.js';
 import { familyTasks as tasks } from '../../../database/schema/families.js';
@@ -24,13 +26,15 @@ const summary = {
   category: tasks.category,
   completed: tasks.completed,
   assigneeId: tasks.assigneeId,
+  handoffTo: tasks.handoffTo,
   steps: tasks.steps,
   weekly: tasks.weekly,
 };
 
-// 单次记事保留原响应结构，兼容只认识旧字段的客户端。
-function publicTask<T extends { weekly: FamilyTask['weekly'] }>({ weekly, ...task }: T) {
-  return weekly ? { ...task, weekly } : task;
+// 无重复或待确认交接时省略对应字段，保留旧响应结构。
+function publicTask<T extends { weekly: FamilyTask['weekly']; handoffTo?: MemberId | null }>(row: T) {
+  const { weekly, handoffTo, ...task } = row;
+  return { ...task, ...(weekly && { weekly }), ...(handoffTo && { handoffTo }) };
 }
 
 function byOccurrence(a: FamilyTask, b: FamilyTask) {
@@ -114,6 +118,7 @@ export class DrizzleTasksRepository {
       .update(tasks)
       .set({
         removedSteps: [],
+        handoffTo: null,
         deletedAt: change.trashed ? sql`clock_timestamp()` : null,
         trashMembers: change.trashed ? audience : null,
         version: current.version + 1,
@@ -154,7 +159,7 @@ export class DrizzleTasksRepository {
     }
 
     const others = await this.db.insert(tasks).values(rest).returning(summary);
-    return [task, ...others].sort(byOccurrence);
+    return [task, ...others].map(publicTask).sort(byOccurrence);
   }
 
   async replay(familyId: FamilyId, input: CreateTaskRequest, user: UserId) {
@@ -181,7 +186,23 @@ export class DrizzleTasksRepository {
       sql`${tasks.weekly}->>'seriesId' = ${task.weekly.seriesId}`,
       isNull(tasks.deletedAt),
     ));
-    return series.length === input.weeklyCount ? series.sort(byOccurrence) : undefined;
+    return series.length === input.weeklyCount ? series.map(publicTask).sort(byOccurrence) : undefined;
+  }
+
+  async lockForHandoff(familyId: FamilyId, taskId: string) {
+    const [task] = await this.db.select(summary).from(tasks)
+      .where(and(eq(tasks.familyId, familyId), eq(tasks.taskId, taskId), isNull(tasks.deletedAt)))
+      .for('update');
+    return task && publicTask(task);
+  }
+
+  async setHandoff(familyId: FamilyId, taskId: string, handoffTo: MemberId | null, assigneeId?: MemberId) {
+    const [saved] = await this.db.update(tasks)
+      .set({ handoffTo, assigneeId, removedSteps: [], version: sql`${tasks.version} + 1` })
+      .where(and(eq(tasks.familyId, familyId), eq(tasks.taskId, taskId), isNull(tasks.deletedAt)))
+      .returning(summary);
+    assert(saved, '已锁定的交接记事更新未返回记录');
+    return publicTask(saved);
   }
 
   async setWeeklyTime(familyId: FamilyId, changes: WeeklyTimeChange) {
@@ -193,7 +214,7 @@ export class DrizzleTasksRepository {
       isNotNull(tasks.date),
       eq(tasks.completed, false),
     );
-    // 完成状态不推进编辑版本。等待行锁后，仍需核对全部目标是否可改。
+    // 普通勾选不推进编辑版本。等待行锁后，仍需核对全部目标是否可改。
     const rows = await this.db
       .select({ id: tasks.taskId, version: tasks.version, weekly: tasks.weekly })
       .from(tasks)
@@ -215,10 +236,11 @@ export class DrizzleTasksRepository {
         time: sql`case ${tasks.taskId} ${sql.join(times, sql` `)} end`,
         version: sql`${tasks.version} + 1`,
         removedSteps: [],
+        handoffTo: null,
       })
       .where(target)
       .returning(summary);
-    return saved.sort(byOccurrence);
+    return saved.map(publicTask).sort(byOccurrence);
   }
 
   async setStep(familyId: FamilyId, taskId: string, stepId: string, done: boolean) {
@@ -239,7 +261,7 @@ export class DrizzleTasksRepository {
   async update(familyId: FamilyId, taskId: string, change: TaskChange) {
     const target = and(eq(tasks.familyId, familyId), eq(tasks.taskId, taskId), isNull(tasks.deletedAt));
 
-    let values: Partial<typeof tasks.$inferInsert>;
+    let values: PgUpdateSetSource<typeof tasks>;
 
     if ('version' in change) {
       // 在成员事务里锁住当前版本，区分家庭内的并发编辑和不可见的记事。
@@ -265,7 +287,14 @@ export class DrizzleTasksRepository {
         return update;
       }
 
-      values = { ...update, version: current.version + 1 };
+      values = { ...update, handoffTo: null, version: current.version + 1 };
+    } else if (change.completed) {
+      // 只有完成时取消了待确认的交接才递增编辑版本。
+      values = {
+        completed: true,
+        handoffTo: null,
+        version: sql`${tasks.version} + (${tasks.handoffTo} is not null)::int`,
+      };
     } else {
       values = change;
     }

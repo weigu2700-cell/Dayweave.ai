@@ -1,0 +1,3 @@
+ALTER TABLE "family_tasks" ADD COLUMN "handoff_to" uuid;--> statement-breakpoint
+ALTER TABLE "family_tasks" ADD CONSTRAINT "family_task_handoff" FOREIGN KEY ("family_id","handoff_to") REFERENCES "family_members"("family_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "family_tasks" ADD CONSTRAINT "task_handoff_state" CHECK ("family_tasks"."handoff_to" IS NULL OR ("family_tasks"."assignee_id" IS NOT NULL AND "family_tasks"."assignee_id" <> "family_tasks"."handoff_to" AND NOT "family_tasks"."completed" AND "family_tasks"."deleted_at" IS NULL));
