@@ -22,6 +22,7 @@
     "./task-overlap": "./src/task-overlap.ts",
     "./tasks": "./src/tasks.ts",
     "./polls": "./src/polls.ts",
+    "./personal-goals": "./src/personal-goals.ts",
     "./personal-plans": "./src/personal-plans.ts",
     "./problems": "./src/problems.ts",
     "./notes": "./src/notes.ts",
