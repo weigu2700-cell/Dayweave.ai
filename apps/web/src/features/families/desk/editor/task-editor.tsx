@@ -44,7 +44,8 @@ function changes(before: TaskEdit, next: TaskEdit, people: Person[], t: ReturnTy
   return rows;
 }
 
-export function TaskEditor({ open, item, people, busy, save, suggest, close, locate }: {
+export function TaskEditor({ changed, open, item, people, busy, save, suggest, close, locate }: {
+  changed: boolean;
   open: boolean;
   item: Item;
   people: Person[];
@@ -58,6 +59,7 @@ export function TaskEditor({ open, item, people, busy, save, suggest, close, loc
   const original = editableTask(item);
   const [draft, setDraft] = useState(original);
   const [error, setError] = useState<Message | "">("");
+  const warning = changed ? "taskChanged" : error;
   const form = useRef<HTMLFieldSetElement>(null);
   const parsed = taskEditSchema.safeParse(draft);
   const preview = changes(original, parsed.data ?? draft, people, t);
@@ -134,7 +136,7 @@ export function TaskEditor({ open, item, people, busy, save, suggest, close, loc
           )}
         </fieldset>
       </div>
-      {error && <p role="alert" className="px-6 pb-2">{t(error)}</p>}
+      {warning && <p role="alert" className="px-6 pb-2">{t(warning)}</p>}
       <footer className="flex items-center gap-2 border-t border-slate-100 px-6 py-4 max-[560px]:flex-wrap max-[560px]:px-4">
         <button className={`${secondary} mr-auto -ml-2 px-2 text-slate-500 tabular-nums`} onClick={locate} title={item.date ?? t("unscheduled")}>
           <CalendarDays size={15} aria-hidden />

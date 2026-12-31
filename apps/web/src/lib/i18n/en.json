@@ -151,6 +151,8 @@
   "tools": "Tools",
   "allTasks": "All tasks",
   "saveFailed": "Save unconfirmed. Check the latest note before retrying.",
+  "deskStale": "Sync failed. This view may be out of date.",
+  "familyShared": "Visible to the whole family",
   "readFailed": "Couldn’t load the note. Refresh to retry.",
   "note": "Family note",
   "refreshNote": "Refresh note",

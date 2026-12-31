@@ -31,6 +31,19 @@ export function FamilyNoteCard({ busy, demo, people, assist, note }: NoteProps) 
   const disabled = busy || pending || (!demo && !saved);
   const update = familyNoteUpdateSchema.safeParse({ text, version: saved?.version ?? 0 });
 
+  // 只接收更高版本。核对时用当前输入，不能沿用发请求时的草稿。
+  const latest = note?.latest;
+
+  if (latest && !pending && (!saved || latest.version > saved.version)) {
+    setSaved(latest);
+    setConflict(!!dirty);
+    setError("");
+
+    if (!dirty) {
+      setText(latest.text);
+    }
+  }
+
   async function sync(write = false) {
     if (!note || pending) {
       return;
@@ -40,7 +53,7 @@ export function FamilyNoteCard({ busy, demo, people, assist, note }: NoteProps) 
     setError("");
 
     try {
-      const result = await note(write ? { text, version: saved?.version ?? 0 } : undefined);
+      const result = await note.transfer(write ? { text, version: saved?.version ?? 0 } : undefined);
       setSaved(result.note);
       setConflict(result.conflict || (!write && !!dirty && saved.version !== result.note.version));
 
@@ -69,6 +82,7 @@ export function FamilyNoteCard({ busy, demo, people, assist, note }: NoteProps) 
       <div className="px-[15px] pt-2.5 pb-3">
         <div className="flex items-center gap-1">
           <h3 className="mr-auto text-base font-semibold">{t("note")}</h3>
+          {note && <span className="text-xs text-slate-500">{t("familyShared")}</span>}
           {note && !conflict && (
             <button aria-label={t("refreshNote")} title={t("refreshNote")} className="size-7 text-slate-500" disabled={pending} onClick={() => sync()}>
               <RefreshCw size={14} className={pending ? "motion-safe:animate-spin" : ""} />
