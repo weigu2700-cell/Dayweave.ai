@@ -154,7 +154,7 @@ export function reconcileAdjustment(text: string, today: string, suggestion: Tas
   const time = resolveTime(clock, null);
   const hour = Number(time?.slice(0, 2));
   const mismatch = /^(凌晨|早上|上午)/u.test(clock) ? hour >= 12
-    : /^中午/u.test(clock) ? hour < 11 || hour > 14 : /^(下午|傍晚|晚)/u.test(clock) && hour <= 12;
+    : clock.startsWith('中午') ? hour < 11 || hour > 14 : /^(下午|傍晚|晚)/u.test(clock) && hour <= 12;
 
   if ((day && !date) || (clock && (!time || mismatch || clock.match(clockPattern)?.[0] !== clock))) {
     return { date: null, time: null };
