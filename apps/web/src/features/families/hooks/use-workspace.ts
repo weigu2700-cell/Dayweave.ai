@@ -46,7 +46,7 @@ export function useWorkspace(
         setError("conflict");
       } else if (cause instanceof ApiError && cause.status === 400) {
         setError("invalidInput");
-      } else if (cause instanceof ZodError) {
+      } else if (cause instanceof ZodError || (cause instanceof ApiError && cause.kind === "contract")) {
         setError("unexpected");
       } else {
         setError("unconfirmed");

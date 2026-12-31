@@ -1,3 +1,4 @@
+import { localOrigin } from "@/config/local-http";
 import type { Message } from "@/lib/i18n/messages";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/http/client";
@@ -40,7 +41,7 @@ export function useSessionState() {
     let active = true;
 
     async function resume() {
-      if (location.origin !== "http://localhost:3000") {
+      if (location.origin !== localOrigin) {
         setMessage("wrongHost");
         return;
       }
