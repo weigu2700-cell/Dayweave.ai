@@ -3,7 +3,6 @@ import { button, createHome, heading, login } from "./family-helpers";
 
 test("无家庭也能安排个人计划，丢响应重试不重复，退出后其他账号看不到", async ({ page }) => {
   await login(page, "private-one@example.test");
-  await page.getByRole("link", { name: /个人空间/ }).click();
   await expect(heading(page, "个人空间")).toBeVisible();
   await expect(page.getByText("还没有个人计划")).toBeVisible();
   const title = "准备钢琴考级";
@@ -28,18 +27,18 @@ test("无家庭也能安排个人计划，丢响应重试不重复，退出后�
   await button(page, "重试保存").click();
   await expect(plan).toHaveCount(1);
   await plan.click();
+  await page.getByRole("button", { name: /^已完成/ }).click();
   await expect(plan).toBeChecked();
   await expect(plan).toBeEnabled();
   await page.reload();
+  await page.getByRole("button", { name: /^已完成/ }).click();
   await expect(plan).toBeChecked();
   await expect(page.getByText("2028-02-29 17:30")).toBeVisible();
   await plan.click();
+  await page.getByRole("button", { name: /^全部未完成/ }).click();
   await expect(plan).not.toBeChecked();
   await expect(plan).toBeEnabled();
   await field.fill("不应带回的草稿");
-  await page.getByRole("link", { name: "返回我的家庭" }).click();
-  await expect(heading(page, "还没有家庭")).toBeVisible();
-  await expect(page.getByText(title)).toHaveCount(0);
   await createHome(page);
   await expect(page.getByText(title)).toHaveCount(0);
   await page.getByRole("link", { name: "个人", exact: true }).click();
@@ -49,14 +48,12 @@ test("无家庭也能安排个人计划，丢响应重试不重复，退出后�
   await expect(page).toHaveURL("/login");
   await expect(page.getByText(title)).toHaveCount(0);
   await login(page, "private-two@example.test");
-  await page.getByRole("link", { name: /个人空间/ }).click();
   await expect(page.getByText("还没有个人计划")).toBeVisible();
   await expect(page.getByText(title)).toHaveCount(0);
 });
 
 test("个人计划编辑冲突保留草稿，核对后可清空日期、取消删除和恢复", async ({ page }) => {
   await login(page, "private-edit@example.test");
-  await page.getByRole("link", { name: /个人空间/ }).click();
   await page.getByLabel("标题", { exact: true }).fill("练琴");
   await page.getByLabel("安排日期").fill("2028-02-29");
   await page.getByLabel("安排时间").fill("17:30");
@@ -85,6 +82,7 @@ test("个人计划编辑冲突保留草稿，核对后可清空日期、取消�
   await expect(dialog).toBeHidden();
   const plan = page.getByRole("checkbox", { name: "练习和弦" });
   await plan.click();
+  await page.getByRole("button", { name: /^已完成/ }).click();
   await expect(plan).toBeChecked();
   await button(page, "移入回收站").click();
   await button(page, "取消").click();
@@ -97,13 +95,13 @@ test("个人计划编辑冲突保留草稿，核对后可清空日期、取消�
   await button(page, "恢复").click();
   await expect(dialog.getByText("练习和弦")).toHaveCount(0);
   await page.reload();
+  await page.getByRole("button", { name: /^已完成/ }).click();
   await expect(plan).toBeChecked();
-  await expect(page.getByText("稍后安排")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ has: plan })).toContainText("稍后安排");
 });
 
 test("回收站保持打开时按服务端剩余时间隐藏到期计划，回到页面重新核对", async ({ page }) => {
   await login(page, "private-expiry@example.test");
-  await page.getByRole("link", { name: /个人空间/ }).click();
   const item = {
     planId: crypto.randomUUID(), title: "即将过期", date: null, time: null, completed: false,
     version: 2, trashedAt: new Date().toISOString(), remainingMs: 1500,

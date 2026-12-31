@@ -2,7 +2,7 @@ import { useText } from "@/lib/i18n/language";
 import { createMemberLabel } from "@dayweave/ui";
 import { useRequiredSession } from "@/features/auth/session/session-provider";
 import { Desk } from "./desk";
-import { useLocalDay } from "../hooks/use-local-day";
+import { useLocalDay } from "@/lib/use-local-day";
 import { useTaskBoard } from "../hooks/use-task-board";
 import type { FamilyPanel } from "../workspace/workspace";
 

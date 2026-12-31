@@ -1,3 +1,4 @@
+import { FormSection } from "@/components/form-section";
 import type { Message } from "@/lib/i18n/messages";
 import { useText } from "@/lib/i18n/language";
 import { useState } from "react";
@@ -5,25 +6,17 @@ import { ApiError } from "@/lib/http/client";
 import { joinFamily } from "../api/invitations";
 
 type JoinProps = {
+  standalone?: boolean;
   token: string;
   run: (action: () => Promise<void>) => Promise<void>;
   refresh: (id: string, completed: Message) => Promise<void>;
 };
 
-export function JoinFamily({ token, run, refresh }: JoinProps) {
+export function JoinFamily({ standalone, token, run, refresh }: JoinProps) {
   const { t } = useText();
   const [error, setError] = useState<Message | "">("");
   return (
-    <details
-      className="panel"
-      onToggle={(event) => {
-        if (!event.currentTarget.open) {
-          event.currentTarget.querySelector("form")?.reset();
-          setError("");
-        }
-      }}
-    >
-      <summary>{t("joinFamily")}</summary>
+    <FormSection standalone={standalone} title={t("joinFamily")} onClose={() => setError("")}>
       <form
         className="mt-4 grid gap-4"
         autoComplete="off"
@@ -67,6 +60,6 @@ export function JoinFamily({ token, run, refresh }: JoinProps) {
         {error && <p role="alert">{t(error)}</p>}
         <button className="primary">{t("confirmJoin")}</button>
       </form>
-    </details>
+    </FormSection>
   );
 }
