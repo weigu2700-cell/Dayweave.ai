@@ -19,6 +19,7 @@ test("无家庭也能安排个人计划，丢响应重试不重复，退出后�
     }
 
     const response = await route.fetch({ url: process.env.STACK_API + "/api/personal-plans" });
+    await expect(button(page, "目标")).toBeDisabled();
     expect(response.status()).toBe(201);
     await route.abort();
   }, { times: 1 });
