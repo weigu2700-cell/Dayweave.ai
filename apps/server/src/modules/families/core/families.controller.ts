@@ -1,16 +1,14 @@
+import type { UserId } from '@dayweave/contracts/identifiers';
 import {
   Body,
   Controller,
   Get,
   Param,
   Post,
-  Req,
   UseGuards,
 } from '@nestjs/common';
-import {
-  type AuthenticatedRequest,
-  SessionGuard,
-} from '../../auth/session.guard.js';
+import { CurrentUserId } from '../../auth/current-user-id.decorator.js';
+import { SessionGuard } from '../../auth/session.guard.js';
 import { FamiliesService } from './families.service.js';
 
 @Controller('families')
@@ -19,20 +17,20 @@ export class FamiliesController {
   constructor(private readonly families: FamiliesService) {}
 
   @Post()
-  create(@Req() request: AuthenticatedRequest, @Body() input: unknown) {
-    return this.families.createFamily(request.session.userId, input);
+  create(@CurrentUserId() userId: UserId, @Body() input: unknown) {
+    return this.families.createFamily(userId, input);
   }
 
   @Get()
-  list(@Req() request: AuthenticatedRequest) {
-    return this.families.listMyFamilies(request.session.userId);
+  list(@CurrentUserId() userId: UserId) {
+    return this.families.listMyFamilies(userId);
   }
 
   @Get(':familyId')
   get(
-    @Req() request: AuthenticatedRequest,
+    @CurrentUserId() userId: UserId,
     @Param('familyId') familyId: string,
   ) {
-    return this.families.getFamily(request.session.userId, familyId);
+    return this.families.getFamily(userId, familyId);
   }
 }
