@@ -2,9 +2,71 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+// 家庭页面负责组装各功能，其他功能只依赖本域与基础设施。
+const domains = {
+  auth: [],
+  members: [],
+  invitations: [],
+  families: [
+    "auth/session/session-provider.tsx",
+    "members/api/members.ts",
+    "members/components/members.tsx",
+    "invitations/components/invitations.tsx",
+    "invitations/components/join-family.tsx",
+  ],
+};
+
+const desk = "src/features/families/desk";
+const deskSections = ["navigation", "capture", "tasks", "editor", "agenda"];
+
+const familyHooks = "src/features/families/hooks";
+const zones = [
+  {
+    target: familyHooks,
+    from: "src/features/families/navigation",
+    except: ["pending-completion.ts"],
+  },
+  {
+    target: familyHooks,
+    from: [desk, "src/features/families/workspace", "src/features/families/pages"],
+  },
+  { target: [`${desk}/shared`, `${desk}/types.ts`], from: desk, except: ["shared", "types.ts"] },
+  ...deskSections.map((name) => ({
+    target: `${desk}/${name}`,
+    from: desk,
+    except: [name, "shared", "types.ts"],
+  })),
+  { target: ["src/lib", "src/config", "src/components"], from: ["src/app", "src/features"] },
+  { target: "src/features", from: "src/app" },
+  ...Object.entries(domains).map(([name, allowed]) => ({
+    target: `src/features/${name}`,
+    from: "src/features",
+    except: [name, ...allowed],
+  })),
+];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    files: ["src/**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
+    rules: {
+      "import/no-restricted-paths": ["error", { basePath: import.meta.dirname, zones }],
+    },
+  },
+  {
+    files: ["src/app/**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
+    ignores: [
+      "src/app/**/{page,layout,loading,error,global-error,template,not-found,default}.tsx",
+      "src/app/**/{route,manifest,robots,sitemap}.ts",
+    ],
+    rules: {
+      "no-restricted-syntax": ["error", {
+        selector: "Program",
+        message: "app 仅放路由文件，业务实现请移至 features，通用请求请移至 lib。",
+      }],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

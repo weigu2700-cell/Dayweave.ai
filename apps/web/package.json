@@ -7,14 +7,26 @@
     "build": "next build",
     "start": "next start --port 3000",
     "lint": "eslint",
+    "test": "node --test test/*.test.mts",
+    "test:browser": "playwright test",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@base-ui/react": "1.10.0",
+    "@dayweave/contracts": "workspace:*",
+    "@dayweave/ui": "workspace:*",
+    "@formkit/auto-animate": "0.11.0",
+    "i18next": "27.2.17",
+    "i18next-browser-languagedetector": "8.3.2",
+    "lucide-react": "1.97.0",
     "next": "16.5.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-i18next": "18.0.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.62.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

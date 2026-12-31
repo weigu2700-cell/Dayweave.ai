@@ -1,1 +1,59 @@
 @import "tailwindcss";
+@source "../../../../packages/ui/src/web";
+
+@theme {
+  --color-paper: #faf9f5;
+  --color-ink: #173036;
+  --color-muted: #586d69;
+  --color-line: #e4e5dd;
+  --color-pine: #14675d;
+  --color-mint: #e3f0e9;
+  --color-danger: #a2372f;
+  --font-display: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+}
+
+@layer base {
+  body { @apply bg-paper text-ink antialiased; }
+  h1 { @apply text-2xl font-semibold tracking-tight; }
+  h2, summary { @apply text-lg font-semibold; }
+  summary { @apply cursor-pointer; }
+  label { @apply block text-sm font-medium; }
+
+  input {
+    @apply mt-2 h-12 w-full rounded-xl border border-[#80948e] bg-white px-3.5 text-base font-normal;
+    @apply placeholder:text-muted focus:border-pine;
+  }
+
+  button {
+    @apply min-h-11 cursor-pointer rounded-xl bg-mint px-4 text-sm font-semibold text-pine;
+    @apply enabled:hover:bg-teal-100 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  button, a, input, summary { @apply motion-safe:transition-colors motion-safe:duration-150; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-pine; }
+  [role="alert"] { @apply text-sm leading-relaxed text-danger; }
+  [role="status"] { @apply text-sm leading-relaxed text-pine; }
+}
+
+@layer components {
+  .primary { @apply bg-pine text-white enabled:hover:bg-teal-900; }
+  .danger { @apply bg-rose-50 text-danger enabled:hover:bg-rose-100; }
+  .panel { @apply min-w-0 rounded-[1.25rem] border border-line bg-white p-5; }
+  details.panel { @apply rounded-2xl px-4 py-3; }
+
+  details.panel > summary {
+    @apply flex min-h-11 list-none items-center justify-between gap-2 text-base;
+  }
+
+  details.panel > summary::-webkit-details-marker { display: none; }
+
+  details.panel > summary::after {
+    content: "";
+    @apply mr-1 size-2 rotate-45 border-r-2 border-b-2 border-pine;
+  }
+
+  details.panel[open] > summary::after { @apply -rotate-[135deg]; }
+}
+
+main:has([data-desk]) { padding: 0; width: 100%; max-width: none; }
+main:has([data-desk]) > header { display: none; }

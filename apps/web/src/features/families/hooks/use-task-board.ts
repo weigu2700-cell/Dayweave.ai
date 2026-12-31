@@ -1,0 +1,153 @@
+import type { Message } from "@/lib/i18n/messages";
+import {
+  editableTask,
+  type CreateTask,
+  type FamilyMemberSummary,
+  type FamilyTask,
+  type TaskAdjustment,
+  type TaskEdit,
+} from "@dayweave/contracts";
+import { matchDraftAssignee, matchTransfer } from "@dayweave/contracts/draft-assignee";
+import { localDay } from "@dayweave/contracts/days";
+import type { FamilyId } from "@dayweave/contracts/identifiers";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { ApiError } from "@/lib/http/client";
+import { noteApi } from "../api/note";
+import { taskApi } from "../api/tasks";
+import type { useWorkspace } from "./use-workspace";
+
+export type TaskSuggestion = TaskAdjustment & { assigneeId: TaskEdit["assigneeId"] | undefined };
+
+export function useTaskBoard(
+  token: string,
+  familyId: FamilyId,
+  members: readonly FamilyMemberSummary[],
+  run: ReturnType<typeof useWorkspace>["run"],
+) {
+  const api = taskApi(token, familyId);
+  const note = noteApi(token, familyId, (error) => run(() => Promise.reject(error)));
+  const [tasks, setTasks] = useState<FamilyTask[]>();
+  const [undo, setUndo] = useState<{ task: FamilyTask; previous: TaskEdit }>();
+  const [undoError, setUndoError] = useState<Message | "">("");
+  const [failed, setFailed] = useState(false);
+  const initialLoad = useRef<Promise<void> | null>(null);
+
+  const load = () => run(async () => {
+    try {
+      setTasks(await api.list());
+      setFailed(false);
+    } catch (error) {
+      setFailed(true);
+      throw error;
+    }
+  });
+
+  const start = useEffectEvent(load);
+
+  useEffect(() => {
+    // 同一成员面板只请求一次，避免旧列表覆盖后续勾选。
+    initialLoad.current ??= start();
+  }, []);
+
+  async function save(draft: CreateTask) {
+    let saved = false;
+
+    await run(async () => {
+      const task = await api.create(draft);
+      setTasks((items) => [task, ...(items ?? [])]);
+      saved = true;
+    });
+
+    return saved;
+  }
+
+  async function generate(text: string) {
+    let draft: CreateTask | undefined;
+
+    await run(async () => {
+      const suggestion = await api.generate(text, localDay(new Date()));
+
+      if (suggestion) {
+        draft = { ...suggestion, assigneeId: matchDraftAssignee(text, members) };
+      }
+    });
+
+    return draft;
+  }
+
+  async function suggest(text: string) {
+    let result: TaskSuggestion | undefined;
+
+    await run(async () => {
+      const schedule = await api.adjust(text, localDay(new Date()));
+      result = { ...schedule, assigneeId: matchTransfer(text, members) };
+    });
+
+    return result;
+  }
+
+  function replaceTask(next: FamilyTask) {
+    setTasks((items) => items?.map((item) => item.taskId === next.taskId ? next : item));
+  }
+
+  async function edit(task: FamilyTask, draft: TaskEdit, reverting = false) {
+    let message: Message | "" = "editFailed";
+
+    await run(async () => {
+      try {
+        const saved = await api.update(task.taskId, draft);
+        replaceTask(saved);
+        const previous = { ...editableTask(task), version: saved.version };
+        setUndo(reverting ? undefined : { task: saved, previous });
+        setUndoError("");
+        message = "";
+      } catch (error) {
+        if (!(error instanceof ApiError && [404, 409].includes(error.status))) {
+          throw error;
+        }
+
+        // 目标家人离组也会返回 404。重新验证当前用户仍有权限后保留编辑稿。
+        setTasks(await api.list());
+
+        if (reverting) {
+          message = "undoFailed";
+          return;
+        }
+
+        message = error.status === 409
+          ? "taskChanged"
+          : "invalidAssignee";
+      }
+    });
+
+    return message;
+  }
+
+  async function update(request: () => Promise<FamilyTask>) {
+    await run(async () => {
+      replaceTask(await request());
+    });
+  }
+
+  function change(task: FamilyTask, completed: boolean) {
+    return update(() => api.update(task.taskId, { completed }));
+  }
+
+  function step(task: FamilyTask, index: number, done: boolean) {
+    return update(() => api.setStep(task.taskId, index, done));
+  }
+
+  async function revert() {
+    if (undo) {
+      setUndoError(await edit(undo.task, undo.previous, true));
+    }
+  }
+
+  return {
+    tasks,
+    failed,
+    load,
+    actions: { note, save, generate, suggest, edit, change, step },
+    undo: undo && { title: undo.task.title, error: undoError, revert, dismiss: () => setUndo(undefined) },
+  };
+}

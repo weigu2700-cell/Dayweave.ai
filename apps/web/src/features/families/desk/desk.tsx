@@ -1,0 +1,167 @@
+import { useText } from "@/lib/i18n/language";
+import { categoryLabels } from "./shared/labels";
+import { Dialog } from "@base-ui/react/dialog";
+import type { CreateTask } from "@dayweave/contracts";
+import { LayoutGrid, List } from "lucide-react";
+import { useState, type ComponentProps, type ReactNode } from "react";
+import type { SyncNote } from "../api/note";
+import { DeskHeader } from "./navigation/desk-header";
+import { Composer, type Seed } from "./capture/composer";
+import { DayRail } from "./agenda/day-rail";
+import { Navigation } from "./navigation/navigation";
+import { TaskEditor, type EditTask } from "./editor/task-editor";
+import { SpaceMenu } from "./navigation/space-menu";
+import { TaskTiles } from "./tasks/task-tiles";
+import type { Category, Item, Person } from "./types";
+import { deskView, viewName } from "./view";
+import styles from "./desk.module.css";
+import motion from "./shared/motion.module.css";
+
+type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
+  note?: SyncNote;
+  title: string;
+  items: Item[];
+  people: Person[];
+  today: string;
+  edit?: EditTask;
+  suggest?: ComponentProps<typeof TaskEditor>["suggest"];
+  undo?: ReactNode;
+  change: (item: Item, completed: boolean) => void;
+  step: (item: Item, index: number, done: boolean) => void;
+  updateDemo?: (item: Item) => void;
+  controls?: ReactNode;
+  logout?: () => void;
+};
+
+export function Desk({ note, title, items, today, people, busy, generate, save, change, step, edit, suggest, undo, updateDemo, controls, logout }: Props) {
+  const { t, locale } = useText();
+  const names = categoryLabels(t);
+  const demo = !!updateDemo;
+  const [view, setView] = useState({ selected: "today", query: "" });
+  const { selected, query } = view;
+  const [list, setList] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [seed, setSeed] = useState<Seed>();
+  const [detail, setDetail] = useState<Item>();
+  const [panel, setPanel] = useState("");
+  const { counts, visible, done, category } = deskView(items, today, selected, query);
+  const date = /^\d{4}-/.test(selected) ? selected : today;
+  const day = new Date(date + "T12:00:00");
+  const person = people.find((p) => p.id === selected);
+  const heading = category ? names[category] : person?.name ?? t(viewName(selected) ?? "schedule");
+
+  function choose(key: string) {
+    if (window.matchMedia("(width < 1040px)").matches) {
+      setHidden(false);
+    }
+
+    setView({ selected: key === today ? "today" : key, query: "" });
+    setPanel("");
+  }
+
+  function add(group: Category = category ?? "其他", text = "") {
+    setSeed({ text, category: group, date: selected === "unscheduled" ? null : date });
+  }
+
+  function inspect(item: Item) {
+    // 保存结束前重开详情会读到旧安排。
+    if (busy) {
+      return;
+    }
+
+    setDetail(item);
+    setPanel("details");
+  }
+
+  function action(key: string) {
+    switch (key) {
+      case "signOut": return logout?.();
+      case "personal": return choose(people[0].id);
+      case "search": return choose("search");
+      case "resetDemo": return location.reload();
+      default:
+        setDetail(undefined);
+        setPanel(key);
+    }
+  }
+
+  async function confirm(draft: CreateTask) {
+    const saved = await save(draft);
+
+    if (saved) {
+      const target = draft.date === today ? "today" : draft.date ?? "unscheduled";
+      // 保存期间若已切换视图，保留用户的新选择。
+      setView((current) => current === view ? { selected: target, query: "" } : current);
+    }
+
+    return saved;
+  }
+
+  const progress = visible.length ? done / visible.length : 0;
+
+  return (
+    <div className={`${styles.desk} ${motion.surface}`} data-desk data-hidden={hidden}>
+      <Navigation busy={busy} people={people} demo={demo} selected={selected} choose={choose} counts={counts} action={action} />
+      <div className={styles.center}>
+        <DeskHeader title={title} people={people} demo={demo} toggle={() => setHidden(!hidden)} action={action} />
+        <p className="hidden p-6 max-sm:block">{t("desktopOnly")}</p>
+        <div className={styles.page}>
+          <div className="mb-[17px] flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <h2 className="truncate font-display text-[33px] leading-[41px] font-bold">{heading}</h2>
+            <span className="shrink-0 text-sm text-slate-500">{day.toLocaleDateString(locale, { month: "short", day: "numeric", weekday: "short" })}</span>
+            <span className="ml-auto flex shrink-0 items-center gap-2 self-center text-[13px] text-slate-500">
+              <i className="size-4 rounded-full p-[3px]" style={{ background: `conic-gradient(#3970f5 ${progress}turn,#e6eaf0 0)` }}>
+                <i className="block size-full rounded-full bg-white" />
+              </i>
+              {done} / {visible.length} {t("done")}
+            </span>
+          </div>
+          {selected === "search" && <input autoFocus aria-label={t("searchTasks")} className="mb-3" value={query} onChange={(e) => setView({ selected, query: e.target.value })} />}
+          <Composer assignees={edit && people} seed={seed} busy={busy} generate={generate} save={confirm} />
+          <div className={styles.tools}>
+            <SpaceMenu category={category} choose={choose} />
+            <div className={styles.switcher}>
+              <button title={t("board")} aria-label={t("board")} aria-pressed={!list} onClick={() => setList(false)}><LayoutGrid size={16} /></button>
+              <button title={t("list")} aria-label={t("list")} aria-pressed={list} onClick={() => setList(true)}><List size={16} /></button>
+            </div>
+          </div>
+          <TaskTiles key={selected} items={visible} busy={busy} category={category} list={list} add={add} change={change}
+            inspect={inspect} step={step} />
+        </div>
+      </div>
+      <DayRail busy={busy} note={note} people={people} items={items} today={today} date={date} demo={demo} select={choose}
+        assist={(text) => add("其他", text)} inspect={inspect} />
+      {undo && <div className="fixed bottom-5 left-1/2 z-10 -translate-x-1/2">{undo}</div>}
+      <Dialog.Root open={!!panel} onOpenChange={(open) => !open && setPanel("")}>
+        <Dialog.Portal>
+          <Dialog.Backdrop className={`${motion.backdrop} fixed inset-0 z-20 bg-slate-900/20 backdrop-blur-[2px]`} />
+          {detail && edit ? (
+            <TaskEditor open={!!panel} key={detail.taskId} item={detail} busy={busy} people={people} save={edit}
+              suggest={suggest} close={() => setPanel("")} locate={() => choose(detail.date ?? "unscheduled")} />
+          ) : (
+            <Dialog.Popup inert={!panel}
+              className={`${motion.popup} panel fixed top-1/2 left-1/2 z-30 grid max-h-[85vh] w-[min(92vw,476px)] -translate-1/2 gap-4 overflow-auto`}>
+              <Dialog.Title>{detail ? t("details") : t("manageFamily")}</Dialog.Title>
+              {detail ? (
+                <>
+                  <button className="justify-self-start" onClick={() => choose(detail.date ?? "unscheduled")}>
+                    {detail.date ?? t("unscheduled")}
+                  </button>
+                  <span>{detail.title}</span>
+                  {updateDemo && people.map((p) => (
+                    <Dialog.Close key={p.id} onClick={() => updateDemo({ ...detail, person: p, conflict: undefined })}>
+                      {t("assign", { name: p.name })}
+                    </Dialog.Close>
+                  ))}
+                </>
+              ) : controls ?? people.map((p) => (
+                <button key={p.id} onClick={() => choose(p.id)}>{p.name}</button>
+              ))}
+              <Dialog.Close>{t("close")}</Dialog.Close>
+            </Dialog.Popup>
+          )}
+        </Dialog.Portal>
+      </Dialog.Root>
+    </div>
+  );
+}

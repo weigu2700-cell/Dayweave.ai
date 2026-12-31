@@ -1,0 +1,62 @@
+import { taskDraftSchema, type CreateTask } from "@dayweave/contracts";
+import { memberIdSchema } from "@dayweave/contracts/identifiers";
+import { ChevronDown, UserRound } from "lucide-react";
+import { categoryColors } from "../../index";
+import { Avatar } from "../avatar";
+import { ScheduleFields } from "./schedule-fields";
+import { control, TaskField } from "./task-field";
+
+export { TaskInput } from "./task-field";
+
+const select = `${control} cursor-pointer appearance-none truncate pr-6 pl-8`;
+const icon = "pointer-events-none absolute bottom-0 grid h-9 place-items-center text-slate-500";
+
+type TaskFieldsProps = {
+  labels: React.ComponentProps<typeof ScheduleFields>["labels"] & {
+    category: string;
+    categories: Record<CreateTask["category"], string>;
+    assignee: string;
+    unassigned: string;
+    stale: string;
+    self: string;
+    memberName: (name: string) => string;
+  };
+  value: CreateTask;
+  assignees?: { id: string; name: string }[];
+  onChange: (fields: Partial<Omit<CreateTask, "title">>) => void;
+};
+
+const categories = taskDraftSchema.shape.category;
+
+export function TaskFields({ labels, value, assignees, onChange }: TaskFieldsProps) {
+  const person = assignees?.find(({ id }) => id === value.assigneeId);
+  return (
+    <div className="grid grid-cols-[1.28fr_1fr_0.9fr_1.35fr] gap-2.5 max-[560px]:grid-cols-2 @max-[521px]/center:grid-cols-2">
+      <ScheduleFields labels={labels} value={value} onChange={({ date, time }) => onChange({ date, time: time ?? undefined })} />
+      <TaskField label={labels.category}>
+        <span className={`${icon} left-2 w-5`}><i className="size-2 rounded-full" style={{ background: categoryColors[value.category] }} /></span>
+        <select className={select} aria-label={labels.category} value={value.category}
+          onChange={(event) => onChange({ category: categories.parse(event.target.value) })}>
+          {categories.options.map((name) => <option key={name} value={name}>{labels.categories[name]}</option>)}
+        </select>
+        <ChevronDown className={`${icon} right-2`} size={13} aria-hidden />
+      </TaskField>
+      {assignees && (
+        <TaskField label={labels.assignee}>
+          <span className={`${icon} left-2 w-5`} aria-hidden>{person ? <Avatar name={person.name} size={20} /> : <UserRound size={14} />}</span>
+          <select aria-label={labels.assignee} className={select} value={value.assigneeId ?? ""}
+            onChange={(event) => onChange({ assigneeId: memberIdSchema.safeParse(event.target.value).data })}>
+            <option value="">{labels.unassigned}</option>
+            {value.assigneeId && !person && (
+              <option value={value.assigneeId} disabled>{labels.stale}</option>
+            )}
+            {assignees.map((member, index) => (
+              <option key={member.id} value={member.id}>{[labels.unassigned, labels.stale].includes(member.name) ? labels.memberName(member.name) : member.name}{index === 0 && labels.self}</option>
+            ))}
+          </select>
+          <ChevronDown className={`${icon} right-2`} size={13} aria-hidden />
+        </TaskField>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,6 @@
+[data-category-icon] { display: inline-block; flex: none; mask: center / contain no-repeat; }
+[data-category-icon="家务"] { mask-image: url("../../assets/remixicon/sofa-fill.svg"); }
+[data-category-icon="采购"] { mask-image: url("../../assets/remixicon/shopping-basket-2-fill.svg"); }
+[data-category-icon="孩子"] { mask-image: url("../../assets/remixicon/book-open-fill.svg"); }
+[data-category-icon="出游"] { mask-image: url("../../assets/remixicon/landscape-fill.svg"); }
+[data-category-icon="其他"] { mask-image: url("../../assets/remixicon/folder-3-fill.svg"); }

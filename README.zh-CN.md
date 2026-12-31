@@ -1,96 +1,99 @@
-# DayWeave.ai
+![DayWeave.ai](docs/assets/dayweave.png)
 
-[English](README.md) · **简体中文**
+<p align="center">
+  <a href="README.md">English</a> · <strong>简体中文</strong> · <a href="README.ja.md">日本語</a>
+</p>
 
-DayWeave.ai 是一个以 AI 为核心、使用 TypeScript 构建的家庭协作空间，目标是让家人一起管理日程、任务和日常事务。
+<h1 align="center">自己的节奏，一家人的计划</h1>
 
-我们希望家人打开同一个空间，就能看清接下来有哪些安排、每件事由谁负责。
+<p align="center">
+  和家人一起安排时间、分配家务，把便签里的想法变成能逐项勾选的清单。<br>
+  <strong>电脑本机演示 · 无需账号 · 模拟 AI</strong>
+</p>
 
-## 当前可用
+<p align="center">
+  <a href="#开始体验">本机演示</a> · <a href="#家庭桌面">功能</a> · <a href="#产品愿景">愿景</a> · <a href="docs/development.zh-CN.md">开发指南</a>
+</p>
 
-目前已完成基础工程。Web 和移动端首页只展示项目名称和本地启动状态，均未调用后端。服务端仅提供健康检查接口 `GET /api/health`，成功时返回 HTTP 200 和 `{"status":"ok"}`。
+![家庭桌面按分类展示今天的记事、负责人和子清单，右侧是今日简报、日历和家庭便签](docs/assets/family-desk.png)
 
-## 产品路线图
+_网页版演示画面，使用虚构家庭数据。图中的时间冲突提示为演示示例。_
 
-以下能力均处于规划阶段，当前版本尚未实现。
+## 家庭桌面
 
-- **共享日程** — 在同一份日历里查看家人的安排。
-- **协作任务** — 商量好每件事由谁负责，一起跟进完成情况。
-- **AI 辅助** — 将日常表达整理成日程或任务建议，交给家人确认。
+下午四点半要接孩子，晚饭的食材还没买齐。打开「今天」，你能看到小林负责接送，陈晨负责采购，门口的快递还没人认领。你正好要回家，就可以顺手接下这一项。
 
-## 本地启动
+- **看安排**　查看今天还剩几件事，或切到「近 7 天」提前做准备。
+- **分任务**　点家人的名字看分工，计划有变就把原记事交给别人。
+- **一起采购**　番茄放进购物篮就勾掉，牛肉和鸡蛋留在清单上。
+- **留便签**　先写下周末的想法，商量好后转成待办草稿，原文仍然保留。
 
-已验证的运行环境为 Node.js 26.15.0（[.node-version](.node-version)）和 Bun 1.4.5（[package.json](package.json)）。Bun 管理依赖和脚本，Node.js 运行 API。当前无需数据库或 API 密钥。
+<p align="center">
+  <img src="docs/assets/shopping.zh.png" width="350" alt="陈晨负责买晚餐食材，四样食材里已勾选番茄。">
+</p>
 
-在仓库根目录安装依赖并启动三个应用。
+## 从一句话到一条记事
 
-```sh
-bun install --frozen-lockfile
-bun run dev
-```
+> 明天去超市买牛奶和面包。
 
-只开发一个应用时，选用下表中的单独启动命令，避免重复占用端口。
+点「智能生成」，DayWeave 会把这句话整理成一份可以修改的草稿。下图中，「明天」已经换成具体日期，分类也选好了。几点去、要不要把牛奶和面包分成两项，都可以留到这一步再定。
 
-| 应用 | 命令 | 默认地址 |
-| --- | --- | --- |
-| [Web](apps/web) | `bun run dev:web` | [Web 首页](http://localhost:3000/) |
-| [Mobile](apps/mobile) | `bun run dev:mobile` | [Metro 状态](http://localhost:8081/status) |
-| [Server](apps/server) | `bun run dev:server` | [API 健康检查](http://localhost:4000/api/health) |
+![采购草稿预览，日期和分类已填好，可以添加子项、撤销生成或确认添加](docs/assets/task-draft.png)
 
-使用兼容 SDK 58 的 Expo Go 打开移动端项目。Metro 状态链接仅用于检查打包服务。若要自动打开已配置好的模拟器，请先停止正在运行的 Metro，再执行 `bun run --filter @dayweave/mobile ios` 或 `bun run --filter @dayweave/mobile android`。
+**点「确认添加」后，记事才会出现在家庭桌面上。** 如果临时改主意，也可以对已有记事说「改到周六下午四点，交给小林」，先核对变更，再决定是否保存。
 
-### 服务端配置
+<details>
+<summary>AI 会看到哪些内容？可以不用吗？</summary>
 
-服务端可直接用默认值启动。如需本地配置，将 [apps/server/.env.example](apps/server/.env.example) 复制为 `apps/server/.env`。Nest 从进程工作目录读取 `.env`，使用工作区脚本启动时该目录为 `apps/server`。Git 会忽略本地配置文件。
+可以直接手动添加、编辑和勾选记事。智能生成需要另行配置本机模型。生成新草稿时，模型收到的是你主动提交的文字、当地日期和生成要求。系统不会额外附上家庭名称、成员名单或其他记事。截图展示的是模拟生成流程。
 
-进程环境变量优先于 `.env`，只有缺失的字段才使用默认值。配置非法时，服务端会在监听端口前退出。
+</details>
 
-| 变量 | 取值范围 | 默认值 |
-| --- | --- | --- |
-| `NODE_ENV` | `development`、`test`、`production` | `development` |
-| `PORT` | 仅含十进制数字，整数范围为 1～65535 | `4000` |
-| `HOST` | 去掉首尾空白后非空的字符串 | `0.0.0.0` |
+## 开始体验
 
-## 仓库结构
+**切换界面语言。** 网页默认跟随浏览器，可在语言菜单中选择简体中文或 English。本机演示和常规网页版会在当前浏览器中分别记住选择。家人填写的记事和便签保留原文。使用真实 AI 起草时，现阶段建议用中文输入。
 
-| 路径 | 用途及已验证版本 |
-| --- | --- |
-| [apps/web](apps/web) | Next.js 16.5.1 App Router · React 19.3.1 · Tailwind CSS 4.3.3 · TypeScript 5.9.3 |
-| [apps/mobile](apps/mobile) | Expo 58.1.3 · Expo Router 58.1.0 · React Native 0.88.2 · React 19.3.0 · TypeScript 6.0.3 |
-| [apps/server](apps/server) | NestJS 12.6.3 · Fastify 5.12.8 · TypeScript 6.0.3 |
-| [packages](packages) | 预留共享包目录 |
-| [infra](infra) | 预留基础设施配置目录 |
-| [docs/architecture](docs/architecture) · [docs/product](docs/product) | 分别预留给架构和产品文档 |
+**免登录体验家庭工作台。** 按[本地启动指南](docs/development.zh-CN.md#本地启动)安装依赖后，在仓库根目录运行 `bun run demo`，打开[本机演示](http://127.0.0.1:4317/)。演示使用虚构数据和模拟 AI，无需数据库或模型。刷新即可重置，启动常规 Web 应用前按 Ctrl+C 停止演示。
 
-Bun Workspaces 管理 `apps/*` 和 `packages/*`。修改依赖声明后，在根目录执行 `bun install`，只保留一份 [bun.lock](bun.lock)。本项目采用 [hoisted 布局](bunfig.toml)，避免重复安装 Expo 原生模块。各应用独立声明依赖，保留各自的严格 TypeScript 配置。移动端版本跟随 Expo SDK 兼容组合，禁止跨应用直接引用内部实现。
+**当前为本机预览版。** 请在电脑浏览器中体验。登录验证码发到本机测试收件箱，移动端目前只有启动页。
 
-## 本地验收
+1. 按[本机启动指南](docs/development.zh-CN.md#本地启动)准备环境，使用[测试邮箱登录](apps/web/README.md#本机登录)。
+2. 创建一个家庭，填上家人平时叫你的称呼。可以先自己用，之后再通过邀请码邀请家人。
+3. 试着添加一条「周末野餐」，列出野餐垫、三明治和风筝。勾掉已经装好的东西，再把剩下的准备工作交给家人。
 
-在仓库根目录运行完整检查。先冻结安装依赖，再顺序执行下表中的检查，任一步失败都会停止。Expo Doctor 需要联网。
+## 产品愿景
 
-```sh
-bun install --frozen-lockfile
-bun run check
-```
+**以下是规划中的体验，尚未开放。** 想象一下，你和家人约好暑假带爸妈去云南。离出发还有八个月，今天可以先做什么？
 
-也可以按需单独运行。
+### 把「有空一起去」变成一个具体日期
 
-| 检查项 | 根目录命令 |
-| --- | --- |
-| Lint | `bun run lint` |
-| TypeScript | `bun run typecheck` |
-| 服务端单元测试与 E2E | `bun run test` |
-| Next.js | `bun run build:web` |
-| NestJS | `bun run build:server` |
-| Expo Doctor | `bun run doctor:mobile` |
-| Expo Export (iOS, Android, Web) | `bun run export:mobile` |
+爸妈希望避开周末，你和伴侣各有几天不能请假。每个人只分享方便出行的日期，家庭日历就能找出大家都合适的那一周。家人看得见共同的空档，至于你周三下午为什么没空，可以留给自己。
 
-仅运行单元测试或 E2E 时，分别使用 `bun run test:server` 或 `bun run test:server:e2e`。
+选好日期后，把「云南旅行」设为家庭目标。这个星期，你负责问爸妈想去哪儿，伴侣负责查车票。周日一起看进度时，已经定下来的事和还需要商量的事分开列出。
 
-[GitHub Actions 工作流](.github/workflows/ci.yml) 配置了四个并行任务（Quality、Web、Server、Mobile），在推送到 main、向 main 发起或更新 PR 时触发，也支持手动运行。每个任务独立执行冻结安装。远程结果以实际运行记录为准。
+### 旅行还差多少钱？
 
-DEV-00.1 本地验收时，三个应用的类型检查和 Lint、Web 和 Server 生产构建、服务端单元测试及 E2E 测试均通过。Expo Doctor 通过 20/20 项检查。iOS、Android 和 Web 的 bundle 已导出至 `apps/mobile/dist/`。已在 iOS 模拟器上验证首页，尚未验证 Android 运行效果及真机。
+假设全家打算花 **20,000 元**，第一个月结束时已经攒了 **5,300 元**，其中 **800 元**付了住宿订金。打开家庭账本，你会看到三个不同的数字。
 
-## 许可证
+| 手头还能用 | 距离总预算还差 | 接下来 7 个月每月需存 |
+| ---------: | -------------: | --------------------: |
+|   4,500 元 |      14,700 元 |              2,100 元 |
 
-项目尚未选定整体许可证。现有的 [Expo 模板许可声明](apps/mobile/LICENSE) 适用于模板代码。
+订金已经花在这趟旅行上，不用再攒一次。如果每月只想存 2,000 元，出发前就会少 700 元。家人可以提前商量，是换一家住宿，还是从其他地方省一点。
+
+### 一起散步，各自记录
+
+为了走完计划里的山路，你想每周走三次。周日和家人沿河散步，确认一次，就能同时完成家庭活动和自己的一次锻炼。家人可以只参加这次散步，你的其他习惯记录仍由你决定是否分享。
+
+### 计划赶不上变化时，问问 AI
+
+> 周三到周五要出差。周五谁能接孩子？这周还走得完三次吗？
+
+我们希望 AI 能先指出需要交接的接送任务，再根据家人分享的空档找出合适的人选。至于散步，周一和周日各有一次，还差一次。你可以比较两个方案。
+
+- **保留三次** · 周二午休走 20 分钟，晚上照常陪家人吃饭。
+- **这周放宽一点** · 临时把目标调成两次，下周恢复原计划。
+
+你先看清哪些安排会变，再选择要确认的部分。设想中，家人可以在手机上确认接送，你也能在电脑上回顾这一周。
+
+[阅读完整产品构想](docs/product/product-overview.zh-CN.md) · [查看开发路线图](docs/product/development-plan.zh-CN.md)

@@ -1,0 +1,34 @@
+@reference "tailwindcss";
+
+.summary span { @apply block py-1; }
+.summary strong { @apply mt-1 block text-xl font-semibold text-[#333b4c] tabular-nums; }
+.summary .pending { color: #3566d1; }
+
+.month { display: flex; height: 55px; align-items: center; gap: 3px; }
+.month button { min-width: 28px; padding-inline: 4px; min-height: 28px; color: #636b79; font-size: 13px; }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 1px; text-align: center; font-variant-numeric: tabular-nums; }
+.days button { min-height: clamp(31px, 3.9vh, 42px); flex-direction: column; gap: 1px; font-size: 13px; }
+.days b { font-weight: 450; border-radius: 50%; display: grid; place-items: center; width: 27px; height: 27px; }
+.days [aria-current] b { color: #3566d1; font-weight: 650; box-shadow: inset 0 0 0 1px #89acfa; }
+.days [aria-pressed="true"] b { color: white; background: #3970f5; box-shadow: 0 2px 5px #3970f530; }
+
+.paper {
+  @apply mt-5 overflow-hidden rounded-[13px] bg-linear-to-b from-[#fffef9] to-[#fffdf6];
+  box-shadow: 0 1px 4px #232e4610, 0 0 0 1px #ebecef;
+}
+
+.paper textarea:focus-visible { @apply rounded-md outline-2 outline-offset-2 outline-[#95b0f1]; }
+.paper .save { @apply h-7 shrink-0 bg-blue-50 px-2 font-medium text-blue-700 enabled:hover:bg-blue-100; }
+.cover { height: clamp(42px, 6.5vh, 66px); background: url("/desk/cover.webp") 50% 64% / cover; }
+@media (max-height: 700px) {
+  .scroll > section:first-child { padding-bottom: 10px; }
+  .scroll h2 { height: 52px; }
+  .paper { margin-top: 12px; }
+  .cover { height: 36px; }
+}
+
+@media (max-height: 820px) {
+  .month { height: 44px; }
+  .days button { min-height: 27px; }
+  .days b { width: 23px; height: 23px; }
+}

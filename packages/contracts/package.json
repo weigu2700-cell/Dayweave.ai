@@ -1,0 +1,26 @@
+{
+  "name": "@dayweave/contracts",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
+  },
+  "exports": {
+    "./auth": "./src/auth.ts",
+    "./identifiers": "./src/identifiers.ts",
+    "./draft-assignee": "./src/draft-assignee.ts",
+    "./days": "./src/days.ts",
+    "./text": "./src/text.ts",
+    "./families": "./src/families.ts",
+    "./tasks": "./src/tasks.ts",
+    "./notes": "./src/notes.ts",
+    ".": "./src/index.ts"
+  }
+}

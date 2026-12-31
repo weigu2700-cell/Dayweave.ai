@@ -1,0 +1,39 @@
+{
+  "name": "@dayweave/ui",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./web/brand": "./src/web/brand.tsx",
+    "./web/category-icon": "./src/web/category-icon.tsx",
+    "./web/avatar": "./src/web/avatar.tsx",
+    "./web/confirm-action": "./src/web/confirm-action.tsx",
+    "./web/schedule-fields": "./src/web/tasks/schedule-fields.tsx",
+    "./web/task-fields": "./src/web/tasks/task-fields.tsx",
+    "./web/step-editor": "./src/web/tasks/step-editor.tsx",
+    "./web/tick": "./src/web/tick.tsx",
+    "./native/brand": "./src/native/brand.tsx"
+  },
+  "peerDependencies": {
+    "@base-ui/react": "1.10.0",
+    "lucide-react": "1.97.0",
+    "react": "^19.3.0",
+    "react-native": "0.88.2"
+  },
+  "peerDependenciesMeta": {
+    "@base-ui/react": { "optional": true },
+    "lucide-react": { "optional": true },
+    "react-native": { "optional": true }
+  },
+  "dependencies": {
+    "@dayweave/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  }
+}

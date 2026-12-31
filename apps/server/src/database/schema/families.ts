@@ -1,0 +1,198 @@
+import type { TaskDraft, TaskStep } from '@dayweave/contracts';
+import type {
+  FamilyId,
+  InvitationId,
+  MemberId,
+  UserId,
+} from '@dayweave/contracts/identifiers';
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  date,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
+
+const recordedAt = (name: string) =>
+  timestamp(name, { withTimezone: true }).defaultNow().notNull();
+
+const timestamps = {
+  createdAt: recordedAt('created_at'),
+  updatedAt: recordedAt('updated_at'),
+};
+
+export const users = pgTable(
+  'users',
+  {
+    id: uuid().$type<UserId>().defaultRandom().primaryKey(),
+    email: varchar({ length: 254 }).unique(),
+    nickname: varchar({ length: 50 }),
+    avatarUrl: text('avatar_url'),
+    status: text({ enum: ['active', 'disabled'] })
+      .default('active')
+      .notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    check('valid_user_status', sql`${t.status} IN ('active', 'disabled')`),
+  ],
+);
+
+export const families = pgTable(
+  'families',
+  {
+    id: uuid().$type<FamilyId>().defaultRandom().primaryKey(),
+    name: text().notNull(),
+    ...timestamps,
+  },
+  (t) => [check('family_name_not_blank', sql`${t.name} ~ '[^[:space:]]'`)],
+);
+
+export const familyMembers = pgTable(
+  'family_members',
+  {
+    id: uuid().$type<MemberId>().defaultRandom().primaryKey(),
+    familyId: uuid('family_id')
+      .$type<FamilyId>()
+      .notNull()
+      .references(() => families.id),
+    userId: uuid('user_id')
+      .$type<UserId>()
+      .references(() => users.id),
+    displayName: text('display_name').notNull(),
+    role: text({ enum: ['owner', 'member'] }).notNull(),
+    joinedAt: recordedAt('joined_at'),
+    removedAt: timestamp('removed_at', { withTimezone: true }),
+  },
+  (t) => [
+    check('member_name_not_blank', sql`${t.displayName} ~ '[^[:space:]]'`),
+    check(
+      'valid_member_role',
+      sql`${t.role} = 'member' OR (${t.role} = 'owner' AND ${t.userId} IS NOT NULL)`,
+    ),
+    check(
+      'owner_not_removed',
+      sql`${t.role} <> 'owner' OR ${t.removedAt} IS NULL`,
+    ),
+    unique('family_member_identity').on(t.familyId, t.id),
+    uniqueIndex('family_user_unique')
+      .on(t.familyId, t.userId)
+      .where(sql`${t.removedAt} IS NULL`),
+    uniqueIndex('family_one_owner')
+      .on(t.familyId)
+      .where(sql`${t.role} = 'owner'`),
+  ],
+);
+
+export const familyInvitations = pgTable(
+  'family_invitations',
+  {
+    id: uuid().$type<InvitationId>().defaultRandom().primaryKey(),
+    familyId: uuid('family_id')
+      .$type<FamilyId>()
+      .notNull()
+      .references(() => families.id),
+    createdByMemberId: uuid('created_by_member_id')
+      .$type<MemberId>()
+      .notNull()
+      .references(() => familyMembers.id),
+    tokenHash: varchar('token_hash', { length: 64 }).notNull().unique(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`statement_timestamp()`),
+    expiresAt: timestamp('expires_at', { withTimezone: true })
+      .notNull()
+      .default(sql`statement_timestamp() + interval '24 hours'`),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    acceptedAt: timestamp('accepted_at', { withTimezone: true }),
+    acceptedByMemberId: uuid('accepted_by_member_id')
+      .$type<MemberId>()
+      .references(() => familyMembers.id),
+  },
+  (t) => [
+    check(
+      'invitation_acceptance',
+      sql`(${t.acceptedAt} IS NULL) = (${t.acceptedByMemberId} IS NULL)`,
+    ),
+    check(
+      'invitation_terminal_state',
+      sql`${t.revokedAt} IS NULL OR ${t.acceptedAt} IS NULL`,
+    ),
+    index('pending_family_invitations')
+      .on(t.familyId, t.expiresAt)
+      .where(sql`${t.revokedAt} IS NULL AND ${t.acceptedAt} IS NULL`),
+  ],
+);
+
+export const familyTasks = pgTable(
+  'family_tasks',
+  {
+    taskId: uuid('id').defaultRandom().primaryKey(),
+    familyId: uuid('family_id')
+      .$type<FamilyId>()
+      .notNull()
+      .references(() => families.id),
+    title: varchar({ length: 100 }).notNull(),
+    date: date('scheduled_on'),
+    time: varchar('scheduled_time', { length: 5 }),
+    assigneeId: uuid('assignee_id').$type<MemberId>(),
+    category: text().$type<TaskDraft['category']>().notNull(),
+    steps: jsonb().$type<TaskStep[]>().notNull().default([]),
+    completed: boolean().default(false).notNull(),
+    version: integer().notNull().default(1),
+    createdAt: recordedAt('created_at'),
+  },
+  (t) => [
+    foreignKey({
+      name: 'family_task_assignee',
+      columns: [t.familyId, t.assigneeId],
+      foreignColumns: [familyMembers.familyId, familyMembers.id],
+    }),
+    index('family_task_order').on(t.familyId, t.createdAt, t.taskId),
+    check(
+      'task_time_requires_date',
+      sql`${t.time} IS NULL OR (${t.date} IS NOT NULL AND ${t.time} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$')`,
+    ),
+    check(
+      'task_step_count',
+      sql`jsonb_typeof(${t.steps}) = 'array' AND jsonb_array_length(${t.steps}) <= 20`,
+    ),
+    check('task_version', sql`${t.version} > 0`),
+    check('task_title_not_blank', sql`${t.title} ~ '[^[:space:]]'`),
+    check(
+      'task_category',
+      sql`${t.category} IN ('家务','采购','孩子','出游','其他')`,
+    ),
+  ],
+);
+
+export const familyNotes = pgTable(
+  'family_notes',
+  {
+    familyId: uuid('family_id')
+      .$type<FamilyId>()
+      .primaryKey()
+      .references(() => families.id),
+    text: varchar({ length: 500 }).notNull(),
+    version: integer().notNull(),
+    editorMemberId: uuid('editor_member_id').$type<MemberId>().notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'family_note_editor',
+      columns: [t.familyId, t.editorMemberId],
+      foreignColumns: [familyMembers.familyId, familyMembers.id],
+    }),
+    check('family_note_version', sql`${t.version} > 0`),
+  ],
+);

@@ -1,4 +1,6 @@
 {
+  "files": ["src/main.ts"],
+  "include": ["**/*"],
   "compilerOptions": {
     "module": "nodenext",
     "moduleResolution": "nodenext",
@@ -17,6 +19,9 @@
     "incremental": true,
     "skipLibCheck": true,
     "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
     "types": ["vitest/globals", "node"]
   }
 }

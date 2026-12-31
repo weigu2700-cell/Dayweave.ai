@@ -1,0 +1,2 @@
+ALTER TABLE "family_tasks" ADD COLUMN "scheduled_time" varchar(5);--> statement-breakpoint
+ALTER TABLE "family_tasks" ADD CONSTRAINT "task_time_requires_date" CHECK ("family_tasks"."scheduled_time" IS NULL OR ("family_tasks"."scheduled_on" IS NOT NULL AND "family_tasks"."scheduled_time" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'));

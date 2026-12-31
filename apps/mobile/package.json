@@ -3,12 +3,13 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "expo": "~58.1.3",
+    "@dayweave/ui": "workspace:*",
+    "expo": "~58.1.5",
     "expo-constants": "~58.0.16",
     "expo-font": "~58.0.12",
-    "expo-linking": "~58.0.17",
-    "expo-router": "~58.1.0",
-    "expo-splash-screen": "~58.0.15",
+    "expo-linking": "~58.0.18",
+    "expo-router": "~58.1.2",
+    "expo-splash-screen": "~58.0.16",
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
     "react": "19.3.0",
@@ -19,6 +20,7 @@
     "react-native-web": "~0.21.4"
   },
   "devDependencies": {
+    "@dayweave/contracts": "workspace:*",
     "@types/react": "~19.3.0",
     "typescript": "~6.0.3",
     "eslint": "^9.0.0",

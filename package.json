@@ -8,18 +8,25 @@
   ],
   "scripts": {
     "dev": "bun run --parallel --filter \"./apps/*\" dev",
+    "demo": "cd apps/web && NEXT_PUBLIC_DESK_PREVIEW=1 bun run next dev --hostname 127.0.0.1 --port 4317",
     "dev:web": "bun run --filter @dayweave/web dev",
     "dev:mobile": "bun run --filter @dayweave/mobile dev",
     "dev:server": "bun run --filter @dayweave/server dev",
-    "lint": "bun run --filter \"./apps/*\" lint",
-    "typecheck": "bun run --filter \"./apps/*\" typecheck",
+    "lint:style": "node --test scripts/check-typescript-style.test.mts && node scripts/check-typescript-style.mts",
+    "lint": "bun run lint:style && bun run --filter \"./apps/*\" lint",
+    "typecheck": "tsc --noEmit --strict --skipLibCheck --types node --module nodenext --allowImportingTsExtensions scripts/*.mts && bun run --filter \"./apps/*\" --filter @dayweave/contracts --filter @dayweave/ui typecheck",
     "build:web": "bun run --filter @dayweave/web build",
     "build:server": "bun run --filter @dayweave/server build",
     "test:server": "bun run --filter @dayweave/server test",
     "test:server:e2e": "bun run --filter @dayweave/server test:e2e",
-    "test": "bun run test:server && bun run test:server:e2e",
+    "test:e2e": "bun run build:web && bun run --filter @dayweave/web test:browser && bun run --filter @dayweave/server test:stack",
+    "test": "bun run --filter @dayweave/web test && bun run test:server && bun run test:server:e2e && bun run test:e2e",
     "doctor:mobile": "bunx expo-doctor@1.21.9 apps/mobile",
     "export:mobile": "bun run --filter @dayweave/mobile export",
-    "check": "bun run lint && bun run typecheck && bun run test && bun run build:web && bun run build:server && bun run doctor:mobile && bun run export:mobile"
+    "check": "bun run lint && bun run typecheck && bun run test && bun run build:server && bun run doctor:mobile && bun run export:mobile"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "6.0.3"
   }
 }

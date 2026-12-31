@@ -1,0 +1,87 @@
+"use client";
+
+import { useState } from "react";
+import { useText } from "@/lib/i18n/language";
+import { Desk } from "@/features/families/desk/desk";
+import type { Item, Person } from "@/features/families/desk/types";
+import album from "./album.webp";
+
+const today = "2026-12-30";
+
+function sample(en: boolean) {
+  const people: Person[] = ["小林", "陈晨", "外婆", "阿满"].map((name, i) => ({
+    name: en ? ["Lin", "Chen", "Grandma", "Mia"][i] : name, id: String(i), portrait: i,
+  }));
+  const steps = (...titles: string[]) => titles.map((title, i) => ({ title, done: i === 0 }));
+  const rows: (Pick<Item, "title" | "category"> & Partial<Item>)[] = [
+    { title: en ? "Craft class" : "阿满的手工课", category: "孩子", time: "15:30", person: people[3] },
+    { title: en ? "Pick up Mia" : "接阿满放学", category: "孩子", time: "16:30", person: people[0], conflict: en ? "Lin has another task then" : "小林此时有其他安排" },
+    { title: en ? "Drop Mia off" : "送阿满去幼儿园", category: "孩子", time: "07:40", person: people[1], completed: true },
+    { title: en ? "Bring in the laundry" : "收阳台上的衣服", category: "家务", time: "11:00", person: people[2] },
+    { title: en ? "Collect the parcel" : "取门口的快递", category: "家务", time: "17:30" },
+    { title: en ? "Clear the table" : "一起收拾餐桌", category: "家务", time: "19:00", person: people[3] },
+    { title: en ? "Shop for dinner" : "去超市买晚餐食材", category: "采购", time: "15:30", person: people[1],
+      steps: steps(en ? "4 tomatoes" : "番茄 4 个", en ? "500 g beef" : "牛肉 500 克", en ? "Eggs" : "鸡蛋一盒", en ? "Milk" : "鲜牛奶") },
+    { title: en ? "Pack for the picnic" : "准备周末野餐清单", category: "出游", time: "20:30", person: people[0],
+      steps: steps(en ? "Blanket" : "野餐垫", en ? "Sandwiches" : "三明治", en ? "Kite" : "风筝") },
+    { title: en ? "Take Mia to art class" : "带阿满去上绘画课", category: "孩子", date: "2026-12-31", time: "08:30", person: people[1] },
+    { title: en ? "Art class" : "阿满的绘画课", category: "孩子", date: "2026-12-31", time: "09:00", person: people[3] },
+    { title: en ? "Buy fruit" : "买水果", category: "采购", date: "2027-01-01", person: people[2] },
+    { title: en ? "Picnic by the lake" : "去湖边野餐", category: "出游", date: "2027-01-02", person: people[0] },
+    { title: en ? "Tidy the closet" : "整理储物间", category: "家务", date: null, person: people[0] },
+    { title: en ? "Borrow picture books" : "借绘本", category: "孩子", date: null, person: people[3] },
+  ];
+  const initial: Item[] = rows.map((row, i) =>
+    ({ taskId: String(i), version: 1, completed: false, date: today, ...row }));
+
+  return { initial, people };
+}
+
+const chinese = sample(false);
+const english = sample(true);
+
+export function Preview() {
+  const { en } = useText();
+  const { initial, people } = en ? english : chinese;
+  const [items, setItems] = useState(initial);
+  const update = (next: Item) => setItems((old) => old.map((item) => item.taskId === next.taskId ? next : item));
+
+  // 只替换内置示例的文案，保留演示中的认领、勾选和手动新增内容。
+  const localized = items.map((item) => {
+    const example = initial.find((row) => row.taskId === item.taskId);
+
+    const person = people.find((p) => p.id === item.person?.id);
+
+    if (!example) {
+      return { ...item, person };
+    }
+
+    return {
+      ...item,
+      title: example.title,
+      person,
+      conflict: item.conflict && example.conflict,
+      steps: item.steps?.map((step, i) => ({ ...step, title: example.steps?.[i]?.title ?? step.title })),
+    };
+  });
+
+  return (
+    <div style={{ "--portraits": `url(${album.src})` } as React.CSSProperties}>
+      <Desk title={en ? "Lakeside" : "晴川小屋"} items={localized} people={people} today={today} busy={false}
+        updateDemo={update} change={(item, completed) => update({ ...item, completed })}
+        step={(item, index, done) => update({
+          ...item, steps: item.steps?.map((s, i) => i === index ? { ...s, done } : s),
+        })}
+        generate={async (text) => ({
+          title: text.replace(/^明天|\s+tomorrow[.!?]?$/i, ""), date: /^明天|\btomorrow[.!?]?$/i.test(text) ? "2026-12-31" : today,
+          category: /买|超市|buy|shop/i.test(text) ? "采购" : /放学|school/i.test(text) ? "孩子" : /野餐|picnic/i.test(text) ? "出游" : "家务",
+        })}
+        save={async (draft) => {
+          const steps = draft.steps?.map((title) => ({ title, done: false }));
+          setItems((old) => [{ ...draft, steps, version: 1, completed: false, taskId: crypto.randomUUID() }, ...old]);
+          return true;
+        }}
+      />
+    </div>
+  );
+}
