@@ -10,6 +10,13 @@ test("route and feature boundaries apply to aliases and relative imports", async
     return result.messages.map((message) => message.ruleId);
   }
 
+  const api = "src/features/personal/api.ts";
+  assert.deepEqual(await rules(api, 'fetch("/api");'), ["no-restricted-globals"]);
+  assert.deepEqual(await rules(api, 'window.fetch("/api");'), ["no-restricted-properties"]);
+  assert.deepEqual(await rules(api, 'globalThis.fetch("/api");'), ["no-restricted-properties"]);
+  assert.deepEqual(await rules(api, 'import { request } from "@/lib/http/client"; request("plans");'), []);
+  assert.deepEqual(await rules("src/lib/http/client.ts", 'fetch("/api");'), []);
+
   const restricted = ["import/no-restricted-paths"];
   assert.deepEqual(await rules("src/app/api.ts", "export {};"), ["no-restricted-syntax"]);
   assert.deepEqual(await rules("src/lib/api.ts", 'import "@/app/layout";'), restricted);
