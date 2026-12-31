@@ -103,7 +103,7 @@ export interface FamilyTasksRepository {
   setStep(
     familyId: FamilyId,
     taskId: string,
-    index: number,
+    stepId: string,
     done: boolean,
   ): Promise<FamilyTask | undefined>;
   update(

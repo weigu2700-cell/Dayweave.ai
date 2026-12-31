@@ -15,7 +15,7 @@ export const taskDraftSchema = z.strictObject({
 });
 export const maxTaskSteps = 20;
 export const taskStepChangeSchema = z.strictObject({ done: z.boolean() });
-const taskStepSchema = taskStepChangeSchema.extend({ title: shortText });
+const taskStepSchema = taskStepChangeSchema.extend({ stepId: z.uuid(), title: shortText });
 export type TaskStep = z.infer<typeof taskStepSchema>;
 const taskTime = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/);
 const schedule = { date: taskDate.nullable(), time: taskTime.nullable() };

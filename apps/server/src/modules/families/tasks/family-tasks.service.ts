@@ -54,11 +54,11 @@ export class FamilyTasksService {
     userId: UserId,
     family: string,
     taskId: string,
-    index: number,
+    stepId: string,
     done: boolean,
   ) {
     return this.members.withMember(userId, family, async (tx, id) => {
-      const task = await tx.tasks.setStep(id, taskId, index, done);
+      const task = await tx.tasks.setStep(id, taskId, stepId, done);
 
       if (!task) {
         throw new NotFoundException();

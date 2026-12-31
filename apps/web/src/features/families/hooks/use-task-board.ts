@@ -149,8 +149,8 @@ export function useTaskBoard(
     return update(() => api.update(task.taskId, { completed }));
   }
 
-  function step(task: FamilyTask, index: number, done: boolean) {
-    return update(() => api.setStep(task.taskId, index, done));
+  function step(task: FamilyTask, stepId: string, done: boolean) {
+    return update(() => api.setStep(task.taskId, stepId, done));
   }
 
   async function move(task: Pick<FamilyTask, "taskId" | "version">, trashed: boolean) {

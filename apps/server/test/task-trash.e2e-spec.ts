@@ -25,6 +25,8 @@ it('limits trash to continuous memberships and restores the original task exactl
 
     const task = familyTaskSchema.parse((await owner('POST', tasks, draft)).json());
     const item = tasks + '/' + task.taskId;
+    assert(task.steps?.[0]);
+    const step = item + '/steps/' + task.steps[0].stepId;
     const move = item + '/trash';
     const remove = { version: 1, trashed: true };
     const second = await owner('POST', '/api/families', home);
@@ -37,11 +39,11 @@ it('limits trash to continuous memberships and restores the original task exactl
     expect((await owner('PATCH', move, { ...remove, version: 0 })).statusCode).toBe(400);
     expect((await owner('PATCH', move, { ...remove, version: 2 })).statusCode).toBe(409);
     await owner('PATCH', item, { completed: true });
-    await owner('PATCH', item + '/steps/0', { done: true });
+    await owner('PATCH', step, { done: true });
     expect((await owner('PATCH', move, remove)).statusCode).toBe(200);
     expect((await owner('GET', tasks)).json()).toEqual([]);
     expect((await owner('PATCH', item, { completed: false })).statusCode).toBe(404);
-    expect((await owner('PATCH', item + '/steps/0', { done: false })).statusCode).toBe(404);
+    expect((await owner('PATCH', step, { done: false })).statusCode).toBe(404);
     expect((await owner('PATCH', item + '/assignee', { version: 2, assigneeId: null })).statusCode).toBe(404);
     expect((await owner('GET', trash.replace(familyId, foreign.familyId))).json()).toEqual([]);
     expect((await owner('PATCH', cross, restore)).statusCode).toBe(404);
@@ -53,7 +55,7 @@ it('limits trash to continuous memberships and restores the original task exactl
     expect((await other('GET', trash)).json()).toEqual([]);
     expect((await other('PATCH', move, restore)).statusCode).toBe(404);
     expect((await owner('PATCH', move, restore)).json()).toMatchObject({
-      taskId: task.taskId, completed: true, steps: [{ title: '牛奶', done: true }],
+      taskId: task.taskId, completed: true, steps: [{ stepId: task.steps[0].stepId, title: '牛奶', done: true }],
     });
     expect((await owner('PATCH', move, restore)).statusCode).toBe(404);
     await owner('PATCH', item + '/assignee', { version: 3, assigneeId: first.memberId });

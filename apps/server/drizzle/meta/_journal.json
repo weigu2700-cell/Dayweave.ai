@@ -85,6 +85,13 @@
       "when": 1798689416418,
       "tag": "0011_task_trash",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798696668097,
+      "tag": "0012_task_step_id",
+      "breakpoints": true
     }
   ]
 }

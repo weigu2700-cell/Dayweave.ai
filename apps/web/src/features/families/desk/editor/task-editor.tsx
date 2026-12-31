@@ -17,7 +17,8 @@ const secondary = `${action} bg-transparent enabled:hover:bg-slate-100`;
 
 export type EditTask = (item: Item, draft: TaskEdit) => Promise<Message | "">;
 
-function changes(before: TaskEdit, next: TaskEdit, people: Person[], t: ReturnType<typeof useText>["t"]) {
+function changes(item: Item, next: TaskEdit, people: Person[], t: ReturnType<typeof useText>["t"]) {
+  const before = editableTask(item);
   const labels = taskLabels(t);
 
   function name(id: TaskEdit["assigneeId"]) {
@@ -35,7 +36,9 @@ function changes(before: TaskEdit, next: TaskEdit, people: Person[], t: ReturnTy
     [labels.category, labels.categories[before.category], labels.categories[next.category]],
     [labels.date, before.date, next.date],
     [labels.time, before.time, next.time],
-    ...next.stepTitles.map((title, index) => [t("item", { index: index + 1 }), before.stepTitles[index], title]),
+    ...(item.steps ?? []).map(({ title, stepId }, index) => [
+      t("item", { index: index + 1 }), title, next.stepTitles[index], stepId,
+    ]),
   ].filter(([, from, to]) => from !== to);
 
   if (before.assigneeId !== next.assigneeId) {
@@ -58,13 +61,12 @@ export function TaskEditor({ move, changed, open, item, people, busy, save, sugg
   locate: () => void;
 }) {
   const { t } = useText();
-  const original = editableTask(item);
-  const [draft, setDraft] = useState(original);
+  const [draft, setDraft] = useState(() => editableTask(item));
   const [error, setError] = useState<Message | "">("");
   const warning = changed ? "taskChanged" : error;
   const form = useRef<HTMLFieldSetElement>(null);
   const parsed = taskEditSchema.safeParse(draft);
-  const preview = changes(original, parsed.data ?? draft, people, t);
+  const preview = changes(item, parsed.data ?? draft, people, t);
 
   async function submit() {
     if (!parsed.success) {
@@ -115,7 +117,7 @@ export function TaskEditor({ move, changed, open, item, people, busy, save, sugg
           />
           {suggest && <AdjustmentBar draft={draft} change={setDraft} suggest={suggest} />}
           {draft.stepTitles.map((title, index) => (
-            <label key={index} className="flex items-center gap-3 text-[13px] [&+label]:-mt-2">
+            <label key={item.steps?.[index].stepId} className="flex items-center gap-3 text-[13px] [&+label]:-mt-2">
               <span className="w-14 shrink-0 text-slate-500">{t("item", { index: index + 1 })}</span>
               <TaskInput value={title}
                 onChange={(event) => setDraft({ ...draft, stepTitles: draft.stepTitles.with(index, event.target.value) })} />
@@ -126,8 +128,8 @@ export function TaskEditor({ move, changed, open, item, people, busy, save, sugg
               <h3 className="mb-1 flex items-center gap-2 font-semibold">
                 {t("changes")} <span className="rounded-md bg-blue-50 px-1.5 text-xs leading-5 text-blue-600">{preview.length}</span>
               </h3>
-              {preview.map(([label, from, to]) => (
-                <div key={label} className="grid grid-cols-[4.5rem_1fr_2rem_1fr] items-center gap-2 whitespace-pre-wrap text-slate-500 wrap-anywhere">
+              {preview.map(([label, from, to, stepId]) => (
+                <div key={stepId ?? label} className="grid grid-cols-[4.5rem_1fr_2rem_1fr] items-center gap-2 whitespace-pre-wrap text-slate-500 wrap-anywhere">
                   <span>{label}</span>
                   <span>{from ?? t("unknown")}</span>
                   <ArrowRight className="justify-self-center text-slate-400" size={14} aria-hidden />

@@ -3,7 +3,6 @@ import {
   taskAssignmentSchema,
   taskTrashChangeSchema,
   taskChangeSchema,
-  maxTaskSteps,
   taskStepChangeSchema,
 } from '@dayweave/contracts';
 import {
@@ -23,9 +22,6 @@ import {
 } from '../../auth/session.guard.js';
 import type { TaskChange } from '../persistence/family-unit-of-work.js';
 import { FamilyTasksService } from './family-tasks.service.js';
-
-const stepIndex = z.string().regex(/^(0|[1-9][0-9]*)$/).transform(Number)
-  .pipe(z.int().lt(maxTaskSteps));
 
 @Controller('families/:familyId/tasks')
 @UseGuards(SessionGuard)
@@ -68,17 +64,16 @@ export class FamilyTasksController {
     return this.tasks.create(req.session.userId, family, draft.data);
   }
 
-  @Patch(':taskId/steps/:index')
+  @Patch(':taskId/steps/:stepId')
   setStep(
     @Req() req: AuthenticatedRequest,
     @Param('familyId') family: string,
     @Param('taskId') taskId: string,
-    @Param('index') rawIndex: string,
+    @Param('stepId') stepId: string,
   ) {
-    const index = stepIndex.safeParse(rawIndex);
     const change = taskStepChangeSchema.safeParse(req.body);
 
-    if (!index.success || !change.success || !z.uuid().safeParse(taskId).success) {
+    if (!z.uuid().safeParse(stepId).success || !change.success || !z.uuid().safeParse(taskId).success) {
       throw new BadRequestException();
     }
 
@@ -86,7 +81,7 @@ export class FamilyTasksController {
       req.session.userId,
       family,
       taskId,
-      index.data,
+      stepId.toLowerCase(),
       change.data.done,
     );
   }

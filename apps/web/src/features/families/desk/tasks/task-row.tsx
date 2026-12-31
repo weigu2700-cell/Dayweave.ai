@@ -11,7 +11,7 @@ type RowProps = {
   busy: boolean;
   change: (task: Item, done: boolean) => void;
   inspect: (task: Item) => void;
-  step: (task: Item, index: number, done: boolean) => void;
+  step: (task: Item, stepId: string, done: boolean) => void;
 };
 
 export function TaskRow({ item, busy, change, inspect, step }: RowProps) {
@@ -73,14 +73,14 @@ export function TaskRow({ item, busy, change, inspect, step }: RowProps) {
               {item.steps.filter((step) => step.done).length} / {item.steps.length}
             </span>
           </div>
-          {item.steps.map(({ title, done }, index) => (
-            <label className={styles.line} key={index}>
+          {item.steps.map(({ stepId, title, done }) => (
+            <label className={styles.line} key={stepId}>
               <Tick
                 className={styles.tick}
                 title={title}
                 done={done}
                 busy={busy}
-                toggle={(checked) => step(item, index, checked)}
+                toggle={(checked) => step(item, stepId, checked)}
               />
               <span className="line-clamp-2 wrap-anywhere" title={title}>
                 {title}
