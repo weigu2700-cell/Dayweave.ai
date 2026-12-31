@@ -1,8 +1,9 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { PersonalPlan } from "@dayweave/contracts/personal-plans";
 import { useRequiredSession } from "@/features/auth/session/session-provider";
 import { ApiError } from "@/lib/http/client";
 import type { Message } from "@/lib/i18n/messages";
+import { usePageActivity } from "@/lib/hooks/use-page-activity";
 import { getPlans } from "./api";
 
 export function usePlans() {
@@ -32,24 +33,11 @@ export function usePlans() {
     }
   }
 
-  const sync = useEffectEvent(async (signal: AbortSignal) => {
+  usePageActivity((signal) => {
     if (!busy && !document.hidden) {
-      await refresh(signal);
+      void refresh(signal);
     }
-  });
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const options = { signal: controller.signal };
-    const update = () => void sync(controller.signal);
-
-    update();
-    window.addEventListener("focus", update, options);
-    window.addEventListener("pageshow", update, options);
-    document.addEventListener("visibilitychange", update, options);
-
-    return () => controller.abort();
-  }, []);
+  }, true);
 
   async function save(send: () => Promise<PersonalPlan>, creating = false) {
     if (busy) {
