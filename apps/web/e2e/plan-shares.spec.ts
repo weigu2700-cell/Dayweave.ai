@@ -172,7 +172,7 @@ test("窄屏只显示下载引导，桌面跨年选日与家庭弹窗保留个�
   await page.locator("[data-sidebar]").getByRole("button", { name: "家庭", exact: true }).click();
   await family.fill("小屋");
   await join.click();
-  await expect(code).toBeFocused();
+  expect(await code.evaluate((field) => document.activeElement === field)).toBe(true);
   await code.fill("private");
   await page.getByRole("button", { name: "创建新家庭" }).click();
   await expect(family).toBeFocused();

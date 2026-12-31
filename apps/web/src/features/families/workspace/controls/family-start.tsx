@@ -4,6 +4,7 @@ import { ArrowRight, HousePlus, MailOpen, UsersRound, X } from "lucide-react";
 import { Dialog } from "@base-ui/react/dialog";
 import { redirect } from "next/navigation";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { useRequiredSession } from "@/features/auth/session/session-provider";
 import { routes } from "@/config/routes";
 import { JoinFamily } from "@/features/invitations/components/join-family";
@@ -65,8 +66,8 @@ function FamilyStart({ close }: { close: () => void }) {
                   <button type="button" className="flex items-center gap-1 bg-transparent px-1.5 hover:underline"
                     onClick={(event) => {
                       const section = event.currentTarget.closest("fieldset");
-                      setJoining(!joining);
-                      requestAnimationFrame(() => section?.querySelector<HTMLInputElement>("input:not([hidden] *)")?.focus());
+                      flushSync(() => setJoining(!joining));
+                      section?.querySelector<HTMLInputElement>("input:not([hidden] *)")?.focus();
                     }}>
                     {t(joining ? "newFamily" : "joinFamily")}<ArrowRight aria-hidden size={15} />
                   </button>
