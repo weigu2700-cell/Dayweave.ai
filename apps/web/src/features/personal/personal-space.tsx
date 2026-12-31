@@ -6,10 +6,11 @@ import { useLocalDay } from "@/lib/use-local-day";
 import { PlanNavigation } from "./plan-navigation";
 import { planViews, type Selection } from "./plan-views";
 import { useRequiredSession } from "@/features/auth/session/session-provider";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { LockKeyhole, PanelLeft, RefreshCw, X } from "lucide-react";
 import type { PersonalPlan, ShareChange } from "@dayweave/contracts/personal-plans";
+import { PlanSummary } from "./plan-summary";
 import { PlanList } from "./plan-list";
 import { Completion } from "@/components/completion";
 import { LanguagePicker, useText } from "@/lib/i18n/language";
@@ -26,21 +27,44 @@ export function PersonalSpace({ familyEntry }: { familyEntry: React.ReactNode })
   const { t, locale } = useText();
   const session = useRequiredSession();
   const [targets, setTargets] = useState(false);
-  const goals = useGoals(targets);
+  const goals = useGoals();
   const state = usePlans();
   const { plans, token, save, busy, error, clearError } = state;
-  const current = targets ? goals : state;
+  const refreshing = busy || goals.busy;
   const editTitle = useRef<HTMLInputElement>(null);
-  const [panel, setPanel] = useState<PersonalPlan | "trash" | { share: string }>();
+  const [panel, setPanel] = useState<(PersonalPlan & { moveTo?: string }) | "trash" | { share: string }>();
   const sharing = panel && panel !== "trash" && "share" in panel;
   const target = sharing && plans?.find((plan) => plan.planId === panel.share);
   const today = useLocalDay();
   const [query, setQuery] = useState<string>();
   const [hidden, setHidden] = useState(false);
-  const [selection, select] = useState<Selection>({ filter: "allOpen" });
-  const { views, groups } = planViews(plans ?? [], today, selection, query);
+  const [selection, select] = useState<Selection>({ filter: "today" });
+  const daily = selection.filter === "today";
+  const notice = !busy && state.available && state.notice;
+  const { views, groups, upcoming } = planViews(plans ?? [], today, selection, query);
   const selected = selection.date ?? (selection.filter === "today" ? today : "");
   const dateLabel = new Date((selected || today) + "T12:00:00").toLocaleDateString(locale, { dateStyle: "full" });
+
+  const rail = useRef<HTMLElement>(null);
+  const [inlineInbox, setInlineInbox] = useState(false);
+
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setInlineInbox(entry.contentRect.width === 0));
+    observer.observe(rail.current!);
+    return () => observer.disconnect();
+  }, []);
+
+  function openGoals() {
+    setQuery(undefined);
+    setTargets(true);
+    void goals.refresh();
+  }
+
+  function selectDay(date: string) {
+    setTargets(false);
+    setQuery(undefined);
+    select({ filter: "day", date });
+  }
 
   function open(next: typeof panel) {
     clearError();
@@ -57,8 +81,12 @@ export function PersonalSpace({ familyEntry }: { familyEntry: React.ReactNode })
     }
   }
 
-  const warning = error && (
-    <p role="alert" className="my-3">{t(error)}
+  const latest = state.conflict && plans?.find((plan) => plan.planId === state.conflict);
+  const warning = (error || state.conflict) && (
+    <p role="alert" className="my-3 wrap-anywhere">
+      {state.conflict && state.available ? latest ? (
+        <>{t("planChanged")} {latest.title} · {latest.date ?? t("unscheduled")} {latest.time} · {t(latest.completed ? "done" : "openPlans")}</>
+      ) : t("undoMissing") : error && t(error)}
       {panel && !state.available && <button onClick={() => void state.refresh()}>{t("refresh")}</button>}
     </p>
   );
@@ -66,11 +94,7 @@ export function PersonalSpace({ familyEntry }: { familyEntry: React.ReactNode })
   return (
     <div data-space data-hidden={hidden} className={styles.desk}>
       <PlanNavigation familyEntry={familyEntry} views={views} selection={selection} searching={query !== undefined}
-        targets={targets} openGoals={busy ? undefined : () => {
-          setQuery(undefined);
-          setTargets(true);
-          void goals.refresh();
-        }}
+        targets={targets} openGoals={busy ? undefined : openGoals}
         search={() => setQuery(query === undefined ? "" : undefined)} choose={(filter) => {
           setQuery(undefined);
           setTargets(false);
@@ -84,8 +108,11 @@ export function PersonalSpace({ familyEntry }: { familyEntry: React.ReactNode })
           </button>
           <span className="size-[26px] rounded-lg bg-[url(/desk/cover.webp)] bg-size-[335%_auto] bg-position-[85%_61%]" />
           <h1 className="mr-auto text-base tracking-normal">{t("personalSpace")}</h1>
-          <button className="desk-tool" aria-label={t("refresh")} title={t("refresh")} disabled={current.busy} onClick={() => void current.refresh()}>
-            <RefreshCw size={16} className={current.busy ? "motion-safe:animate-spin" : ""} />
+          <button className="desk-tool" aria-label={t("refresh")} title={t("refresh")} disabled={refreshing} onClick={() => {
+            void state.refresh();
+            void goals.refresh();
+          }}>
+            <RefreshCw size={16} className={refreshing ? "motion-safe:animate-spin" : ""} />
           </button>
           <LanguagePicker />
         </header>
@@ -95,7 +122,16 @@ export function PersonalSpace({ familyEntry }: { familyEntry: React.ReactNode })
               {targets ? t("goals") : selection.filter === "day" ? selection.date : t(selection.filter)}
             </h2>
             {targets && goals.goals?.length ? <Completion done={goals.goals.filter((g) => g.completedMinutes >= g.estimatedMinutes).length} total={goals.goals.length} /> : null}
-            {!targets && !!plans?.length && <Completion done={views.done.length} total={plans.length} />}
+            {!targets && daily && (
+              <>
+                <span className="text-sm text-muted">{new Date(today + "T12:00:00").toLocaleDateString(locale, { month: "short", day: "numeric", weekday: "short" })}</span>
+                {plans && <span className="ml-auto text-sm text-muted">{t("dayLeft", { total: views.today.length })}</span>}
+              </>
+            )}
+            {!targets && selection.date && <button className="min-h-9 px-2 text-sm text-pine" disabled={busy} onClick={() => {
+              setQuery(undefined);
+              select({ filter: "today" });
+            }}>{t("backToday")}</button>}
           </div>
           {query !== undefined && <input autoFocus type="search" className="mb-3" aria-label={t(targets ? "search" : "searchTasks")}
             placeholder={t(targets ? "search" : "searchTasks")} value={query} onChange={(event) => setQuery(event.target.value)}
@@ -105,25 +141,39 @@ export function PersonalSpace({ familyEntry }: { familyEntry: React.ReactNode })
             <GoalBoard state={goals} today={today} query={query} />
           </div>
           <div hidden={targets}>
-            <PlanForm state={state} selection={selection} selected={selected} showOpen={() => select({ filter: "allOpen" })} />
+            <PlanForm state={state} selected={selected} daily={daily} />
             <p className="my-3 flex items-center gap-1.5 text-[13px] text-muted"><LockKeyhole size={14} />{t("onlyMe")}</p>
             {!panel && warning}
-            <PlanList state={state} open={open} groups={groups} today={today} />
+            <PlanList state={state} open={open} groups={groups} today={today} daily={daily} searching={!!query?.trim()}
+              later={() => select({ filter: "unscheduled" })} />
           </div>
+          {inlineInbox && <SharedInbox state={state} />}
         </div>
       </div>
-      <aside className="min-w-0 overflow-auto border-l border-line bg-white px-5">
+      <aside ref={rail} className="min-w-0 overflow-auto border-l border-line bg-white px-5">
         <h2 className="flex h-[68px] items-center border-b border-line text-base">{dateLabel}</h2>
         <fieldset disabled={busy} className="min-w-0">
           <Month key={selected || today} items={plans ?? []} today={today} date={selected} label={t("planCalendar")}
-            select={(date) => {
-              setTargets(false);
-              setQuery(undefined);
-              select({ filter: "day", date });
-            }} />
+            select={selectDay} />
         </fieldset>
-        <SharedInbox state={state} />
+        {!inlineInbox && <SharedInbox state={state} />}
+        <fieldset disabled={busy} className="min-w-0">
+          <PlanSummary upcoming={upcoming} today={today} goals={goals} select={selectDay} openGoals={openGoals} />
+        </fieldset>
       </aside>
+      {notice && !panel && !targets && (
+        <div className="fixed bottom-6 left-1/2 z-10 flex max-w-[70vw] -translate-x-1/2 items-center gap-3 rounded-xl bg-slate-800 px-4 py-2 text-sm text-white shadow-lg">
+          <span role="status" className="truncate text-white">{t(notice.action)} · {notice.plan.title} · {notice.plan.date ?? t("unscheduled")}</span>
+          {notice.before ? (
+            <button className="min-h-8 shrink-0 px-2 text-blue-200" disabled={busy || !state.available} onClick={state.undo}>{t("undo")}</button>
+          ) : (
+            <button className="min-h-8 shrink-0 px-2 text-blue-200" onClick={() => {
+              setQuery(undefined);
+              select(notice.plan.date ? { filter: "day", date: notice.plan.date } : { filter: "unscheduled" });
+            }}>{t("viewPlan")}</button>
+          )}
+        </div>
+      )}
       <Dialog.Root open={!!panel} onOpenChange={(value) => !value && !busy && close()}>
         <Dialog.Portal>
           <Dialog.Backdrop className="fixed inset-0 z-20 bg-ink/25 backdrop-blur-[3px]" />
@@ -140,7 +190,7 @@ export function PersonalSpace({ familyEntry }: { familyEntry: React.ReactNode })
               target && state.available ? (
                 <SharePanel key={target.version} plan={target} people={state.people} busy={busy} submit={submitShare} />
               ) : !error && <p>{t("planChanged")}</p>
-            ) : panel && <PlanForm state={state} editing={panel} titleRef={editTitle} close={close} />}
+            ) : panel && <PlanForm state={state} editing={panel} moveTo={panel.moveTo} titleRef={editTitle} close={close} />}
           </Dialog.Popup>
         </Dialog.Portal>
       </Dialog.Root>

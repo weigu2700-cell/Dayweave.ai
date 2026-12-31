@@ -18,12 +18,19 @@
   --end: clamp(310px, 24.6vw, 424px);
   display: grid;
   grid-template-columns: 58px var(--side) minmax(0, 1fr) var(--end);
-  grid-template-rows: 100dvh;
+  grid-template-rows: calc(100dvh - 24px);
+  margin: 12px;
+  border-radius: 12px;
+  overflow: clip;
+  box-shadow: 0 0 0 4px #e6e6e8, 0 0 0 5px #c8c9cc, 0 5px 14px 3px #20253424;
   color: #272931;
-  background: white;
+  background: #e6e6e8;
   font: 15px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
-.center { min-width: 0; container: center / inline-size; display: flex; flex-direction: column; }
+.desk [data-dock] { background: transparent; border: 0; }
+.desk [data-sidebar] { background: #f3f3f5; border-radius: 12px 0 0 12px; }
+.desk[data-space] [data-sidebar] { overflow-y: auto; }
+.center { min-width: 0; background: white; container: center / inline-size; display: flex; flex-direction: column; }
 .page {
   flex: 1;
   overflow: auto;
@@ -33,9 +40,11 @@
 .tools { display: flex; height: 31px; align-items: center; gap: 12px; margin-bottom: 14px; font-size: 14px; }
 .tools button { gap: 6px; min-height: 30px; min-width: 30px; padding: 0 6px; }
 @media (width >= 1040px) {
+  .desk[data-hidden="true"] .center { border-radius: 12px 0 0 12px; overflow: clip; }
   .desk[data-hidden="false"] [data-spaces] { display: none; }
 }
 @media (width < 1040px) {
+  .desk[data-hidden="false"] .center { border-radius: 12px 0 0 12px; overflow: clip; }
   .desk[data-hidden="true"] [data-spaces] { display: none; }
 }
 .tools [aria-expanded="true"] { background: #edf3ff; color: #295ccf; }

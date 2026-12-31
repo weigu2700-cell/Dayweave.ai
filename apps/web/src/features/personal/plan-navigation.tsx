@@ -42,6 +42,7 @@ export function PlanNavigation({ familyEntry, views, selection, choose, logout, 
             return <ViewEntry key={filter} disabled={locked && !targets} icon={<Icon size={18} />} label={t(filter)} count={views[filter].length}
               urgent={filter === "overdue"} active={!targets && selection.filter === filter} choose={() => choose(filter)} />;
           })}
+          <hr className="my-2 border-line" />
           <ViewEntry icon={<Target size={18} />} label={t("goals")} active={targets} disabled={!openGoals} choose={() => openGoals?.()} />
         </nav>
         <footer className="mt-auto border-t border-line py-3">

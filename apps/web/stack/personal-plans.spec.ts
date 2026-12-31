@@ -8,6 +8,7 @@ test("无家庭也能安排个人计划，丢响应重试不重复，退出后�
   const title = "准备钢琴考级";
   const field = page.getByLabel("标题", { exact: true });
   const plan = page.getByRole("checkbox", { name: title });
+  await button(page, "全部安排").click();
   await field.fill(title);
   await expect(page.getByLabel("安排时间")).toBeDisabled();
   await page.getByLabel("安排日期").fill("2028-02-29");
@@ -34,7 +35,7 @@ test("无家庭也能安排个人计划，丢响应重试不重复，退出后�
   await page.reload();
   await page.getByRole("button", { name: /^已完成/ }).click();
   await expect(plan).toBeChecked();
-  await expect(page.getByText("2028-02-29 17:30")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ has: plan })).toContainText(/17:30.*2028-02-29/);
   await plan.click();
   await page.getByRole("button", { name: /^全部未完成/ }).click();
   await expect(plan).not.toBeChecked();
@@ -43,6 +44,7 @@ test("无家庭也能安排个人计划，丢响应重试不重复，退出后�
   await createHome(page);
   await expect(page.getByText(title)).toHaveCount(0);
   await page.getByRole("link", { name: "个人", exact: true }).click();
+  await button(page, "全部安排").click();
   await expect(plan).not.toBeChecked();
   await expect(field).toHaveValue("");
   await button(page, "退出登录").click();
@@ -55,6 +57,7 @@ test("无家庭也能安排个人计划，丢响应重试不重复，退出后�
 
 test("个人计划编辑冲突保留草稿，核对后可清空日期、取消删除和恢复", async ({ page }) => {
   await login(page, "private-edit@example.test");
+  await button(page, "全部安排").click();
   await page.getByLabel("标题", { exact: true }).fill("练琴");
   await page.getByLabel("安排日期").fill("2028-02-29");
   await page.getByLabel("安排时间").fill("17:30");
@@ -85,6 +88,7 @@ test("个人计划编辑冲突保留草稿，核对后可清空日期、取消�
   await plan.click();
   await page.getByRole("button", { name: /^已完成/ }).click();
   await expect(plan).toBeChecked();
+  await button(page, "更多：练习和弦").click();
   await button(page, "移入回收站").click();
   await button(page, "取消").click();
   await expect(plan).toBeChecked();
@@ -122,4 +126,66 @@ test("回收站保持打开时按服务端剩余时间隐藏到期计划，回�
   await expect(button(page, "恢复")).toHaveCount(0);
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(dialog).toContainText("另一台设备删除的计划");
+});
+
+test("从今天连续录入，快捷改期保留钟点，完成可撤销，过期撤销不能覆盖新进度", async ({ page }) => {
+  await page.clock.install();
+  await login(page, "today-plan@example.test");
+  const input = page.getByLabel("标题", { exact: true });
+  const plan = page.getByRole("checkbox", { name: "练习视唱" });
+  await input.fill("练习视唱");
+  await page.getByLabel("安排时间").fill("16:30");
+  let posts = 0;
+
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/personal-plans")) {
+      posts++;
+    }
+  });
+
+  const composing = await input.evaluate((el) => el.dispatchEvent(new KeyboardEvent("keydown", {
+    key: "Enter", keyCode: 229, bubbles: true, cancelable: true,
+  })));
+  expect(composing).toBe(false);
+  expect(posts).toBe(0);
+  await input.press("Enter");
+  await expect(input).toBeFocused();
+  await expect(plan).toBeVisible();
+  await button(page, "改期：练习视唱").click();
+  await button(page, "改到明天").click();
+  await expect(plan).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /明天 16:30.*练习视唱/ })).toBeVisible();
+  await button(page, "撤销修改").click();
+  await expect(plan).toBeVisible();
+  expect(posts).toBe(1);
+
+  await page.route("**/api/plan-shares", async (route) => {
+    const response = await route.fetch({ url: process.env.STACK_API + "/api/plan-shares" });
+    const refreshed = page.waitForResponse("**/api/plan-shares");
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await refreshed;
+    await expect(page.getByText("今天的计划已完成")).toBeVisible();
+    await page.clock.fastForward(9000);
+    await route.fulfill({ response });
+  }, { times: 1 });
+
+  await plan.click();
+  await expect(page.getByText("今天的计划已完成")).toBeVisible();
+  await button(page, "撤销修改").click();
+  await expect(plan).toBeVisible();
+  await button(page, "改期：练习视唱").click();
+  await page.getByRole("dialog").getByRole("button", { name: "稍后安排" }).click();
+  await expect(plan).toHaveCount(0);
+
+  await page.route("**/api/personal-plans/*", async (route) => {
+    const url = process.env.STACK_API + new URL(route.request().url()).pathname;
+    const saved = await route.fetch({ url, postData: { version: 6, completed: true } });
+    expect(saved.status()).toBe(200);
+    await route.fallback();
+  }, { times: 1 });
+
+  await button(page, "撤销修改").click();
+  await expect(page.locator("[data-space]").getByRole("alert")).toContainText(/计划已变更.*练习视唱.*稍后安排.*已完成/);
+  await page.getByRole("button", { name: /^已完成/ }).click();
+  await expect(plan).toBeChecked();
 });

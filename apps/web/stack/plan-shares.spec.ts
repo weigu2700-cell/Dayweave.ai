@@ -26,10 +26,12 @@ test("个人分享只显示授权字段，原件改名随刷新同步，读取�
     await expect(button(member, "添加记事")).toBeEnabled();
     await member.goto("/personal");
     const inbox = member.getByRole("region", { name: "分享给我" });
-    await expect(inbox).toContainText("还没有收到分享");
+    await expect(member.getByText("还没有个人计划")).toBeVisible();
+    await expect(inbox).toHaveCount(0);
     await owner.bringToFront();
     await owner.goto("/personal");
     const title = "准备钢琴独奏";
+    await button(owner, "全部安排").click();
     await owner.getByLabel("标题", { exact: true }).fill(title);
     await owner.getByLabel("安排日期").fill("2028-02-29");
     await owner.getByLabel("安排时间").fill("17:30");
@@ -37,6 +39,7 @@ test("个人分享只显示授权字段，原件改名随刷新同步，读取�
     const dialog = owner.getByRole("dialog");
     const recipient = dialog.getByRole("radio", { name: /小满/ });
     const preview = dialog.getByRole("region", { name: "对方看到的内容" });
+    await button(owner, "更多：" + title).click();
     await button(owner, "分享计划：" + title).click();
     await expect(recipient).not.toBeChecked();
     await recipient.check();
@@ -115,8 +118,8 @@ test("个人分享只显示授权字段，原件改名随刷新同步，读取�
     await button(owner, "撤销分享").click();
     await expect(dialog).toBeHidden();
     await refocus(member);
-    await expect(inbox).toContainText("还没有收到分享");
-    await expect(inbox).not.toContainText(renamed);
+    await expect(inbox).toHaveCount(0);
+    await expect(member.getByText(renamed)).toHaveCount(0);
   } finally {
     release.resolve();
     await member.close();

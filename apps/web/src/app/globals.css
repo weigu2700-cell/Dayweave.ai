@@ -98,6 +98,8 @@ main:has([data-desk], [data-space]) > header { display: none; }
 .plan-composer fieldset { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
 .plan-composer fieldset > input { @apply col-span-full h-10 border-none px-1.5 placeholder:text-slate-500; }
 .plan-composer label { position: relative; }
+.plan-composer [data-today=true]:not(:focus-within) input { color: transparent; }
+.plan-composer [data-today=true]:focus-within b { display: none; }
 .plan-composer label > span { @apply sr-only; }
 .plan-composer input:is([type=date], [type=time]) {
   @apply mt-0 h-10 max-w-full border-[#8190a8] bg-slate-50/60 px-2 text-[13px] tabular-nums disabled:opacity-50;
@@ -120,4 +122,8 @@ main:has([data-desk], [data-space]) > header { display: none; }
   .plan-composer fieldset { grid-template-columns: minmax(0,1fr) 148px 116px auto; align-items: center; }
   .plan-composer fieldset > input { grid-column: 1; }
   .plan-composer fieldset > div { grid-column: 4; grid-row: 1; }
+}
+
+.plan-options > button {
+  @apply flex min-h-9 w-full items-center gap-2.5 rounded-lg bg-transparent px-3 text-sm font-medium enabled:hover:bg-slate-100;
 }
