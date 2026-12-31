@@ -39,12 +39,8 @@ const zones = [
   })),
   {
     target: familyHooks,
-    from: "src/features/families/navigation",
-    except: ["pending-completion.ts"],
-  },
-  {
-    target: familyHooks,
-    from: [taskBoard, "src/features/families/workspace", "src/features/families/pages"],
+    from: "src/features/families",
+    except: ["hooks", "api", "utils"],
   },
   { target: [`${desk}/shared`, `${desk}/types.ts`], from: desk, except: ["shared", "types.ts"] },
   ...deskSections.map((name) => ({

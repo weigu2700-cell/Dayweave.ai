@@ -55,13 +55,13 @@ test("route and feature boundaries apply to aliases and relative imports", async
   const types = "src/features/families/components/TaskBoard/Desk/types.ts";
   assert.deepEqual(await rules(types, 'export type { Seed } from "./Composer";'), restricted);
   assert.deepEqual(await rules(types, 'export type { FamilyTask } from "@dayweave/contracts";'), []);
-  const hook = "src/features/families/hooks/use-task-board.ts";
-  assert.deepEqual(await rules(hook, 'export type { FamilyPanel } from "../workspace/workspace";'), restricted);
+  const hook = "src/features/families/hooks/useTaskBoard.ts";
+  assert.deepEqual(await rules(hook, 'export type { FamilyPanel } from "../components/Workspace";'), restricted);
   assert.deepEqual(await rules(hook, 'import "../components/TaskBoard";'), restricted);
-  assert.deepEqual(await rules(hook, 'import "../pages/family-overview";'), restricted);
-  assert.deepEqual(await rules(hook, 'import "../navigation/family-menu";'), restricted);
-  assert.deepEqual(await rules(hook, 'import "@/features/families/navigation/family-navigation";'), restricted);
-  assert.deepEqual(await rules(hook, 'import "../navigation/pending-completion";'), []);
+  assert.deepEqual(await rules(hook, 'import "../index";'), restricted);
+  assert.deepEqual(await rules(hook, 'import "../components/FamilyMenu";'), restricted);
+  assert.deepEqual(await rules(hook, 'import "@/features/families/components/FamilyNavigation";'), restricted);
+  assert.deepEqual(await rules(hook, 'import "./usePendingCompletion";'), []);
   assert.deepEqual(await rules(hook, 'import "../api/tasks";'), []);
 
   const memberImport = 'import "@/features/members/permissions";';

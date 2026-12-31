@@ -9,8 +9,8 @@ import { useRequiredSession } from "@/features/auth/session/session-provider";
 import { routes } from "@/config/routes";
 import { JoinFamily } from "@/features/invitations/components/join-family";
 import { useText } from "@/lib/i18n/language";
-import { useWorkspace } from "../../hooks/use-workspace";
-import { CreateFamilyForm } from "./create-family-form";
+import { useWorkspace } from "../../hooks/useWorkspace";
+import { CreateFamilyForm } from "../CreateFamilyForm";
 
 export function FamilyEntry() {
   const { t } = useText();

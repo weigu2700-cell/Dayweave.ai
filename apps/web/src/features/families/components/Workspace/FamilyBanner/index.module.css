@@ -2,7 +2,7 @@
   position: absolute;
   inset: 0 0 0 auto;
   width: 58%;
-  background: url("../../../../../../docs/assets/header.svg") right 55% / 290% auto no-repeat;
+  background: url("../../../../../../../../docs/assets/header.svg") right 55% / 290% auto no-repeat;
   mask-image: linear-gradient(to right, transparent 12%, black 34%);
 }
 

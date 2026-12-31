@@ -1,7 +1,7 @@
 "use client";
 
-import { TaskBoard } from "../components/TaskBoard";
-import { Workspace } from "../workspace/workspace";
+import { TaskBoard } from "./components/TaskBoard";
+import { Workspace } from "./components/Workspace";
 
 export function FamilyOverview() {
   return (

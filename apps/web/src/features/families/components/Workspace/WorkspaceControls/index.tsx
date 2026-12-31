@@ -3,10 +3,10 @@ import { routes } from "@/config/routes";
 import { useText } from "@/lib/i18n/language";
 import type { FamilySummary } from "@dayweave/contracts";
 import { JoinFamily } from "@/features/invitations/components/join-family";
-import type { useWorkspace } from "../../hooks/use-workspace";
-import { FamilyMenu } from "../../navigation/family-menu";
-import { CreateFamilyForm } from "./create-family-form";
-import { FamilyList } from "./family-list";
+import type { useWorkspace } from "../../../hooks/useWorkspace";
+import { FamilyMenu } from "../../FamilyMenu";
+import { CreateFamilyForm } from "../../CreateFamilyForm";
+import { FamilyList } from "./FamilyList";
 
 type ControlsProps = {
   token: string;

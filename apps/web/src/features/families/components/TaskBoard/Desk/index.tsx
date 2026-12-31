@@ -14,7 +14,7 @@ import { DayRail } from "./DayRail";
 import { Navigation } from "./Navigation";
 import { TaskEditor, type EditTask } from "./TaskEditor";
 import { SpaceMenu } from "./SpaceMenu";
-import type { usePolls } from "../../../hooks/use-polls";
+import type { usePolls } from "../../../hooks/usePolls";
 import { PollBoard } from "./PollBoard";
 import { HandoffList } from "./HandoffList";
 import { TaskTiles } from "./TaskTiles";

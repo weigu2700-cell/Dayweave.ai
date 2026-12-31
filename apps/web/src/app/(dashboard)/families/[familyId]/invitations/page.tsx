@@ -1,4 +1,4 @@
-import { FamilyInvitations } from "@/features/families/pages/family-invitations";
+import { FamilyInvitations } from "@/features/families/pages/FamilyInvitations";
 
 export default function FamilyInvitationsPage() {
   return <FamilyInvitations />;

@@ -1,4 +1,4 @@
-import { FamilyMembers } from "@/features/families/pages/family-members";
+import { FamilyMembers } from "@/features/families/pages/FamilyMembers";
 
 export default function FamilyMembersPage() {
   return <FamilyMembers />;
