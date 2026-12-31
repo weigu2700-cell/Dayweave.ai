@@ -83,7 +83,7 @@ export function Preview() {
         save={async (draft) => {
           const steps = draft.steps?.map((title) => ({ stepId: crypto.randomUUID(), title, done: false }));
           setItems((old) => [{ ...draft, steps, version: 1, completed: false, taskId: crypto.randomUUID() }, ...old]);
-          return true;
+          return draft;
         }}
       />
     </div>

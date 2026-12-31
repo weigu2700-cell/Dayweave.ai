@@ -93,11 +93,11 @@ export function Desk({ note, trash, stale, title, items, today, people, busy, ge
     }
   }
 
-  async function confirm(draft: CreateTask) {
-    const saved = await save(draft);
+  async function confirm(draft: CreateTask, submissionId: string) {
+    const saved = await save(draft, submissionId);
 
-    if (saved) {
-      const target = draft.date === today ? "today" : draft.date ?? "unscheduled";
+    if (typeof saved !== "string") {
+      const target = saved.date === today ? "today" : saved.date ?? "unscheduled";
       // 保存期间若已切换视图，保留用户的新选择。
       setView((current) => current === view ? { selected: target, query: "" } : current);
     }

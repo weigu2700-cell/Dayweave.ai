@@ -1,5 +1,5 @@
 import { taskAdjustmentRequestSchema, taskAdjustmentSchema, taskTrashChangeSchema, trashedTaskSchema } from "@dayweave/contracts";
-import { familyTaskSchema, generatedTaskDraftSchema, generateTaskDraftRequestSchema, type CreateTask, type TaskChange } from "@dayweave/contracts";
+import { familyTaskSchema, generatedTaskDraftSchema, generateTaskDraftRequestSchema, type CreateTaskRequest, type TaskChange } from "@dayweave/contracts";
 import type { FamilyId } from "@dayweave/contracts/identifiers";
 import { ApiError, request } from "@/lib/http/client";
 
@@ -44,7 +44,7 @@ export function taskApi(token: string, familyId: FamilyId) {
       return taskAdjustmentSchema.parse(await request(drafts, "POST", input, token));
     },
 
-    async create(draft: CreateTask) {
+    async create(draft: CreateTaskRequest) {
       return familyTaskSchema.parse(await request(path, "POST", draft, token));
     },
 

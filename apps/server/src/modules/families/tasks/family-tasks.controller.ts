@@ -1,5 +1,5 @@
 import {
-  createTaskSchema,
+  createTaskRequestSchema,
   taskAssignmentSchema,
   taskTrashChangeSchema,
   taskChangeSchema,
@@ -55,7 +55,7 @@ export class FamilyTasksController {
 
   @Post()
   create(@Req() req: AuthenticatedRequest, @Param('familyId') family: string) {
-    const draft = createTaskSchema.safeParse(req.body);
+    const draft = createTaskRequestSchema.safeParse(req.body);
 
     if (!draft.success) {
       throw new BadRequestException();

@@ -545,7 +545,7 @@ test("分类添加、勾选、取消完成与切换家庭", async ({ page }) => 
       return route.fulfill({ json: [] });
     }
 
-    expect(route.request().postDataJSON()).toEqual(draft);
+    expect(route.request().postDataJSON()).toEqual({ ...draft, submissionId: expect.stringMatching(/^[a-f0-9-]{36}$/) });
     await reply.promise;
     return route.fulfill({ status: 201, json: task });
   });
@@ -955,7 +955,7 @@ test("从原文预选负责人和生成子项，可撤销，确认时保留手�
   expect(writes).toHaveLength(0);
   await button(page, "确认添加").click();
   await expect(title).toHaveValue("");
-  expect(writes).toEqual([confirmed]);
+  expect(writes).toEqual([{ ...confirmed, submissionId: expect.stringMatching(/^[a-f0-9-]{36}$/) }]);
 
   await page.route(`${path}/tasks/${task.taskId}/steps/${steps[1].stepId}`, (route) => {
     expect(route.request().method()).toBe("PATCH");
@@ -1063,7 +1063,7 @@ test.describe("英文浏览器", () => {
         return route.fulfill({ json: [] });
       }
 
-      expect(route.request().postDataJSON()).toEqual(draft);
+      expect(route.request().postDataJSON()).toEqual({ ...draft, submissionId: expect.stringMatching(/^[a-f0-9-]{36}$/) });
       return route.fulfill({ status: 201, json: { ...draft, taskId: randomUUID(), version: 1, completed: false } });
     });
 

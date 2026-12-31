@@ -138,6 +138,8 @@ export const familyTasks = pgTable(
   'family_tasks',
   {
     taskId: uuid('id').defaultRandom().primaryKey(),
+    submissionKey: text('submission_key').unique(),
+    draftDigest: text('draft_digest'),
     familyId: uuid('family_id')
       .$type<FamilyId>()
       .notNull()

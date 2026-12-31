@@ -3,11 +3,11 @@ import type { Message } from "@/lib/i18n/messages";
 import { useText } from "@/lib/i18n/language";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { Button } from "@base-ui/react/button";
-import { maxTaskSteps, createTaskSchema, type CreateTask } from "@dayweave/contracts";
+import { maxTaskSteps, createTaskSchema, taskDraftKey, type CreateTask } from "@dayweave/contracts";
 import { AgentIcon } from "@dayweave/ui/web/agent-icon";
 import { StepEditor } from "@dayweave/ui/web/step-editor";
 import { TaskFields } from "@dayweave/ui/web/task-fields";
-import { CalendarDays, Check, LoaderCircle, Plus, Undo2 } from "lucide-react";
+import { CalendarDays, Check, LoaderCircle, Plus, RotateCw, Undo2 } from "lucide-react";
 import { type SetStateAction, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Category, Person } from "../types";
 import { isGenerateKey } from "../shared/generate-key";
@@ -21,7 +21,7 @@ type ComposerProps = {
   assignees?: Person[];
   busy: boolean;
   generate: (text: string) => Promise<CreateTask | undefined>;
-  save: (draft: CreateTask) => Promise<boolean>;
+  save: (draft: CreateTask, submissionId: string) => Promise<Pick<CreateTask, "date"> | Message>;
 };
 
 const empty: CreateTask = { title: "", category: "其他", date: null };
@@ -34,6 +34,8 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
   const manual = useRef<ManualFields>({});
   const [undo, setUndo] = useState<CreateTask>();
   const [expanded, setExpanded] = useState(false);
+  const [attempt, setAttempt] = useState<{ key: string; id: string; message: Message }>();
+  const [saving, setSaving] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<Message | "" | number>("");
 
@@ -112,9 +114,13 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
     }
   }, [seed]);
 
-  async function submit() {
-    const parsed = createTaskSchema.safeParse(draft);
+  const parsed = createTaskSchema.safeParse(draft);
+  const retry = attempt && parsed.success && attempt.key === taskDraftKey(parsed.data);
+  const feedback = error || (retry && attempt.message);
+  const label = attempt ? (retry ? "retrySave" : "saveNewTask") : (undo ? "confirmAdd" : "addTask");
+  const SaveIcon = retry ? RotateCw : undo ? Check : Plus;
 
+  async function submit() {
     if (!parsed.success) {
       const [field, index] = parsed.error.issues[0].path;
       setExpanded(true);
@@ -123,9 +129,20 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
     }
 
     const submitted = ++revision.current;
-    const saved = await save(parsed.data);
+    const id = retry ? attempt.id : crypto.randomUUID();
+    setError("");
+    setSaving(true);
+    const result = await save(parsed.data, id);
+    setSaving(false);
 
-    if (saved && submitted === revision.current) {
+    if (typeof result === "string") {
+      setAttempt({ key: taskDraftKey(parsed.data), id, message: result });
+      return;
+    }
+
+    setAttempt(undefined);
+
+    if (submitted === revision.current) {
       setUndo(undefined);
       manual.current = {};
       edit(empty);
@@ -156,7 +173,7 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
             change={(steps) => changeFields({ steps: steps.length ? steps.map((step) => step.title) : undefined })} />
         </div>
       </Collapsible.Panel>
-      {error && <p role="alert">{typeof error === "number" ? t("stepError", { index: error }) : t(error)}</p>}
+      {feedback && <p role="alert">{typeof feedback === "number" ? t("stepError", { index: feedback }) : t(feedback)}</p>}
       <div className={`${styles.actions} flex flex-wrap items-center gap-1.5`}>
         <Collapsible.Trigger>
           <CalendarDays size={15} />{expanded ? t("collapseDetails") : t("scheduleCategory")}
@@ -169,10 +186,12 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
             <Undo2 size={15} />{t("undoDraft")}
           </button>
         )}
-        <Button className="ml-auto" data-primary={!!undo} disabled={busy || pending} onClick={submit}>
-          {undo ? <Check size={15} /> : <Plus size={15} />}{undo ? t("confirmAdd") : t("addTask")}
+        <Button className="ml-auto aria-disabled:cursor-wait aria-disabled:opacity-60" data-primary={!!undo || !!attempt}
+          aria-busy={saving} focusableWhenDisabled={saving} disabled={busy || pending} onClick={submit}>
+          {saving ? <LoaderCircle size={15} className="motion-safe:animate-spin" /> : <SaveIcon size={15} />}
+          {t(label)}
         </Button>
-        <Button aria-label={t("generate")} aria-keyshortcuts="Enter" title={t("generateHint")} data-primary={!undo} disabled={busy || pending} onClick={() => suggest(draft)}>
+        <Button aria-label={t("generate")} aria-keyshortcuts="Enter" title={t("generateHint")} data-primary={!undo && !attempt} disabled={busy || pending} onClick={() => suggest(draft)}>
           {pending ? <LoaderCircle size={15} className="motion-safe:animate-spin" /> : <AgentIcon />}
           {pending ? t("generating") : t("generate")}
         </Button>

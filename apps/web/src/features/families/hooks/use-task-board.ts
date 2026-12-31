@@ -55,16 +55,25 @@ export function useTaskBoard(
     initialLoad.current ??= start();
   }, []);
 
-  async function save(draft: CreateTask) {
-    let saved = false;
+  async function save(draft: CreateTask, submissionId: string): Promise<FamilyTask | Message> {
+    let result: FamilyTask | Message = "saveUnconfirmed";
 
     await run(async () => {
-      const task = await api.create(draft);
-      setTasks((items) => [task, ...(items ?? [])]);
-      saved = true;
+      try {
+        const task = await api.create({ ...draft, submissionId });
+        // 响应丢失后，前台同步可能已经取回这条记事。
+        setTasks((items) => [task, ...(items ?? []).filter((item) => item.taskId !== task.taskId)]);
+        result = task;
+      } catch (error) {
+        if (error instanceof ApiError && [400, 409].includes(error.status)) {
+          result = error.status === 409 ? "saveConflict" : "invalidTask";
+        } else if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
+          throw error;
+        }
+      }
     });
 
-    return saved;
+    return result;
   }
 
   async function generate(text: string) {
