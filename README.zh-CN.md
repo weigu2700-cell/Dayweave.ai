@@ -121,6 +121,8 @@ _本机演示 · 虚构家庭数据_
 
 </details>
 
+用 `bun run dev:desktop` 单独启动 [Electron 桌面端](apps/desktop/README.md)。当前仅提供预览窗口，尚未接入家庭数据。
+
 ## 产品愿景
 
 家庭账本、共同目标和习惯打卡还在规划中。

@@ -1,0 +1,31 @@
+{
+  "name": "@dayweave/desktop",
+  "private": true,
+  "version": "0.0.0",
+  "main": "out/main/index.js",
+  "scripts": {
+    "start": "node -e \"require('electron')\" && electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "node -e \"require('electron')\" && electron-vite preview",
+    "lint": "oxlint src test electron.vite.config.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.renderer.json",
+    "test": "bun run build && node --test test/smoke.test.mts"
+  },
+  "dependencies": {
+    "@dayweave/ui": "workspace:*",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "6.4.0",
+    "electron": "45.8.2",
+    "electron-vite": "6.0.0",
+    "oxlint": "^1.58.0",
+    "typescript": "6.0.3",
+    "vite": "^8.0.0",
+    "playwright": "1.62.1"
+  }
+}
