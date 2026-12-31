@@ -56,7 +56,7 @@
 }
 @media (width < 1040px) {
   .desk { --side: 0px; }
-  .desk[data-hidden="true"] { --side: min(25vw, 215px); --end: 0px; }
+  .desk[data-hidden="true"] { --side: clamp(190px, 25vw, 215px); --end: 0px; }
   .desk[data-hidden="true"] > aside:last-of-type { display: none; }
   .desk[data-hidden="false"] [data-sidebar] { visibility: hidden; }
   .desk[data-hidden="true"] [data-sidebar] { visibility: visible; }

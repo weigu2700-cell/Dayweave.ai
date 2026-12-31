@@ -192,6 +192,34 @@ test("旧账号的退出响应不能清空新会话或提前解除退出按钮�
   expect(await page.evaluate(() => sessionStorage.getItem("dayweave.session"))).toBe("b".repeat(43));
 });
 
+test("发码和验证期间只在对应按钮显示进度，失败后可重试", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("测试邮箱").fill("one@example.test");
+
+  await page.route(api + "/auth/email/code", async (route) => {
+    await expect(button(page, "发送中…")).toBeDisabled();
+    await expect(button(page, "登录")).toBeDisabled();
+    await route.fulfill({ status: 204 });
+  });
+
+  await page.keyboard.press("Tab");
+  await expect(button(page, "获取验证码")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toContainText("5 分钟");
+  await expect(page.getByLabel("邮箱验证码")).toBeFocused();
+  await page.getByLabel("邮箱验证码").fill("123456");
+
+  await page.route(api + "/auth/email/login", async (route) => {
+    await expect(button(page, "登录中…")).toBeDisabled();
+    await expect(page.getByLabel("测试邮箱")).toBeDisabled();
+    await route.fulfill({ status: 401 });
+  });
+
+  await button(page, "登录").click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("验证码无效");
+  await expect(button(page, "登录")).toBeEnabled();
+});
+
 test("窄屏登录可以发码、更换邮箱，并在验证失败后重试", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
 
@@ -928,4 +956,103 @@ test("共享便签冲突保留草稿，核对新版后手动保存", async ({ pa
   await button(page, "保存便签").click();
   await expect(button(page, "保存便签")).toHaveCount(0);
   expect(saves).toBe(2);
+});
+
+test.describe("英文浏览器", () => {
+  test.use({ locale: "en-GB", timezoneId: "America/Los_Angeles" });
+
+  test("手选语言优先于浏览器，保留登录表单并支持恢复自动", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByLabel("Test email").fill("one@example.test");
+    await page.getByLabel("Email code").fill("123456");
+    await page.getByRole("combobox", { name: "Language" }).selectOption("zh");
+    await expect(page.getByLabel("邮箱验证码")).toHaveValue("123456");
+    await expect(page.getByLabel("测试邮箱")).toHaveValue("one@example.test");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+    await page.getByRole("combobox", { name: "语言" }).selectOption("auto");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(button(page, "Sign in")).toBeVisible();
+  });
+
+  test("跨年邀请按本地时区显示，切换语言保留同一到期时间", async ({ page }) => {
+    const invitation = {
+      invitationId: randomUUID(), createdAt: "2030-12-31T02:30:00.000Z", expiresAt: "2031-01-01T02:30:00.000Z",
+    };
+    await page.route(`${api}/families/${first.familyId}/invitations`, (route) => route.fulfill({ json: [invitation] }));
+    await page.goto("/login");
+    await page.getByLabel("Test email").fill("one@example.test");
+    await page.getByLabel("Email code").fill("123456");
+    await button(page, "Sign in").click();
+    await button(page, "Switch family").click();
+    await page.getByRole("link", { name: "Invitations" }).click();
+    await button(page, "View active invitations").click();
+    const expiry = page.locator("time");
+    await expect(expiry).toHaveText(/Dec 31, 2030.*18:30/);
+    await page.getByRole("combobox", { name: "Language" }).selectOption("zh");
+    await expect(expiry).toHaveText(/2030年12月31日.*18:30/);
+    await expect(expiry).toHaveAttribute("datetime", invitation.expiresAt);
+  });
+
+  test("英文桌面切换语言保留草稿并按原分类契约保存", async ({ page }) => {
+    const url = api + "/families/" + first.familyId + "/tasks";
+    const draft = { title: "周末野餐", category: "采购", date: "2028-02-29", time: "16:00" };
+
+    await page.route(url, (route) => {
+      if (route.request().method() === "GET") {
+        return route.fulfill({ json: [] });
+      }
+
+      expect(route.request().postDataJSON()).toEqual(draft);
+      return route.fulfill({ status: 201, json: { ...draft, taskId: randomUUID(), version: 1, completed: false } });
+    });
+
+    await page.goto("/login");
+    await page.getByLabel("Test email").fill("one@example.test");
+    await page.getByLabel("Email code").fill("123456");
+    await button(page, "Sign in").click();
+    await expect(page.getByRole("heading", { name: first.name })).toBeVisible();
+    await expect(button(page, "Add task")).toBeEnabled();
+    await button(page, "Add task to Shopping").click();
+    await page.getByLabel("Task title").fill(draft.title);
+    await page.getByLabel("Scheduled date").fill(draft.date);
+    await page.getByLabel("Scheduled time").fill(draft.time);
+    await page.getByLabel("Family note").fill("Milk");
+    await page.getByRole("combobox", { name: "Language" }).selectOption("zh");
+    await expect(page.getByLabel("记事标题")).toHaveValue(draft.title);
+    await expect(page.getByLabel("家庭便签")).toHaveValue("Milk");
+    await expect(page.getByLabel("分类", { exact: true })).toHaveValue("采购");
+    await page.getByRole("combobox", { name: "语言" }).selectOption("en");
+    await button(page, "Add task").click();
+    await expect(button(page, "Edit task: 周末野餐")).toContainText("16:00");
+    await expect(button(page, "2028-02-29, 1 open task")).toBeVisible();
+    await expect(button(page, "2028-02-28, 0 open tasks")).toBeVisible();
+  });
+});
+
+test("存储不可用时仍可切换，已有报错随界面翻译", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } });
+  });
+
+  await page.route(api + "/auth/email/login", (route) => route.fulfill({ status: 401 }));
+  await page.goto("/login");
+  await page.getByLabel("测试邮箱").fill("one@example.test");
+  await page.getByLabel("邮箱验证码").fill("123456");
+  await button(page, "登录").click();
+  await expect(page.getByText("验证码无效或已过期，请重新输入。")).toBeVisible();
+  await page.getByRole("combobox", { name: "语言" }).selectOption("en");
+  await expect(page.getByText(/Couldn’t save language/)).toBeVisible();
+  await expect(page.getByText(/Invalid or expired code/)).toBeVisible();
+});
+
+test.describe("未支持的浏览器语言", () => {
+  test.use({ locale: "ja-JP" });
+
+  test("忽略失效的偏好并回退简体中文", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("dayweave.language", "unknown"));
+    await page.goto("/login");
+    await expect(page.getByRole("combobox", { name: "语言" })).toHaveValue("auto");
+    await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  });
 });

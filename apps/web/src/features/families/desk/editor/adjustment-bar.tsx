@@ -1,3 +1,5 @@
+import type { Message } from "@/lib/i18n/messages";
+import { useText } from "@/lib/i18n/language";
 import type { TaskEdit } from "@dayweave/contracts";
 import { AgentIcon } from "@dayweave/ui/web/agent-icon";
 import { LoaderCircle, Undo2 } from "lucide-react";
@@ -14,9 +16,10 @@ export function AdjustmentBar({ draft, change, suggest }: {
   change: (value: TaskEdit) => void;
   suggest: SuggestEdit;
 }) {
+  const { t } = useText();
   const [pending, setPending] = useState(false);
   const [text, setText] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Message | "">("");
   const [undo, setUndo] = useState<Adjustment>();
 
   async function generate() {
@@ -25,7 +28,7 @@ export function AdjustmentBar({ draft, change, suggest }: {
     setPending(false);
 
     if (!result) {
-      setError("未能生成建议，请重试或手动修改。");
+      setError("suggestFailed");
       return;
     }
 
@@ -34,7 +37,7 @@ export function AdjustmentBar({ draft, change, suggest }: {
     const assigneeId = result.assigneeId ?? draft.assigneeId;
 
     if (date === draft.date && time === draft.time && assigneeId === draft.assigneeId) {
-      setError("没有可应用的变更，请明确日期、钟点或接手人。");
+      setError("noChanges");
       return;
     }
 
@@ -60,7 +63,7 @@ export function AdjustmentBar({ draft, change, suggest }: {
       <div className="flex items-center gap-1.5 rounded-xl border border-[#dce2ee] bg-white p-1.5 pl-3 focus-within:border-blue-400" aria-busy={pending}>
         <AgentIcon className="shrink-0 text-[#4779ee]" />
         <input className="m-0 h-8 min-w-0 flex-1 border-0 bg-transparent p-0 text-sm outline-none placeholder:text-slate-500"
-          aria-label="调整指令" placeholder="改到明天下午四点，交给小林" value={text}
+          aria-label={t("instruction")} placeholder={t("instructionHint")} value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
             if (isGenerateKey(event) && text.trim() && !pending && !event.repeat) {
@@ -69,16 +72,16 @@ export function AdjustmentBar({ draft, change, suggest }: {
           }} />
         {undo && (
           <button className={`${action} bg-transparent text-slate-600`}
-            aria-label="撤销建议" title="撤销建议" onClick={() => revert(undo)}>
+            aria-label={t("undoSuggestion")} title={t("undoSuggestion")} onClick={() => revert(undo)}>
             <Undo2 size={16} />
           </button>
         )}
         <button className={`${action} min-w-20 bg-blue-50 text-blue-700 enabled:hover:bg-blue-100`}
-          aria-label="生成调整建议" title="生成调整建议" disabled={pending || !text.trim()} onClick={generate}>
-          {pending ? <LoaderCircle className="motion-safe:animate-spin" size={16} /> : "生成调整建议"}
+          aria-label={t("suggest")} title={t("suggest")} disabled={pending || !text.trim()} onClick={generate}>
+          {pending ? <LoaderCircle className="motion-safe:animate-spin" size={16} /> : t("suggest")}
         </button>
       </div>
-      {error && <span role="alert" className="text-sm text-slate-600">{error}</span>}
+      {error && <span role="alert" className="text-sm text-slate-600">{t(error)}</span>}
     </>
   );
 }

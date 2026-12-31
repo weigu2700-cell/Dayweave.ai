@@ -5,7 +5,7 @@
 .summary .pending { color: #3566d1; }
 
 .month { display: flex; height: 55px; align-items: center; gap: 3px; }
-.month button { width: 28px; min-height: 28px; color: #636b79; font-size: 13px; }
+.month button { min-width: 28px; padding-inline: 4px; min-height: 28px; color: #636b79; font-size: 13px; }
 .days { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 1px; text-align: center; font-variant-numeric: tabular-nums; }
 .days button { min-height: clamp(31px, 3.9vh, 42px); flex-direction: column; gap: 1px; font-size: 13px; }
 .days b { font-weight: 450; border-radius: 50%; display: grid; place-items: center; width: 27px; height: 27px; }
