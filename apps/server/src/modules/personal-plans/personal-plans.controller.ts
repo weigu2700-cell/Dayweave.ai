@@ -1,22 +1,15 @@
+import type { UserId } from '@dayweave/contracts/identifiers';
 import {
   changePersonalPlan,
   createPersonalPlan,
   personalPlanId,
+  type ChangePersonalPlan,
+  type NewPersonalPlan,
 } from '@dayweave/contracts/personal-plans';
-import {
-  BadRequestException,
-  Controller,
-  Get,
-  Param,
-  Patch,
-  Post,
-  Req,
-  UseGuards,
-} from '@nestjs/common';
-import {
-  type AuthenticatedRequest,
-  SessionGuard,
-} from '../auth/session.guard.js';
+import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
+import { CurrentUserId } from '../auth/current-user-id.decorator.js';
+import { SessionGuard } from '../auth/session.guard.js';
 import { PersonalPlansService } from './personal-plans.service.js';
 
 @Controller('personal-plans')
@@ -25,35 +18,29 @@ export class PersonalPlansController {
   constructor(private readonly plans: PersonalPlansService) {}
 
   @Get()
-  list(@Req() req: AuthenticatedRequest) {
-    return this.plans.list(req.session.userId);
+  list(@CurrentUserId() userId: UserId) {
+    return this.plans.list(userId);
   }
 
   @Get('trash')
-  trash(@Req() req: AuthenticatedRequest) {
-    return this.plans.list(req.session.userId, true);
+  trash(@CurrentUserId() userId: UserId) {
+    return this.plans.list(userId, true);
   }
 
   @Post()
-  create(@Req() req: AuthenticatedRequest) {
-    const draft = createPersonalPlan.safeParse(req.body);
-
-    if (!draft.success) {
-      throw new BadRequestException();
-    }
-
-    return this.plans.create(req.session.userId, draft.data);
+  create(
+    @CurrentUserId() userId: UserId,
+    @Body(new ZodValidationPipe(createPersonalPlan)) draft: NewPersonalPlan,
+  ) {
+    return this.plans.create(userId, draft);
   }
 
   @Patch(':planId')
-  change(@Req() req: AuthenticatedRequest, @Param('planId') planId: string) {
-    const id = personalPlanId.safeParse(planId);
-    const change = changePersonalPlan.safeParse(req.body);
-
-    if (!id.success || !change.success) {
-      throw new BadRequestException();
-    }
-
-    return this.plans.change(req.session.userId, id.data, change.data);
+  change(
+    @CurrentUserId() userId: UserId,
+    @Param('planId', new ZodValidationPipe(personalPlanId)) id: string,
+    @Body(new ZodValidationPipe(changePersonalPlan)) change: ChangePersonalPlan,
+  ) {
+    return this.plans.change(userId, id, change);
   }
 }

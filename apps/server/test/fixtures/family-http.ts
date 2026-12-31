@@ -5,7 +5,7 @@ import { users } from '../../src/database/schema/families.js';
 import { SessionsService } from '../../src/modules/sessions/sessions.service.js';
 import { type LocalAuthFixture, withLocalAuth } from './local-auth.js';
 
-async function client(app: NestFastifyApplication, userId: UserId) {
+export async function client(app: NestFastifyApplication, userId: UserId) {
   const { token } = await app.get(SessionsService).issue(userId);
   const headers = { authorization: `Bearer ${token}` };
   return (

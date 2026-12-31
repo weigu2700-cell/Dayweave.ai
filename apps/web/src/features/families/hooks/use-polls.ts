@@ -1,3 +1,4 @@
+import { needsFamilyAccessCheck } from "../api/access";
 import { useRef, useState } from "react";
 import type { FamilyId } from "@dayweave/contracts/identifiers";
 import type { CreatePoll, FamilyPoll, PollChange, PollSchedule } from "@dayweave/contracts/polls";
@@ -30,7 +31,7 @@ export function usePolls(token: string, familyId: FamilyId, deny: (error: ApiErr
         return;
       }
 
-      if (cause instanceof ApiError && [401, 403, 404].includes(cause.status)) {
+      if (needsFamilyAccessCheck(cause)) {
         await deny(cause);
       } else if (id === generation.current) {
         setError("pollStale");
@@ -63,7 +64,7 @@ export function usePolls(token: string, familyId: FamilyId, deny: (error: ApiErr
         if (await refresh()) {
           setError("invalidAssignee");
         }
-      } else if (cause instanceof ApiError && [401, 403, 404].includes(cause.status)) {
+      } else if (needsFamilyAccessCheck(cause)) {
         await deny(cause);
       } else if (cause instanceof ApiError && cause.status === 409) {
         if (await refresh()) {
