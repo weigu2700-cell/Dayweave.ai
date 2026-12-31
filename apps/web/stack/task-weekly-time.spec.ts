@@ -13,6 +13,13 @@ test("按原序号批量改时间，家人刚完成时不覆盖，核对后可�
     await expect(button(member, "添加记事")).toBeEnabled();
     await owner.getByRole("link", { name: "家庭概览" }).click();
     await expect(button(owner, "添加记事")).toBeEnabled();
+    await button(owner, "添加采购记事").click();
+    await owner.getByLabel("记事标题").fill("取水果");
+    await owner.getByLabel("安排时间").fill("18:15");
+    await owner.getByLabel("重复安排").selectOption("5");
+    await owner.getByLabel("负责人", { exact: true }).selectOption({ label: "小满" });
+    await button(owner, "添加 5 次").click();
+    await expect(button(owner, "编辑记事：取水果")).toBeVisible();
     await button(owner, "添加孩子记事").click();
     await owner.getByLabel("记事标题").fill("钢琴课");
     await owner.getByLabel("安排时间").fill("16:30");
@@ -39,7 +46,12 @@ test("按原序号批量改时间，家人刚完成时不覆盖，核对后可�
     await expect(checks.nth(1)).not.toBeChecked();
     await expect(button(owner, "确认修改 3 次")).toBeEnabled();
 
+    // 第 2、4 次是小满的轮值，第 5 次同钟点但由小雨负责。
+    const overlaps = dialog.getByRole("status").filter({ hasText: "取水果" });
+    await expect(overlaps).toHaveCount(2);
+    await expect(overlaps).toContainText(["小满", "小满"]);
     await checks.first().click();
+    await expect(overlaps).toHaveCount(1);
     await member.reload();
     await button(member, "全部安排").click();
     const last = member.getByRole("checkbox", { name: /钢琴课.*5\/5/ });
@@ -101,4 +113,75 @@ test("按原序号批量改时间，家人刚完成时不覆盖，核对后可�
   } finally {
     await member.close();
   }
+});
+
+test("批量改时按范围和勾选预览其他安排，清空后隐藏，有提示仍可保存", async ({ page }) => {
+  await login(page, "time-preview@example.test");
+  await createHome(page);
+
+  for (const [category, title, time] of [["采购", "取水果", "18:15"], ["孩子", "接孩子", "16:30"]]) {
+    await button(page, "添加" + category + "记事").click();
+    await page.getByLabel("记事标题").fill(title);
+    await page.getByLabel("安排时间").fill(time);
+    await page.getByLabel("负责人", { exact: true }).selectOption({ label: "小雨（我）" });
+    await page.getByLabel("重复安排").selectOption("3");
+    await button(page, "添加 3 次").click();
+    await expect(button(page, "编辑记事：" + title)).toBeVisible();
+  }
+
+  await button(page, "全部安排").click();
+  const rows = button(page, "编辑记事：接孩子");
+  await rows.nth(1).click();
+  const dialog = page.getByRole("dialog");
+  const scope = dialog.getByLabel("修改范围");
+  await scope.selectOption("following");
+  const time = dialog.locator('input[type="time"]:visible');
+  const notices = dialog.getByRole("status").filter({ hasText: "取水果" });
+  await expect(notices).toHaveCount(0);
+  await time.fill("18:15");
+  await expect(notices).toHaveCount(2);
+  await scope.selectOption("series");
+  await expect(notices).toHaveCount(3);
+  await dialog.getByRole("checkbox").nth(1).click();
+  await expect(notices).toHaveCount(2);
+  await button(page, "清空时间").click();
+  await expect(notices).toHaveCount(0);
+  await time.fill("18:15");
+  await expect(notices).toHaveCount(2);
+  await button(page, "确认修改 2 次").click();
+  await expect(rows).toContainText(["18:15", "16:30", "18:15"]);
+});
+
+test("两次安排单独改到同一天后，只有一起改到新时间才互相提示", async ({ page }) => {
+  await login(page, "time-same-day@example.test");
+  await createHome(page);
+  await button(page, "添加孩子记事").click();
+  await page.getByLabel("记事标题").fill("上课");
+  const firstDate = await page.getByLabel("安排日期").inputValue();
+  await page.getByLabel("安排时间").fill("08:30");
+  await page.getByLabel("负责人", { exact: true }).selectOption({ label: "小雨（我）" });
+  await page.getByLabel("重复安排").selectOption("2");
+  await button(page, "添加 2 次").click();
+  const rows = button(page, "编辑记事：上课");
+  await expect(rows).toHaveCount(1);
+  await button(page, "全部安排").click();
+  await rows.nth(1).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("安排日期").fill(firstDate);
+  await dialog.getByLabel("安排时间").fill("09:30");
+  await button(page, "确认修改").click();
+  await expect(dialog).toBeHidden();
+
+  await rows.first().click();
+  await dialog.getByLabel("修改范围").selectOption("series");
+  await dialog.locator('input[type="time"]:visible').fill("10:30");
+  const notices = dialog.getByRole("status").filter({ hasText: "上课" });
+  await expect(notices).toHaveCount(0);
+  const edited = dialog.getByRole("checkbox").nth(1);
+  await expect(edited).not.toBeChecked();
+  await edited.click();
+  await expect(notices).toHaveCount(2);
+  await expect(notices.first()).toContainText("10:30");
+  await edited.click();
+  await expect(notices).toHaveCount(0);
 });

@@ -52,7 +52,7 @@ For a dated family task, preview 2–12 weekly occurrences before adding them. E
 
 Choose **Rotate assignees** to take turns in the order you select. If someone leaves, their tasks become unassigned and everyone else keeps their turns.
 
-In a weekly task, change or clear the time for this and following occurrences or the entire series. Review each date before saving. Edited occurrences start unchecked. You can undo the last edit on this page.
+In a weekly task, change or clear the time for this and following occurrences or the entire series. Review each date before saving. Edited occurrences start unchecked. You can undo the last edit on this page. Before saving, each selected occurrence shows the assignee’s other unfinished tasks at the new time. You can still save.
 
 In task details, add, remove or reorder up to 20 items, preview the changes and undo the last edit. If a save is unconfirmed, retry the unchanged draft on the same page without creating a duplicate. Apply migrations through 0018, update Web and Server together and reload open tabs.
 

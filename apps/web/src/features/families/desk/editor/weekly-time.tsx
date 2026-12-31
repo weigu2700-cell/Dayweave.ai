@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import type { Message } from "@/lib/i18n/messages";
 import { useText } from "@/lib/i18n/language";
 import { Dialog } from "@base-ui/react/dialog";
@@ -6,6 +6,8 @@ import { TaskInput } from "@dayweave/ui/web/schedule-fields";
 import { Tick } from "@dayweave/ui/web/tick";
 import { ArrowRight, RotateCw } from "lucide-react";
 import type { useTaskBoard } from "../../hooks/use-task-board";
+import { taskOverlapIndex } from "@dayweave/contracts/task-overlap";
+import { OverlapNotice } from "../shared/overlap-notice";
 import type { Item } from "../types";
 import motion from "../shared/motion.module.css";
 
@@ -20,6 +22,33 @@ type Props = {
   save: Retime;
   close: () => void;
 };
+
+function previewOverlaps(items: Item[], selected: Item[], time: string | null) {
+  if (!time || !selected.length) {
+    return;
+  }
+
+  // 曾单独改期的两次安排可能在同一天，必须一起移到新钟点再判断。
+  const versions = new Map(selected.map((row) => [row.taskId, row.version]));
+  const changes = new Map<string, Item>();
+
+  const projected = items.map((task) => {
+    if (versions.get(task.taskId) !== task.version) {
+      return task;
+    }
+
+    const next = { ...task, time };
+    changes.set(task.taskId, next);
+    return next;
+  });
+
+  const index = taskOverlapIndex(projected);
+
+  return (row: Item) => {
+    const next = changes.get(row.taskId);
+    return next ? index.others(next) : [];
+  };
+}
 
 export function WeeklyTime({ item, weekly, items, following, initialTime, busy, save, close }: Props) {
   const { t } = useText();
@@ -37,6 +66,8 @@ export function WeeklyTime({ item, weekly, items, following, initialTime, busy, 
   const [choices, setChoices] = useState<Record<string, boolean>>({});
   const visible = rows.filter((task) => !following || (task.weekly?.index ?? 0) >= weekly.index);
   const selected = visible.filter((task) => (task.time ?? null) !== time && (choices[task.taskId] ?? task.version === 1));
+
+  const conflicts = previewOverlaps(items, selected, time);
 
   async function submit() {
     const failure = await save(selected, time);
@@ -93,23 +124,26 @@ export function WeeklyTime({ item, weekly, items, following, initialTime, busy, 
           const label = [row.weekly?.index, row.date, row.title, name].join(" · ");
 
           return (
-            <label key={row.taskId} className={`mb-1 flex min-h-12 items-center gap-3 rounded-lg px-3 py-1 transition-colors ${checked ? "bg-blue-50" : "hover:bg-slate-50"} ${same ? "text-slate-500" : "cursor-pointer"}`}>
-              <Tick done={checked} busy={busy || same} title={label}
-                toggle={(value) => setChoices((current) => ({ ...current, [row.taskId]: value }))}
-                className="rounded-[5px] border border-slate-300 bg-white text-white aria-checked:border-blue-600 aria-checked:bg-blue-600 disabled:bg-slate-100" />
-              <span className="w-4 text-center text-xs text-slate-500">{row.weekly?.index}</span>
-              <span className="min-w-0 flex-1">
-                {row.date}
-                {row.version > 1 && <span className="ml-2 rounded bg-amber-50 px-1 text-xs text-amber-800">{t("modifiedTime")}</span>}
-                {row.title !== item.title && <span className="block truncate text-xs" title={row.title}>{row.title}</span>}
-              </span>
-              <span className="w-20 truncate" title={name}>{name}</span>
-              <span className="w-14 text-right text-slate-500">{row.time ?? t("allDay")}</span>
-              <ArrowRight aria-hidden size={14} className="text-slate-400" />
-              <span className={`w-24 truncate ${checked ? "font-medium text-blue-700" : "text-slate-500"}`}>
-                {checked ? time ?? t("allDay") : t("unchangedTime")}
-              </span>
-            </label>
+            <Fragment key={row.taskId}>
+              <label className={`mb-1 flex min-h-12 items-center gap-3 rounded-lg px-3 py-1 transition-colors ${checked ? "bg-blue-50" : "hover:bg-slate-50"} ${same ? "text-slate-500" : "cursor-pointer"}`}>
+                <Tick done={checked} busy={busy || same} title={label}
+                  toggle={(value) => setChoices((current) => ({ ...current, [row.taskId]: value }))}
+                  className="rounded-[5px] border border-slate-300 bg-white text-white aria-checked:border-blue-600 aria-checked:bg-blue-600 disabled:bg-slate-100" />
+                <span className="w-4 text-center text-xs text-slate-500">{row.weekly?.index}</span>
+                <span className="min-w-0 flex-1">
+                  {row.date}
+                  {row.version > 1 && <span className="ml-2 rounded bg-amber-50 px-1 text-xs text-amber-800">{t("modifiedTime")}</span>}
+                  {row.title !== item.title && <span className="block truncate text-xs" title={row.title}>{row.title}</span>}
+                </span>
+                <span className="w-20 truncate" title={name}>{name}</span>
+                <span className="w-14 text-right text-slate-500">{row.time ?? t("allDay")}</span>
+                <ArrowRight aria-hidden size={14} className="text-slate-400" />
+                <span className={`w-24 truncate ${checked ? "font-medium text-blue-700" : "text-slate-500"}`}>
+                  {checked ? time ?? t("allDay") : t("unchangedTime")}
+                </span>
+              </label>
+              {checked && conflicts && <OverlapNotice tasks={conflicts(row)} name={name} date={row.date ?? undefined} />}
+            </Fragment>
           );
         })}
       </div>
