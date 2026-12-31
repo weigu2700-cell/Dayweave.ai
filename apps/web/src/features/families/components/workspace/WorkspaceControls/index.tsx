@@ -4,8 +4,8 @@ import { useText } from "@/lib/i18n";
 import type { FamilySummary } from "@dayweave/contracts";
 import { JoinFamily } from "@/features/invitations/components/JoinFamily";
 import type { useWorkspace } from "../../../hooks/useWorkspace";
-import { FamilyMenu } from "../../FamilyMenu";
-import { CreateFamilyForm } from "../../CreateFamilyForm";
+import { FamilyMenu } from "../FamilyMenu";
+import { CreateFamilyForm } from "../CreateFamilyForm";
 import { FamilyList } from "./FamilyList";
 
 type ControlsProps = {

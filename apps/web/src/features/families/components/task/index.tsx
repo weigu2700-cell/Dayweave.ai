@@ -4,7 +4,7 @@ import { useRequiredSession } from "@/features/auth/session/SessionProvider";
 import { Desk } from "./Desk";
 import { useLocalDay } from "@/lib/hooks/useLocalDay";
 import { useTaskBoard } from "../../hooks/useTaskBoard";
-import type { FamilyPanel } from "../Workspace";
+import type { FamilyPanel } from "../workspace";
 
 export function TaskBoard({ family, token, members: initialMembers, run, busy, title, renderControls }: FamilyPanel) {
   const { t } = useText();
