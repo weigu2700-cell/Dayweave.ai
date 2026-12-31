@@ -1,5 +1,6 @@
 import { useText } from "@/lib/i18n/language";
 import { categoryLabels } from "../shared/labels";
+import { WeaveMark } from "@dayweave/ui/web/brand";
 import { CategoryIcon } from "@dayweave/ui/web/category-icon";
 import {
   CalendarDays, CalendarRange, CircleCheck, Clock3,
@@ -38,11 +39,7 @@ function Dock({ action, choose, demo, people, busy, selected }: NavigationProps)
     <nav data-dock aria-label={t("tools")} className={styles.dock}>
       <span aria-label="DayWeave" role="img"
         className="mb-[17px] grid min-h-[37px] w-[37px] place-items-center rounded-[9px] bg-white text-[#3970f5] shadow-[0_2px_6px_#21336111]">
-        <svg aria-hidden width="26" height="26" viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="3.3">
-          {[0, 90, 180, 270].map((angle) => (
-            <path key={angle} d="M17 17C-4 18 2 2 10 3c7 1 8 10 8 15" transform={`rotate(${angle} 18 18)`} />
-          ))}
-        </svg>
+        <WeaveMark />
       </span>
       <button aria-label={t("allTasks")} title={t("allTasks")} aria-pressed={selected === "all"} onClick={() => choose("all")}>
         <SquareCheck aria-hidden size={21} />

@@ -53,13 +53,6 @@
   }
 
   details.panel[open] > summary::after { @apply -rotate-[135deg]; }
-  .brand { @apply inline-flex items-center text-xl font-bold tracking-tight; }
-
-  .brand::before {
-    content: "";
-    background: url("../../../../docs/assets/logo.svg") center / contain no-repeat;
-    @apply mr-2 size-8;
-  }
 }
 
 main:has([data-desk]) { padding: 0; width: 100%; max-width: none; }
