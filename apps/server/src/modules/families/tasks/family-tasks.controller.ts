@@ -22,10 +22,12 @@ import {
   Patch,
   Post,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../../../common/pipes/zod-validation.pipe.js';
 import { CurrentUserId } from '../../auth/current-user-id.decorator.js';
+import { NotifyFamily } from '../core/family-changes.js';
 import { SessionGuard } from '../../auth/session.guard.js';
 import { FamilyTasksService } from './family-tasks.service.js';
 
@@ -33,6 +35,7 @@ const uuid = new ZodValidationPipe(z.uuid());
 
 @Controller('families/:familyId/tasks')
 @UseGuards(SessionGuard)
+@UseInterceptors(NotifyFamily)
 export class FamilyTasksController {
   constructor(private readonly tasks: FamilyTasksService) {}
 

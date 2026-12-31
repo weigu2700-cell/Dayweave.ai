@@ -22,8 +22,16 @@ const schedule = { date: taskDate.nullable(), time: taskTime.nullable() };
 export const taskAdjustmentRequestSchema = generateTaskDraftRequestSchema.extend({ kind: z.literal('adjust') });
 export const taskAdjustmentSchema = z.strictObject(schedule);
 export type TaskAdjustment = z.infer<typeof taskAdjustmentSchema>;
-type Schedule = { date: string | null; time?: string | null | undefined };
-const validSchedule = (input: Schedule) => input.time == null || input.date !== null;
+const endTime = taskTime.nullish();
+type Interval = { time?: string | null | undefined; endTime?: string | null | undefined };
+
+function validInterval(input: Interval) {
+  return input.endTime == null || (input.time != null && input.time < input.endTime);
+}
+
+function validSchedule(input: Interval & { date: string | null }) {
+  return (input.time == null || input.date !== null) && validInterval(input);
+}
 
 export const taskScheduleSchema = z.strictObject(schedule).refine(validSchedule);
 const taskVersion = z.int32().positive();
@@ -41,6 +49,7 @@ export type TaskAssignment = z.infer<typeof taskAssignmentSchema>;
 const taskFields = taskDraftSchema
   .extend({
     time: schedule.time.optional(),
+    endTime,
     assigneeId: taskAssignmentSchema.shape.assigneeId.optional(),
   })
   .refine(validSchedule);
@@ -50,6 +59,7 @@ export const taskCompletionSchema = z.strictObject({ completed: z.boolean() });
 export const taskEditSchema = taskDraftSchema.extend({
   version: taskVersion,
   time: schedule.time,
+  endTime,
   assigneeId: taskAssignmentSchema.shape.assigneeId,
   steps: z.array(z.strictObject({
     stepId: z.uuid().optional(),
@@ -62,7 +72,7 @@ export type TaskEdit = z.infer<typeof taskEditSchema>;
 export const taskChangeSchema = z.union([
   taskEditSchema,
   taskCompletionSchema,
-  taskScheduleSchema.safeExtend({ version: taskVersion }),
+  taskScheduleSchema.safeExtend({ version: taskVersion, endTime }),
 ]);
 export type TaskChange = z.infer<typeof taskChangeSchema>;
 export const maxWeeklyCount = 12;
@@ -72,7 +82,8 @@ const weeklyTimeEntry = z.strictObject({
   taskId: z.uuid().toLowerCase(),
   version: taskVersion,
   time: schedule.time,
-});
+  endTime,
+}).refine(validInterval);
 
 // 撤销时每次安排可能需要恢复不同的钟点。
 export const weeklyTimeSchema = z.array(weeklyTimeEntry).min(1).max(maxWeeklyCount)
@@ -122,8 +133,12 @@ export const createTaskRequestSchema = createTaskSchema.safeExtend({
 export type CreateTaskRequest = z.infer<typeof createTaskRequestSchema>;
 
 // 同一草稿的显式空值和省略字段等价，子项顺序有意义。
-export function taskDraftKey({ title, category, date, time, assigneeId, steps, weeklyCount, rotation }: CreateTask) {
+export function taskDraftKey({ title, category, date, time, endTime, assigneeId, steps, weeklyCount, rotation }: CreateTask) {
   const fields = [title, category, date, time ?? null, assigneeId ?? null, steps ?? []];
+
+  if (endTime) {
+    fields.push(endTime);
+  }
 
   if (rotation) {
     return JSON.stringify([...fields, weeklyCount, rotation]);
@@ -161,6 +176,7 @@ export function editableTask(task: FamilyTask): TaskEdit {
   const { version, title, category, date, time, assigneeId, steps } = task;
   return {
     version, title, category, date, time: time ?? null, assigneeId: assigneeId ?? null,
+    ...(task.endTime && { endTime: task.endTime }),
     steps: steps?.map(({ stepId, title }) => ({ stepId, title })) ?? [],
     removedSteps: [],
   };
@@ -178,6 +194,7 @@ export const trashedTaskSchema = z.strictObject({
   version: taskVersion,
   title: shortText,
   ...schedule,
+  endTime,
   assigneeId: taskAssignmentSchema.shape.assigneeId,
   expiresAt: z.iso.datetime(),
 }).refine(validSchedule);

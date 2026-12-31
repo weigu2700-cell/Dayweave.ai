@@ -23,6 +23,7 @@ const summary = {
   title: tasks.title,
   date: tasks.date,
   time: tasks.time,
+  endTime: tasks.endTime,
   category: tasks.category,
   completed: tasks.completed,
   assigneeId: tasks.assigneeId,
@@ -31,10 +32,15 @@ const summary = {
   weekly: tasks.weekly,
 };
 
-// 无重复或待确认交接时省略对应字段，保留旧响应结构。
-function publicTask<T extends { weekly: FamilyTask['weekly']; handoffTo?: MemberId | null }>(row: T) {
-  const { weekly, handoffTo, ...task } = row;
-  return { ...task, ...(weekly && { weekly }), ...(handoffTo && { handoffTo }) };
+// 省略未使用的可选字段，保留旧响应结构。
+function publicTask<T extends { weekly: FamilyTask['weekly']; handoffTo?: MemberId | null; endTime: string | null }>(row: T) {
+  const { weekly, handoffTo, endTime, ...task } = row;
+  return { ...task, ...(endTime && { endTime }), ...(weekly && { weekly }), ...(handoffTo && { handoffTo }) };
+}
+
+// 旧客户端不传结束时间时保留原值，若与新起点不兼容，要求重新核对。
+function incompatibleStart(change: { time: string | null; endTime?: string | null | undefined }, end: string | null) {
+  return change.endTime === undefined && end !== null && (change.time === null || change.time >= end);
 }
 
 function byOccurrence(a: FamilyTask, b: FamilyTask) {
@@ -81,6 +87,7 @@ export class DrizzleTasksRepository {
         title: tasks.title,
         date: tasks.date,
         time: tasks.time,
+        endTime: tasks.endTime,
         assigneeId: tasks.assigneeId,
         weekly: tasks.weekly,
         expiresAt: expiresAt.mapWith((value: string) => new Date(value).toISOString()),
@@ -133,7 +140,7 @@ export class DrizzleTasksRepository {
     const dates = weeklyCount ? weeklyDates(date, weeklyCount) : [date];
     const seriesId = weeklyCount ? randomUUID() : null;
     const [first, ...rest] = dates.map((day, index) => ({
-      familyId, title, category, date: day, time,
+      familyId, title, category, date: day, time, endTime: input.endTime,
       assigneeId: taskAssigneeAt(input, index),
       steps: steps.map((item) => ({ stepId: randomUUID(), title: item, done: false })),
       weekly: seriesId ? { seriesId, index: index + 1, count: dates.length } : null,
@@ -206,33 +213,39 @@ export class DrizzleTasksRepository {
   }
 
   async setWeeklyTime(familyId: FamilyId, changes: WeeklyTimeChange) {
-    const versions = new Map(changes.map(({ taskId, version }) => [taskId, version]));
+    const inputs = new Map(changes.map((change) => [change.taskId, change]));
     const target = and(
       eq(tasks.familyId, familyId),
-      inArray(tasks.taskId, [...versions.keys()]),
+      inArray(tasks.taskId, [...inputs.keys()]),
       isNull(tasks.deletedAt),
       isNotNull(tasks.date),
       eq(tasks.completed, false),
     );
     // 普通勾选不推进编辑版本。等待行锁后，仍需核对全部目标是否可改。
     const rows = await this.db
-      .select({ id: tasks.taskId, version: tasks.version, weekly: tasks.weekly })
+      .select({ id: tasks.taskId, version: tasks.version, weekly: tasks.weekly, endTime: tasks.endTime })
       .from(tasks)
       .where(target)
       .orderBy(tasks.taskId)
       .for('update');
     const seriesId = rows[0]?.weekly?.seriesId;
 
-    if (!seriesId || rows.length !== changes.length || rows.some((row) =>
-      row.weekly?.seriesId !== seriesId || versions.get(row.id) !== row.version
-    )) {
+    if (!seriesId || rows.length !== changes.length || rows.some((row) => {
+      const input = inputs.get(row.id);
+      return !input || row.weekly?.seriesId !== seriesId || input.version !== row.version ||
+        incompatibleStart(input, row.endTime);
+    })) {
       return;
     }
 
     const times = changes.map(({ taskId, time }) => sql`when ${taskId} then ${time}`);
+    const ends = changes.map(({ taskId, endTime }) =>
+      sql`when ${taskId} then ${endTime === undefined ? tasks.endTime : endTime}`,
+    );
     const saved = await this.db
       .update(tasks)
       .set({
+        endTime: sql`case ${tasks.taskId} ${sql.join(ends, sql` `)} end`,
         time: sql`case ${tasks.taskId} ${sql.join(times, sql` `)} end`,
         version: sql`${tasks.version} + 1`,
         removedSteps: [],
@@ -266,7 +279,7 @@ export class DrizzleTasksRepository {
     if ('version' in change) {
       // 在成员事务里锁住当前版本，区分家庭内的并发编辑和不可见的记事。
       const [current] = await this.db
-        .select({ version: tasks.version, steps: tasks.steps, removedSteps: tasks.removedSteps })
+        .select({ version: tasks.version, steps: tasks.steps, removedSteps: tasks.removedSteps, endTime: tasks.endTime })
         .from(tasks)
         .where(target)
         .for('update');
@@ -275,7 +288,7 @@ export class DrizzleTasksRepository {
         return;
       }
 
-      if (change.version !== current.version) {
+      if (change.version !== current.version || ('time' in change && incompatibleStart(change, current.endTime))) {
         return 'conflict';
       }
 
