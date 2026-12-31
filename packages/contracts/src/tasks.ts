@@ -63,6 +63,17 @@ export type TaskChange = z.infer<typeof taskChangeSchema>;
 export const maxWeeklyCount = 12;
 const weeklyCount = z.int().min(2).max(maxWeeklyCount);
 
+const weeklyTimeEntry = z.strictObject({
+  taskId: z.uuid().toLowerCase(),
+  version: taskVersion,
+  time: schedule.time,
+});
+
+// 撤销时每次安排可能需要恢复不同的钟点。
+export const weeklyTimeSchema = z.array(weeklyTimeEntry).min(1).max(maxWeeklyCount)
+  .refine((changes) => new Set(changes.map(({ taskId }) => taskId)).size === changes.length);
+export type WeeklyTimeChange = z.infer<typeof weeklyTimeSchema>;
+
 export function weeklyDates(date: string | null, count: number): string[] {
   if (!date || !weeklyCount.safeParse(count).success || !taskDate.safeParse(date).success) {
     return [];

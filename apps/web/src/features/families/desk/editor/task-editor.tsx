@@ -10,6 +10,7 @@ import { Button } from "@base-ui/react/button";
 import { Dialog } from "@base-ui/react/dialog";
 import { ArrowRight, CalendarDays, NotebookPen, Pencil, X } from "lucide-react";
 import { type RefObject, useRef, useState } from "react";
+import { WeeklyTime, type Retime } from "./weekly-time";
 import { stepChanges } from "./step-changes";
 import { AdjustmentBar } from "./adjustment-bar";
 import { ConfirmAction } from "@dayweave/ui/web/confirm-action";
@@ -70,8 +71,12 @@ function QuickDates({ today, date, choose }: {
   );
 }
 
-export function TaskEditor({ move, changed, open, item, today, finalFocus, people, busy, save, suggest, close, locate }: {
+export function TaskEditor({ items, retime, scope, onScope, move, changed, open, item, today, finalFocus, people, busy, save, suggest, close, locate }: {
   today: string;
+  items: Item[];
+  retime?: Retime;
+  scope: string;
+  onScope: (scope: string) => void;
   finalFocus?: RefObject<HTMLElement | null>;
   changed: boolean;
   move?: TaskTrash["move"];
@@ -92,6 +97,10 @@ export function TaskEditor({ move, changed, open, item, today, finalFocus, peopl
   const form = useRef<HTMLFieldSetElement>(null);
   const parsed = taskEditSchema.safeParse(draft);
   const preview = changes(item, parsed.data ?? draft, people, t);
+
+  const batch = scope === "following" || scope === "series";
+  const timeChanged = draft.time !== (item.time ?? null);
+  const timeOnly = parsed.success && preview.length === (timeChanged ? 1 : 0);
 
   async function submit() {
     if (!parsed.success) {
@@ -127,14 +136,27 @@ export function TaskEditor({ move, changed, open, item, today, finalFocus, peopl
           <NotebookPen size={16} aria-hidden />{t("details")}
           {item.weekly && (
             <span className="rounded-md bg-blue-50 px-2 py-1 text-xs text-blue-700">
-              {t("occurrence", item.weekly)} · {t("onlyThis")}
+              {t("occurrence", item.weekly)}
             </span>
           )}
         </Dialog.Title>
+        {item.weekly && retime && (
+          <select aria-label={t("timeScope")} disabled={busy} value={scope}
+            className="ml-auto mr-3 h-8 w-auto cursor-pointer rounded-lg border border-slate-200 bg-white px-2 text-[13px] font-medium text-blue-700 hover:bg-blue-50"
+            onChange={(event) => onScope(event.target.value)}>
+            <option value="details">{t("onlyThis")}</option>
+            <option value="following" disabled={!timeOnly}>{t("followingTime")}</option>
+            <option value="series" disabled={!timeOnly}>{t("seriesTime")}</option>
+          </select>
+        )}
         <Dialog.Close aria-label={t("close")}
           className="-mr-2 grid size-8 min-h-0 place-items-center rounded-lg bg-transparent p-0 text-slate-500 enabled:hover:bg-slate-100"><X size={18} /></Dialog.Close>
       </header>
-      <div className="min-h-0 overflow-y-auto overscroll-contain">
+      {batch && retime && item.weekly && (
+        <WeeklyTime item={item} weekly={item.weekly} items={items} following={scope === "following"}
+          initialTime={draft.time} busy={busy} save={retime} close={close} />
+      )}
+      <div hidden={batch} className="min-h-0 overflow-y-auto overscroll-contain">
         <fieldset ref={form} disabled={busy} className="grid min-w-0 gap-4 px-6 pt-2 pb-5">
           <label className={`${styles.title} flex cursor-text items-center gap-2 text-slate-400`}>
             <textarea rows={1} aria-label={t("taskTitle")} title={draft.title} placeholder={t("taskTitle")} value={draft.title}
@@ -179,8 +201,8 @@ export function TaskEditor({ move, changed, open, item, today, finalFocus, peopl
           )}
         </fieldset>
       </div>
-      {warning && <p role="alert" className="px-6 pb-2">{typeof warning === "number" ? t("stepError", { index: warning }) : t(warning)}</p>}
-      <footer className="flex items-center gap-2 border-t border-slate-100 px-6 py-4 max-[560px]:flex-wrap max-[560px]:px-4">
+      {!batch && warning && <p role="alert" className="px-6 pb-2">{typeof warning === "number" ? t("stepError", { index: warning }) : t(warning)}</p>}
+      <footer hidden={batch} className="flex items-center gap-2 border-t border-slate-100 px-6 py-4 max-[560px]:flex-wrap max-[560px]:px-4">
         <button className={`${secondary} mr-auto -ml-2 px-2 text-slate-500 tabular-nums`} onClick={locate} title={item.date ?? t("unscheduled")}>
           <CalendarDays size={15} aria-hidden />
           {item.date ? t("originalDate") : t("unscheduled")}

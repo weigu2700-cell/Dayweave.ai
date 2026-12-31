@@ -11,7 +11,7 @@ async function client(app: NestFastifyApplication, userId: UserId) {
   return (
     method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
     url: string,
-    payload?: Record<string, unknown>,
+    payload?: Record<string, unknown> | Record<string, unknown>[],
   ) => app.inject({ method, url, headers, ...(payload && { payload }) });
 }
 

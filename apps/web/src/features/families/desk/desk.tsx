@@ -27,6 +27,7 @@ type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
   people: Person[];
   today: string;
   edit?: EditTask;
+  retime?: ComponentProps<typeof TaskEditor>["retime"];
   trash?: TaskTrash;
   suggest?: ComponentProps<typeof TaskEditor>["suggest"];
   undo?: ReactNode;
@@ -37,7 +38,7 @@ type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
   logout?: () => void;
 };
 
-export function Desk({ note, trash, stale, title, items, today, people, busy, generate, save, change, step, edit, suggest, undo, updateDemo, controls, logout }: Props) {
+export function Desk({ note, trash, stale, title, items, today, people, busy, generate, save, change, step, edit, retime, suggest, undo, updateDemo, controls, logout }: Props) {
   const { t, locale } = useText();
   const names = categoryLabels(t);
   const demo = !!updateDemo;
@@ -182,6 +183,7 @@ export function Desk({ note, trash, stale, title, items, today, people, busy, ge
             <TrashPopup trash={trash} busy={busy} people={people} />
           ) : detail && edit ? (
             <TaskEditor today={today} move={trash?.move}
+              items={items} retime={retime} scope={panel} onScope={setPanel}
               finalFocus={leftOverdue ? headingRef : undefined}
               changed={items.some((task) => task.taskId === detail.taskId && task.version !== detail.version)}
               open={!!panel} key={detail.taskId} item={detail} busy={busy} people={people} save={edit}

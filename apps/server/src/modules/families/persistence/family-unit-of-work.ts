@@ -8,6 +8,7 @@ import type {
   CreateTaskRequest,
   TaskAssignment,
   TaskTrashChange,
+  WeeklyTimeChange,
   TrashedTask,
   TaskChange as TaskPatch,
   FamilySummary,
@@ -101,6 +102,7 @@ export interface FamilyTasksRepository {
   list(familyId: FamilyId): Promise<FamilyTask[]>;
   create(familyId: FamilyId, draft: CreateTaskRequest, user: UserId): Promise<FamilyTask | FamilyTask[] | undefined>;
   replay(familyId: FamilyId, draft: CreateTaskRequest, user: UserId): Promise<FamilyTask | FamilyTask[] | undefined>;
+  setWeeklyTime(familyId: FamilyId, changes: WeeklyTimeChange): Promise<FamilyTask[] | undefined>;
   setStep(
     familyId: FamilyId,
     taskId: string,

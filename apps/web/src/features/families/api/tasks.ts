@@ -1,5 +1,6 @@
 import { taskAdjustmentRequestSchema, taskAdjustmentSchema, taskTrashChangeSchema, trashedTaskSchema } from "@dayweave/contracts";
 import { familyTaskSchema, generatedTaskDraftSchema, generateTaskDraftRequestSchema, type CreateTaskRequest, type TaskChange } from "@dayweave/contracts";
+import { weeklyTimeSchema, type WeeklyTimeChange } from "@dayweave/contracts";
 import type { FamilyId } from "@dayweave/contracts/identifiers";
 import { ApiError, request } from "@/lib/http/client";
 
@@ -62,6 +63,24 @@ export function taskApi(token: string, familyId: FamilyId) {
       }
 
       return tasks;
+    },
+
+    async retime(changes: WeeklyTimeChange) {
+      const body = weeklyTimeSchema.parse(changes);
+      const data = await request(path + "/weekly-time", "PATCH", body, token);
+      const saved = familyTaskSchema.array().length(body.length).parse(data);
+      const byId = new Map(saved.map((task) => [task.taskId, task]));
+      const seriesId = saved[0].weekly?.seriesId;
+
+      for (const { taskId, version, time } of body) {
+        const task = byId.get(taskId);
+
+        if (!task?.weekly || task.weekly.seriesId !== seriesId || task.version !== version + 1 || task.time !== time) {
+          throw new Error("Invalid weekly time response");
+        }
+      }
+
+      return byId;
     },
 
     async setStep(taskId: string, stepId: string, done: boolean) {
