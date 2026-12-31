@@ -7,6 +7,8 @@ import type {
   FamilyTask,
   CreateTask,
   TaskAssignment,
+  TaskTrashChange,
+  TrashedTask,
   TaskChange as TaskPatch,
   FamilySummary,
 } from '@dayweave/contracts';
@@ -89,6 +91,13 @@ export interface FamilyInvitationsRepository {
 export type TaskChange = TaskPatch | TaskAssignment;
 
 export interface FamilyTasksRepository {
+  trash(familyId: FamilyId, memberId: MemberId): Promise<TrashedTask[]>;
+  move(
+    familyId: FamilyId,
+    memberId: MemberId,
+    taskId: string,
+    change: TaskTrashChange,
+  ): Promise<FamilyTask | 'conflict' | undefined>;
   list(familyId: FamilyId): Promise<FamilyTask[]>;
   create(familyId: FamilyId, draft: CreateTask): Promise<FamilyTask>;
   setStep(

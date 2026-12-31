@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import type { CreateTask } from '@dayweave/contracts';
-import type { FamilyId } from '@dayweave/contracts/identifiers';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import type { CreateTask, TaskTrashChange } from '@dayweave/contracts';
+import type { FamilyId, MemberId } from '@dayweave/contracts/identifiers';
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { TaskChange } from '../persistence/family-unit-of-work.js';
 import { familyTasks as tasks } from '../../../database/schema/families.js';
@@ -18,6 +18,15 @@ const summary = {
   steps: tasks.steps,
 };
 
+const expiresAt = sql`${tasks.deletedAt} + interval '720 hours'`;
+
+function visibleTrash(member: MemberId) {
+  return and(
+    sql`${member}::uuid = ANY(${tasks.trashMembers})`,
+    sql`${expiresAt} > clock_timestamp()`,
+  );
+}
+
 export class DrizzleTasksRepository {
   constructor(private readonly db: NodePgDatabase) {}
 
@@ -25,8 +34,59 @@ export class DrizzleTasksRepository {
     return this.db
       .select(summary)
       .from(tasks)
-      .where(eq(tasks.familyId, familyId))
+      .where(and(eq(tasks.familyId, familyId), isNull(tasks.deletedAt)))
       .orderBy(desc(tasks.createdAt), desc(tasks.taskId));
+  }
+
+  trash(familyId: FamilyId, member: MemberId) {
+    return this.db
+      .select({
+        taskId: tasks.taskId,
+        version: tasks.version,
+        title: tasks.title,
+        date: tasks.date,
+        time: tasks.time,
+        assigneeId: tasks.assigneeId,
+        expiresAt: expiresAt.mapWith((value: string) => new Date(value).toISOString()),
+      })
+      .from(tasks)
+      .where(and(eq(tasks.familyId, familyId), visibleTrash(member)))
+      .orderBy(desc(tasks.deletedAt), desc(tasks.taskId));
+  }
+
+  async move(familyId: FamilyId, member: MemberId, taskId: string, change: TaskTrashChange) {
+    const target = and(
+      eq(tasks.familyId, familyId),
+      eq(tasks.taskId, taskId),
+      change.trashed ? isNull(tasks.deletedAt) : visibleTrash(member),
+    );
+    const [current] = await this.db
+      .select({ version: tasks.version })
+      .from(tasks)
+      .where(target)
+      .for('update');
+
+    if (!current) {
+      return;
+    }
+
+    if (current.version !== change.version) {
+      return 'conflict';
+    }
+
+    // 快照只记录本次在户身份。等到行锁后重新核对期限，防止排队期间过期。
+    const audience = sql`ARRAY(SELECT id FROM family_members
+      WHERE family_id = ${familyId} AND user_id IS NOT NULL AND removed_at IS NULL)`;
+    const [task] = await this.db
+      .update(tasks)
+      .set({
+        deletedAt: change.trashed ? sql`clock_timestamp()` : null,
+        trashMembers: change.trashed ? audience : null,
+        version: current.version + 1,
+      })
+      .where(target)
+      .returning(summary);
+    return task;
   }
 
   async create(familyId: FamilyId, { steps = [], ...draft }: CreateTask) {
@@ -50,6 +110,7 @@ export class DrizzleTasksRepository {
         and(
           eq(tasks.familyId, familyId),
           eq(tasks.taskId, taskId),
+          isNull(tasks.deletedAt),
           sql`jsonb_array_length(${tasks.steps}) > ${index}`,
         ),
       )
@@ -58,7 +119,7 @@ export class DrizzleTasksRepository {
   }
 
   async update(familyId: FamilyId, taskId: string, change: TaskChange) {
-    const target = and(eq(tasks.familyId, familyId), eq(tasks.taskId, taskId));
+    const target = and(eq(tasks.familyId, familyId), eq(tasks.taskId, taskId), isNull(tasks.deletedAt));
 
     let values: Partial<typeof tasks.$inferInsert> = change;
 

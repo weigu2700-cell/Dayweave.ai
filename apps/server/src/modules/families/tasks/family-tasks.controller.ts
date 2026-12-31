@@ -1,6 +1,7 @@
 import {
   createTaskSchema,
   taskAssignmentSchema,
+  taskTrashChangeSchema,
   taskChangeSchema,
   maxTaskSteps,
   taskStepChangeSchema,
@@ -34,6 +35,26 @@ export class FamilyTasksController {
   @Get()
   list(@Req() req: AuthenticatedRequest, @Param('familyId') family: string) {
     return this.tasks.list(req.session.userId, family);
+  }
+
+  @Get('trash')
+  trash(@Req() req: AuthenticatedRequest, @Param('familyId') family: string) {
+    return this.tasks.trash(req.session.userId, family);
+  }
+
+  @Patch(':taskId/trash')
+  move(
+    @Req() req: AuthenticatedRequest,
+    @Param('familyId') family: string,
+    @Param('taskId') taskId: string,
+  ) {
+    const change = taskTrashChangeSchema.safeParse(req.body);
+
+    if (!change.success || !z.uuid().safeParse(taskId).success) {
+      throw new BadRequestException();
+    }
+
+    return this.tasks.move(req.session.userId, family, taskId, change.data);
   }
 
   @Post()

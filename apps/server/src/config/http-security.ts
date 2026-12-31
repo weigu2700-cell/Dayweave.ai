@@ -36,7 +36,11 @@ function familyMethods(path: string) {
     return ['GET', 'HEAD', 'PATCH'];
   }
 
-  if (/^\/api\/families\/[^/]+\/tasks\/[^/]+(?:\/assignee|\/steps\/[^/]+)?$/.test(path)) {
+  if (/^\/api\/families\/[^/]+\/tasks\/trash$/.test(path)) {
+    return ['GET', 'HEAD'];
+  }
+
+  if (/^\/api\/families\/[^/]+\/tasks\/[^/]+(?:\/assignee|\/trash|\/steps\/[^/]+)?$/.test(path)) {
     return ['PATCH'];
   }
 

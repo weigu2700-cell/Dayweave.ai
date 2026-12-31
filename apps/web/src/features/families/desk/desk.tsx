@@ -12,7 +12,8 @@ import { Navigation } from "./navigation/navigation";
 import { TaskEditor, type EditTask } from "./editor/task-editor";
 import { SpaceMenu } from "./navigation/space-menu";
 import { TaskTiles } from "./tasks/task-tiles";
-import type { Category, Item, Person } from "./types";
+import { TrashPopup } from "./tasks/trash-popup";
+import type { Category, Item, Person, TaskTrash } from "./types";
 import { deskView, viewName } from "./view";
 import styles from "./desk.module.css";
 import motion from "./shared/motion.module.css";
@@ -25,6 +26,7 @@ type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
   people: Person[];
   today: string;
   edit?: EditTask;
+  trash?: TaskTrash;
   suggest?: ComponentProps<typeof TaskEditor>["suggest"];
   undo?: ReactNode;
   change: (item: Item, completed: boolean) => void;
@@ -34,7 +36,7 @@ type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
   logout?: () => void;
 };
 
-export function Desk({ note, stale, title, items, today, people, busy, generate, save, change, step, edit, suggest, undo, updateDemo, controls, logout }: Props) {
+export function Desk({ note, trash, stale, title, items, today, people, busy, generate, save, change, step, edit, suggest, undo, updateDemo, controls, logout }: Props) {
   const { t, locale } = useText();
   const names = categoryLabels(t);
   const demo = !!updateDemo;
@@ -50,6 +52,11 @@ export function Desk({ note, stale, title, items, today, people, busy, generate,
   const day = new Date(date + "T12:00:00");
   const person = people.find((p) => p.id === selected);
   const heading = category ? names[category] : person?.name ?? t(viewName(selected) ?? "schedule");
+
+  if (panel === "details" && detail && !items.some((task) => task.taskId === detail.taskId)) {
+    setPanel("");
+    setDetail(undefined);
+  }
 
   function choose(key: string) {
     if (window.matchMedia("(width < 1040px)").matches) {
@@ -138,8 +145,10 @@ export function Desk({ note, stale, title, items, today, people, busy, generate,
       <Dialog.Root open={!!panel} onOpenChange={(open) => !open && setPanel("")}>
         <Dialog.Portal>
           <Dialog.Backdrop className={`${motion.backdrop} fixed inset-0 z-20 bg-slate-900/20 backdrop-blur-[2px]`} />
-          {detail && edit ? (
-            <TaskEditor changed={items.some((task) => task.taskId === detail.taskId && task.version !== detail.version)}
+          {panel === "trash" && trash ? (
+            <TrashPopup trash={trash} busy={busy} people={people} />
+          ) : detail && edit ? (
+            <TaskEditor move={trash?.move} changed={items.some((task) => task.taskId === detail.taskId && task.version !== detail.version)}
               open={!!panel} key={detail.taskId} item={detail} busy={busy} people={people} save={edit}
               suggest={suggest} close={() => setPanel("")} locate={() => choose(detail.date ?? "unscheduled")} />
           ) : (

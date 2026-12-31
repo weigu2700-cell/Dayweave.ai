@@ -44,6 +44,8 @@ In this simulated draft, DayWeave has turned “tomorrow” into a date and pick
 
 **Who can see my tasks?** Everyone in the family can read saved family tasks and the shared note, regardless of the assignee. The signed-in dashboard checks for updates every 30 seconds while visible and when you return. Offline data may be stale. The dashboard clears family content when it detects that access has ended.
 
+**Deleted a task by mistake?** Open Trash in the sidebar. Only members with accounts who belonged to the family at deletion and stayed in it can view and restore that task for 30 days. Restoring makes it visible to everyone currently in the family, including new members.
+
 <details>
 <summary>What does the AI see? Can I use DayWeave without it?</summary>
 

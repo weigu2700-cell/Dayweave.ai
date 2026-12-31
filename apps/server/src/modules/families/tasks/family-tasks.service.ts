@@ -1,4 +1,4 @@
-import type { CreateTask } from '@dayweave/contracts';
+import type { CreateTask, TaskTrashChange } from '@dayweave/contracts';
 import type { UserId } from '@dayweave/contracts/identifiers';
 import {
   BadRequestException,
@@ -17,6 +17,28 @@ export class FamilyTasksService {
     return this.members.withMember(userId, family, (tx, id) =>
       tx.tasks.list(id),
     );
+  }
+
+  trash(userId: UserId, family: string) {
+    return this.members.withMember(userId, family, (tx, id, member) =>
+      tx.tasks.trash(id, member),
+    );
+  }
+
+  move(userId: UserId, family: string, taskId: string, change: TaskTrashChange) {
+    return this.members.withMember(userId, family, async (tx, id, member) => {
+      const task = await tx.tasks.move(id, member, taskId, change);
+
+      if (!task) {
+        throw new NotFoundException();
+      }
+
+      if (task === 'conflict') {
+        throw new ConflictException();
+      }
+
+      return task;
+    });
   }
 
   create(userId: UserId, family: string, draft: CreateTask) {
