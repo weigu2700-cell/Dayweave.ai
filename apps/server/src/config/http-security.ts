@@ -32,6 +32,10 @@ function familyMethods(path: string) {
     return ['DELETE'];
   }
 
+  if (/^\/api\/families\/[^/]+\/polls\/[^/]+\/task$/.test(path)) {
+    return ['POST'];
+  }
+
   if (/^\/api\/families\/[^/]+\/polls\/[^/]+$/.test(path)) {
     return ['PATCH'];
   }

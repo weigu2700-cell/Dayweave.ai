@@ -69,6 +69,25 @@ test("出游日期单选可改，未投计入待协调，结束后显示并列�
     await expect(button(guest, "发起投票")).toBeEnabled();
     await expect(guest.getByText("1 票", { exact: true })).toHaveCount(2);
     await expect(guest.getByRole("radio", { name: /2027-04-04/ })).toBeDisabled();
+    await expect(button(guest, "转为安排")).toHaveCount(0);
+    await button(owner, "转为安排").click();
+    await expect(button(owner, "确认创建")).toBeDisabled();
+    await owner.getByLabel("安排日期", { exact: true }).selectOption("2027-04-04");
+    const preview = owner.getByRole("form", { name: "转为安排" });
+    const assignee = preview.getByLabel("负责人", { exact: true });
+    await assignee.selectOption({ label: "小满" });
+    await owner.route("**/polls/*/task", (route) => route.fulfill({ status: 404 }), { times: 2 });
+    await owner.route("**/polls", (route) => route.fulfill({ status: 503 }), { times: 1 });
+    await button(owner, "确认创建").click();
+    await expect(owner.getByText("投票未能同步")).toBeVisible();
+    await button(owner, "确认创建").click();
+    await expect(owner.getByText("负责人已失效，请重新选择。")).toBeVisible();
+    await expect(preview.getByLabel("安排日期")).toHaveValue("2027-04-04");
+    await assignee.selectOption("");
+    await button(owner, "确认创建").click();
+    await expect(owner.getByText("已转为安排", { exact: true })).toBeVisible();
+    await focusDesk(guest);
+    await expect(guest.getByText("已转为安排", { exact: true })).toBeVisible();
     await guest.getByRole("combobox", { name: "语言" }).selectOption("en");
     await expect(guest.getByText("Tied", { exact: true })).toHaveCount(2);
   } finally {

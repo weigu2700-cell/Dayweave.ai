@@ -174,6 +174,7 @@ export const familyTasks = pgTable(
       'task_handoff_state',
       sql`${t.handoffTo} IS NULL OR (${t.assigneeId} IS NOT NULL AND ${t.assigneeId} <> ${t.handoffTo} AND NOT ${t.completed} AND ${t.deletedAt} IS NULL)`,
     ),
+    unique('family_task_identity').on(t.familyId, t.taskId),
     index('family_task_order').on(t.familyId, t.createdAt, t.taskId),
     check(
       'task_time_requires_date',

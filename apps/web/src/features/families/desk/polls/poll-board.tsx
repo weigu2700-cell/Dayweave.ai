@@ -6,15 +6,15 @@ import { useText } from "@/lib/i18n/language";
 import motion from "../shared/motion.module.css";
 import { PollCard } from "./poll-card";
 import { PollForm } from "./poll-form";
+import type { Scheduling } from "./poll-schedule";
 
-type Props = {
+type Props = Scheduling & {
   polls: FamilyPoll[];
-  busy: boolean;
   create: (draft: CreatePoll) => Promise<boolean>;
   change: (id: string, change: PollChange) => Promise<boolean>;
 };
 
-export function PollBoard({ polls, busy, create, change }: Props) {
+export function PollBoard({ polls, busy, create, change, people, schedule }: Props) {
   const { t } = useText();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -40,7 +40,7 @@ export function PollBoard({ polls, busy, create, change }: Props) {
         </Collapsible.Panel>
       </Collapsible.Root>
       {polls.map((poll) => (
-        <PollCard key={poll.pollId} poll={poll} busy={busy} change={change} />
+        <PollCard key={poll.pollId} poll={poll} busy={busy} change={change} people={people} schedule={schedule} />
       ))}
     </div>
   );

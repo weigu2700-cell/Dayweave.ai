@@ -189,7 +189,8 @@ export function Desk({ votes, note, trash, stale, title, items, today, people, b
                 </div>
               )}
               {votes?.polls ? (
-                <PollBoard polls={votes.polls} busy={busy || votes.busy} create={votes.create} change={votes.change} />
+                <PollBoard polls={votes.polls} busy={busy || votes.busy} create={votes.create} change={votes.change}
+                  people={people} schedule={votes.schedule} />
               ) : !votes?.error && <p role="status">{t("loading")}</p>}
               {(visible.length > 0 || votes?.polls?.length === 0) && (
                 <HandoffList items={visible} viewer={people[0].id} busy={busy} inspect={inspect} />

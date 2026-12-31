@@ -40,10 +40,10 @@ export class DrizzlePollsRepository {
     return poll;
   }
 
-  async save(familyId: FamilyId, { pollId, votes, closed }: StoredPoll) {
+  async save(familyId: FamilyId, { pollId, votes, closed, scheduledTaskId }: StoredPoll) {
     const [saved] = await this.db
       .update(polls)
-      .set({ votes, closed })
+      .set({ votes, closed, scheduledTaskId })
       .where(target(familyId, pollId))
       .returning();
     assert(saved, '已锁定的投票更新未返回记录');
