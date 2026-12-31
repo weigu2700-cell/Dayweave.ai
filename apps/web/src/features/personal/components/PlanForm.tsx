@@ -2,12 +2,12 @@ import { useMemo, useRef, useState, type FormEvent, type RefObject } from "react
 import { Check, Clock3, Plus } from "lucide-react";
 import { createPersonalPlan, type NewPersonalPlan, type PersonalPlan } from "@dayweave/contracts/personal-plans";
 import { useText } from "@/lib/i18n/language";
-import { addPlan, changePlan } from "./api";
-import { recipientLabels, scopeLabel } from "./share-labels";
-import type { usePlans } from "./use-plans";
+import { addPlan, changePlan } from "../api/plans";
+import { recipientLabels, scopeLabel } from "../utils/shareLabels";
+import type { PlanState } from "../hooks/usePlans";
 
 type Props = {
-  state: ReturnType<typeof usePlans>;
+  state: PlanState;
   editing?: PersonalPlan;
   moveTo?: string;
   selected?: string;

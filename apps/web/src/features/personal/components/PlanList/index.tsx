@@ -1,22 +1,12 @@
 import { CalendarDays, CircleCheck, ListTodo, Clock3, ChevronRight } from "lucide-react";
-import type { PersonalPlan, PlanSharing } from "@dayweave/contracts/personal-plans";
+import type { PersonalPlan } from "@dayweave/contracts/personal-plans";
 import { Tick } from "@dayweave/ui/web/tick";
-import { PlanActions } from "./plan-actions";
+import { PlanActions } from "./PlanActions";
 import { useText } from "@/lib/i18n/language";
-import { recipientLabels } from "./share-labels";
+import { recipientLabels } from "../../utils/shareLabels";
 import { usePageActivity } from "@/lib/hooks/use-page-activity";
 import { useState } from "react";
-import type { usePlans } from "./use-plans";
-
-export type ListProps = {
-  daily: boolean;
-  searching: boolean;
-  later: () => void;
-  today: string;
-  groups: Map<string, PlanSharing["plans"]>;
-  state: ReturnType<typeof usePlans>;
-  open: (panel: (PersonalPlan & { moveTo?: string }) | { share: string }) => void;
-};
+import type { ListProps } from "./types";
 
 function localMinute() {
   return new Date().toTimeString().slice(0, 5);

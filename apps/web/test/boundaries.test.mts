@@ -10,7 +10,7 @@ test("route and feature boundaries apply to aliases and relative imports", async
     return result.messages.map((message) => message.ruleId);
   }
 
-  const api = "src/features/personal/api.ts";
+  const api = "src/features/personal/api/plans.ts";
   assert.deepEqual(await rules(api, 'fetch("/api");'), ["no-restricted-globals"]);
   assert.deepEqual(await rules(api, 'window.fetch("/api");'), ["no-restricted-properties"]);
   assert.deepEqual(await rules(api, 'globalThis.fetch("/api");'), ["no-restricted-properties"]);
@@ -21,6 +21,26 @@ test("route and feature boundaries apply to aliases and relative imports", async
   assert.deepEqual(await rules("src/app/api.ts", "export {};"), ["no-restricted-syntax"]);
   assert.deepEqual(await rules("src/lib/api.ts", 'import "@/app/layout";'), restricted);
   assert.deepEqual(await rules("src/app/tool.mts", "export {};"), ["no-restricted-syntax"]);
+  const personal = "src/features/personal";
+  const entry = `${personal}/index.tsx`;
+  const form = `${personal}/components/PlanForm.tsx`;
+  const state = `${personal}/hooks/usePlans.ts`;
+  const route = "src/app/(dashboard)/personal/page.tsx";
+  assert.deepEqual(await rules(route, 'import "@/features/personal";'), []);
+  assert.deepEqual(await rules(route, 'import "@/features/personal/components/PlanList";'), restricted);
+  assert.deepEqual(await rules(api, 'import "../hooks/usePlans";'), restricted);
+  assert.deepEqual(await rules(state, 'import "../api/plans";'), []);
+  assert.deepEqual(await rules(state, 'import "../components/PlanForm";'), restricted);
+  assert.deepEqual(await rules(`${personal}/utils/planViews.ts`, 'import "../api/plans";'), restricted);
+  assert.deepEqual(await rules(entry, 'import "./components/GoalBoard";'), []);
+  assert.deepEqual(await rules(entry, 'import "./components/GoalBoard/GoalForm";'), restricted);
+  assert.deepEqual(await rules(form, 'import "./GoalBoard/GoalForm";'), restricted);
+  assert.deepEqual(await rules(form, 'import "../index";'), restricted);
+  const list = `${personal}/components/PlanList/index.tsx`;
+  assert.deepEqual(await rules(list, 'import "./PlanActions";'), []);
+  assert.deepEqual(await rules(list, 'import "../GoalBoard/GoalForm";'), restricted);
+  assert.deepEqual(await rules(entry, 'import "./components/PlanList/PlanActions";'), restricted);
+
   const composer = "src/features/families/components/TaskBoard/Desk/Composer/index.tsx";
   assert.deepEqual(await rules(composer, 'import "../TaskEditor/index.module.css";'), restricted);
   assert.deepEqual(await rules(composer, 'import "../shared/motion.module.css";'), []);

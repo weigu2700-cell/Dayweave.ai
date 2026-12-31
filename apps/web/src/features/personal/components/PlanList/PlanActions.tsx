@@ -5,8 +5,8 @@ import type { PlanSharing } from "@dayweave/contracts/personal-plans";
 import { CalendarDays, CalendarPlus, Clock3, Ellipsis, Share2 } from "lucide-react";
 import { useState } from "react";
 import { useText } from "@/lib/i18n/language";
-import { changePlan } from "./api";
-import type { ListProps } from "./plan-list";
+import { changePlan } from "../../api/plans";
+import type { ListProps } from "./types";
 
 type Props = Pick<ListProps, "state" | "today" | "open"> & { plan: PlanSharing["plans"][number] };
 
