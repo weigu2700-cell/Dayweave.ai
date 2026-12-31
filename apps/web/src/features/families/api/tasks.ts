@@ -1,8 +1,9 @@
+import { needsFamilyAccessCheck } from "./access";
 import { taskAdjustmentRequestSchema, taskAdjustmentSchema, taskTrashChangeSchema, trashedTaskSchema } from "@dayweave/contracts";
 import { familyTaskSchema, generatedTaskDraftSchema, generateTaskDraftRequestSchema, type CreateTaskRequest, type TaskChange } from "@dayweave/contracts";
 import { taskHandoffSchema, type TaskHandoff, weeklyTimeSchema, type WeeklyTimeChange } from "@dayweave/contracts";
 import type { FamilyId } from "@dayweave/contracts/identifiers";
-import { ApiError, request } from "@/lib/http/client";
+import { request } from "@/lib/http/client";
 
 export function taskApi(token: string, familyId: FamilyId) {
   const path = `families/${familyId}/tasks`;
@@ -31,7 +32,7 @@ export function taskApi(token: string, familyId: FamilyId) {
       try {
         return await request(drafts, { token, method: "POST", body: input.data, schema: generatedTaskDraftSchema });
       } catch (error) {
-        if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
+        if (needsFamilyAccessCheck(error)) {
           throw error;
         }
 
