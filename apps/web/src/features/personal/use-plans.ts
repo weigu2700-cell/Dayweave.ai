@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { PersonalPlan } from "@dayweave/contracts/personal-plans";
+import type { PersonalPlan, PlanSharing } from "@dayweave/contracts/personal-plans";
 import { useRequiredSession } from "@/features/auth/session/session-provider";
 import { ApiError } from "@/lib/http/client";
 import type { Message } from "@/lib/i18n/messages";
@@ -7,19 +7,48 @@ import { getPlans } from "./api";
 
 export function usePlans() {
   const { token, onExpired } = useRequiredSession();
-  const [plans, setPlans] = useState<PersonalPlan[]>();
+  const [snapshot, setSnapshot] = useState<PlanSharing>();
+  const [available, setAvailable] = useState(false);
   const [error, setError] = useState<Message>();
   const [busy, setBusy] = useState(false);
   const generation = useRef(0);
+  const pending = useRef<PersonalPlan | undefined>(undefined);
+
+  function hideShares() {
+    generation.current++;
+    setAvailable(false);
+    const saved = pending.current;
+
+    setSnapshot((data) => {
+      if (!data) {
+        return;
+      }
+
+      const plans = data.plans.filter((item) => item.planId !== saved?.planId);
+
+      if (saved && !saved.trashedAt) {
+        plans.unshift({ ...saved, grants: [] });
+      }
+
+      return { plans, received: [], people: [] };
+    });
+  }
 
   async function refresh(signal?: AbortSignal) {
+    if (document.hidden) {
+      hideShares();
+      return;
+    }
+
     const id = ++generation.current;
 
     try {
       const items = await getPlans(token);
 
       if (!signal?.aborted && id === generation.current) {
-        setPlans(items);
+        pending.current = undefined;
+        setSnapshot(items);
+        setAvailable(true);
         setError(undefined);
         return true;
       }
@@ -27,13 +56,16 @@ export function usePlans() {
       if (cause instanceof ApiError && cause.status === 401) {
         onExpired();
       } else if (!signal?.aborted && id === generation.current) {
-        setError("plansUnavailable");
+        hideShares();
+        setError(pending.current ? "savedOffline" : "plansUnavailable");
       }
     }
   }
 
   const sync = useEffectEvent(async (signal: AbortSignal) => {
-    if (!busy && !document.hidden) {
+    if (document.hidden) {
+      hideShares();
+    } else if (!busy || pending.current) {
       await refresh(signal);
     }
   });
@@ -48,7 +80,16 @@ export function usePlans() {
     window.addEventListener("pageshow", update, options);
     document.addEventListener("visibilitychange", update, options);
 
-    return () => controller.abort();
+    const timer = window.setInterval(() => {
+      if (!document.hidden) {
+        update();
+      }
+    }, 30000);
+
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+    };
   }, []);
 
   async function save(send: () => Promise<PersonalPlan>, creating = false) {
@@ -58,23 +99,13 @@ export function usePlans() {
 
     setError(undefined);
     setBusy(true);
+    pending.current = undefined;
     generation.current++;
 
     try {
-      const saved = await send();
-      generation.current++;
-
-      setPlans((current = []) => {
-        if (saved.trashedAt) {
-          return current.filter((plan) => plan.planId !== saved.planId);
-        }
-
-        return current.some((plan) => plan.planId === saved.planId)
-          ? current.map((plan) => plan.planId === saved.planId ? saved : plan)
-          : [saved, ...current];
-      });
-
-      setError(undefined);
+      pending.current = await send();
+      // 分享范围与计划版本必须来自同一快照，不能用写入响应拼接旧授权。
+      await refresh();
       return true;
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) {
@@ -84,6 +115,7 @@ export function usePlans() {
           setError(creating ? "planConflict" : "planChanged");
         }
       } else {
+        await refresh();
         setError("unconfirmed");
       }
 
@@ -93,5 +125,8 @@ export function usePlans() {
     }
   }
 
-  return { plans, error, busy, token, save, refresh, onExpired, clearError: () => setError(undefined) };
+  return {
+    plans: snapshot?.plans, people: snapshot?.people ?? [], received: snapshot?.received ?? [],
+    available, error, busy, token, save, refresh, onExpired, clearError: () => setError(undefined),
+  };
 }
