@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import en from "../src/lib/i18n/en.json" with { type: "json" };
-import zh from "../src/lib/i18n/zh.json" with { type: "json" };
+import en from "../../src/lib/i18n/en.json" with { type: "json" };
+import zh from "../../src/lib/i18n/zh.json" with { type: "json" };
 
 test("中英文词条与插值参数一致", () => {
   const parameters = (text: string) => text.match(/{{\w+}}/g)?.sort() ?? [];

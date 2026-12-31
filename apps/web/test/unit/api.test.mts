@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ApiError } from "../src/lib/api/client.ts";
-import { login, restore, revokeSession, sendCode } from "../src/features/auth/api/session.ts";
+import { ApiError } from "../../src/lib/api/client.ts";
+import { login, restore, revokeSession, sendCode } from "../../src/features/auth/api/session.ts";
 
 test("login sends credentials only in JSON and rejects malformed sessions", async (t) => {
   const input = { email: "alex@example.test", code: "012345" };
