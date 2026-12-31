@@ -1443,6 +1443,7 @@ test("个人空间拒绝迟到的旧列表，同时保留旧请求的会话过�
   }
 
   await box.click();
+  await page.getByRole("button", { name: /^已完成/ }).click();
   await expect(box).toBeChecked();
   await expect(box).toBeEnabled();
   const delivered = page.waitForResponse(path);
@@ -1490,6 +1491,7 @@ test("个人计划写入冲突不自动重试，恢复页面时重新读取并�
   await expect(alert).toContainText("计划已变更");
   changed = true;
   resume.resolve();
+  await page.getByRole("button", { name: /^已完成/ }).click();
   await expect(box).toBeChecked();
   await expect(alert).toHaveCount(0);
   expect(writes).toBe(1);

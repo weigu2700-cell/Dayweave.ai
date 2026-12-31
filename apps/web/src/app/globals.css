@@ -81,9 +81,7 @@ main:has([data-desk], [data-space]) > header { display: none; }
   [data-space-dialog] { @apply rounded-2xl border-line p-6 shadow-[0_18px_72px_#192e5b24]; }
   [data-space-dialog] h2 { @apply text-[17px] font-semibold; }
   [data-space-dialog] header { @apply mb-3 border-b border-line pb-2; }
-}
 
-@layer components {
   .desk-landscape { background: url("/desk/cover.webp") center 62% / cover; }
   .family-start input { @apply mt-1.5 h-11 rounded-lg text-base placeholder:text-slate-500 focus:border-desk-blue; }
   :is([data-space], [data-space-dialog], .family-start) button:enabled:hover { @apply bg-blue-100; }
