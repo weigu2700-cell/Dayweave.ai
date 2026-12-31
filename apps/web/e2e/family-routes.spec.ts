@@ -1294,3 +1294,29 @@ test("每周安排需有首日，手选次数与日期不被生成、撤销或�
   await button(page, "Hide details").click();
   await expect(button(page, "Add 12 tasks")).toBeVisible();
 });
+
+test("轮值成员离组后保留草稿，切换语言、改回固定负责人仍可继续编辑", async ({ page }) => {
+  const me = { memberId: first.memberId, displayName: "小雨", role: "owner", hasAccount: true };
+  const child = { memberId: randomUUID(), displayName: "小星", role: "member", hasAccount: false };
+  const roster = [me, child];
+  await page.route(api + "/families/" + first.familyId + "/members", (route) => route.fulfill({ json: roster }));
+  await page.goto("/login");
+  await login(page);
+  await expect(button(page, "添加记事")).toBeEnabled();
+  await page.getByLabel("记事标题").fill("浇花");
+  await page.getByLabel("安排日期").fill("2028-02-29");
+  await page.getByLabel("重复安排").selectOption("3");
+  await page.getByLabel("负责人", { exact: true }).selectOption("rotation");
+  const order = page.getByRole("group", { name: "轮值顺序" });
+  await order.getByRole("button", { name: "小星", exact: true }).click();
+  await order.getByRole("button", { name: "小雨", exact: true }).click();
+  await button(page, "前移小雨").click();
+  await expect(page.getByRole("status").locator("time")).toContainText(["小雨", "小星", "小雨"]);
+  roster.pop();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(order).toContainText("请移除已离组的家人");
+  await page.getByRole("combobox", { name: "语言" }).selectOption("en");
+  await expect(page.getByLabel("Task title")).toHaveValue("浇花");
+  await page.getByLabel("Assignee", { exact: true }).selectOption(first.memberId);
+  await expect(button(page, "Add 3 tasks")).toBeVisible();
+});

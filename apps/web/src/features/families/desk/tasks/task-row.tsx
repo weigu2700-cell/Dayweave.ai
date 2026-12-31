@@ -2,7 +2,7 @@ import { useId } from "react";
 import { useText } from "@/lib/i18n/language";
 import { Tick } from "@dayweave/ui/web/tick";
 import { Repeat2, TriangleAlert } from "lucide-react";
-import { Avatar } from "../shared/avatar";
+import { TaskOwner } from "../shared/avatar";
 import type { Item } from "../types";
 import styles from "./task-tiles.module.css";
 
@@ -66,7 +66,7 @@ export function TaskRow({ item, overdueOn, busy, change, inspect, step }: RowPro
               name: item.person?.name ?? t("unassigned"),
             })}
           >
-            {item.person ? <Avatar person={item.person} size={24} /> : t("claim")}
+            {item.person ? <TaskOwner person={item.person} weekly={!!item.weekly} /> : t("claim")}
           </span>
         </button>
         <span id={description} className="sr-only">

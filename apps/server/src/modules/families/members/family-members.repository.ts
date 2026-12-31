@@ -5,7 +5,7 @@ import type {
   MemberId,
 } from '@dayweave/contracts/identifiers';
 import type { FamilyMemberSummary, FamilyRole } from '@dayweave/contracts';
-import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { alias } from 'drizzle-orm/pg-core';
 import {
@@ -82,12 +82,12 @@ export class DrizzleMembersRepository {
   async lockForUpdate(
     userId: UserId,
     familyId: FamilyId,
-    memberId: MemberId,
+    memberIds: MemberId[],
   ): Promise<{
     actor: FamilyMemberSummary | undefined;
-    target: FamilyMemberSummary | undefined;
+    members: Map<MemberId, FamilyMemberSummary>;
   }> {
-    // 改名和移除按相同顺序加锁，修改本人时仅锁一行。
+    // 改名、移除和分配均按成员 ID 加锁，轮值顺序不能改变锁序。
     const rows = await this.db
       .select({ member: memberSummary, userId: familyMembers.userId })
       .from(familyMembers)
@@ -95,14 +95,14 @@ export class DrizzleMembersRepository {
         and(
           eq(familyMembers.familyId, familyId),
           isNull(familyMembers.removedAt),
-          or(eq(familyMembers.userId, userId), eq(familyMembers.id, memberId)),
+          or(eq(familyMembers.userId, userId), inArray(familyMembers.id, memberIds)),
         ),
       )
       .orderBy(familyMembers.id)
       .for('update');
     return {
       actor: rows.find((row) => row.userId === userId)?.member,
-      target: rows.find((row) => row.member.memberId === memberId)?.member,
+      members: new Map(rows.map(({ member }) => [member.memberId, member])),
     };
   }
 

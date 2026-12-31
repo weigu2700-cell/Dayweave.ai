@@ -83,18 +83,36 @@ export function weeklyDates(date: string | null, count: number): string[] {
   return dates;
 }
 
+const rotationSchema = z.array(memberIdSchema).min(2).max(maxWeeklyCount)
+  .refine((ids) => new Set(ids).size === ids.length);
+
 export const createTaskSchema = taskFields.safeExtend({
   steps: z.array(shortText).max(maxTaskSteps).optional(),
   weeklyCount: weeklyCount.optional(),
-}).refine((draft) => !draft.weeklyCount || weeklyDates(draft.date, draft.weeklyCount).length > 0);
+  rotation: rotationSchema.optional(),
+}).refine((draft) => !draft.weeklyCount || weeklyDates(draft.date, draft.weeklyCount).length > 0)
+  .refine(({ rotation, assigneeId, weeklyCount }) =>
+    !rotation || (assigneeId == null && weeklyCount !== undefined && rotation.length <= weeklyCount),
+  );
+
+// 预览和落库都按创建时的顺序分配，单次改期不改变其他周次。
+export function taskAssigneeAt({ rotation, assigneeId }: CreateTask, index: number) {
+  return rotation?.length ? rotation[index % rotation.length] : assigneeId;
+}
+
 export const createTaskRequestSchema = createTaskSchema.safeExtend({
   submissionId: z.uuid().toLowerCase().optional(),
 }).refine((draft) => !draft.weeklyCount || !!draft.submissionId);
 export type CreateTaskRequest = z.infer<typeof createTaskRequestSchema>;
 
 // 同一草稿的显式空值和省略字段等价，子项顺序有意义。
-export function taskDraftKey({ title, category, date, time, assigneeId, steps, weeklyCount }: CreateTask) {
+export function taskDraftKey({ title, category, date, time, assigneeId, steps, weeklyCount, rotation }: CreateTask) {
   const fields = [title, category, date, time ?? null, assigneeId ?? null, steps ?? []];
+
+  if (rotation) {
+    return JSON.stringify([...fields, weeklyCount, rotation]);
+  }
+
   // 保留历史单次提交的摘要，避免升级后重试报冲突。
   return JSON.stringify(weeklyCount ? [...fields, weeklyCount] : fields);
 }

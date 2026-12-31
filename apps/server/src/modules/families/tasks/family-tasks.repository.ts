@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
+  taskAssigneeAt,
   taskDraftKey,
   weeklyDates,
   type CreateTaskRequest,
@@ -122,11 +123,12 @@ export class DrizzleTasksRepository {
   }
 
   async create(familyId: FamilyId, input: CreateTaskRequest, user: UserId) {
-    const { steps = [], title, category, date, time, assigneeId, weeklyCount } = input;
+    const { steps = [], title, category, date, time, weeklyCount } = input;
     const dates = weeklyCount ? weeklyDates(date, weeklyCount) : [date];
     const seriesId = weeklyCount ? randomUUID() : null;
     const [first, ...rest] = dates.map((day, index) => ({
-      familyId, title, category, date: day, time, assigneeId,
+      familyId, title, category, date: day, time,
+      assigneeId: taskAssigneeAt(input, index),
       steps: steps.map((item) => ({ stepId: randomUUID(), title: item, done: false })),
       weekly: seriesId ? { seriesId, index: index + 1, count: dates.length } : null,
     }));

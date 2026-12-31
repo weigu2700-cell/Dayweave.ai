@@ -4,7 +4,7 @@ import { shiftDay } from "@dayweave/contracts/days";
 import { ChartNoAxesColumn } from "lucide-react";
 import type { SyncNote } from "../../api/note";
 import { FamilyNoteCard } from "./family-note-card";
-import { Avatar } from "../shared/avatar";
+import { TaskOwner } from "../shared/avatar";
 import { Month } from "./month";
 import type { Item, Person } from "../types";
 import styles from "./day-rail.module.css";
@@ -63,7 +63,7 @@ function Upcoming({ items, today, inspect }: RailProps) {
               {item.date === tomorrow ? t("tomorrow") : item.date}　{item.time || t("allDay")}
             </small>
           </span>
-          {item.person && <Avatar person={item.person} size={24} />}
+          {item.person && <TaskOwner person={item.person} weekly={!!item.weekly} />}
         </button>
       ))}
     </section>

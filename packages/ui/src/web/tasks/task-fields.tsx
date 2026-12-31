@@ -1,6 +1,6 @@
 import { taskDraftSchema, type CreateTask } from "@dayweave/contracts";
 import { memberIdSchema } from "@dayweave/contracts/identifiers";
-import { ChevronDown, UserRound } from "lucide-react";
+import { ChevronDown, UsersRound, UserRound } from "lucide-react";
 import { categoryColors } from "../../index";
 import { Avatar } from "../avatar";
 import { ScheduleFields } from "./schedule-fields";
@@ -22,14 +22,27 @@ type TaskFieldsProps = {
     memberName: (name: string) => string;
   };
   value: Omit<CreateTask, "steps">;
+  rotationLabel?: string;
   assignees?: { id: string; name: string }[];
   onChange: (fields: Partial<Omit<CreateTask, "title" | "steps">>) => void;
 };
 
 const categories = taskDraftSchema.shape.category;
 
-export function TaskFields({ labels, value, assignees, onChange }: TaskFieldsProps) {
+export function TaskFields({ labels, value, assignees, rotationLabel, onChange }: TaskFieldsProps) {
   const person = assignees?.find(({ id }) => id === value.assigneeId);
+  const selected = value.rotation ? "rotation" : value.assigneeId ?? "";
+
+  function chooseAssignee(id: string) {
+    if (rotationLabel && id === "rotation") {
+      onChange({ assigneeId: undefined, rotation: value.assigneeId ? [value.assigneeId] : [] });
+      return;
+    }
+
+    const assigneeId = memberIdSchema.safeParse(id).data;
+    onChange(value.rotation ? { assigneeId, rotation: undefined } : { assigneeId });
+  }
+
   return (
     <div className="grid grid-cols-[1.28fr_1fr_1.16fr_1.42fr] gap-2.5 max-[620px]:grid-cols-2 @max-[580px]/center:grid-cols-2">
       <ScheduleFields labels={labels} value={value} onChange={({ date, time }) => onChange({ date, time: time ?? undefined })} />
@@ -43,15 +56,19 @@ export function TaskFields({ labels, value, assignees, onChange }: TaskFieldsPro
       </TaskField>
       {assignees && (
         <TaskField label={labels.assignee}>
-          <span className={`${icon} left-2 w-5`} aria-hidden>{person ? <Avatar name={person.name} size={20} /> : <UserRound size={14} />}</span>
-          <select aria-label={labels.assignee} className={select} value={value.assigneeId ?? ""}
-            onChange={(event) => onChange({ assigneeId: memberIdSchema.safeParse(event.target.value).data })}>
+          <span className={`${icon} left-2 w-5`} aria-hidden>
+            {value.rotation ? <UsersRound size={15} className="text-blue-600" />
+              : person ? <Avatar name={person.name} size={20} /> : <UserRound size={14} />}
+          </span>
+          <select aria-label={labels.assignee} className={select} value={selected}
+            onChange={(event) => chooseAssignee(event.target.value)}>
             <option value="">{labels.unassigned}</option>
+            {rotationLabel && <option value="rotation">{rotationLabel}</option>}
             {value.assigneeId && !person && (
               <option value={value.assigneeId} disabled>{labels.stale}</option>
             )}
             {assignees.map((member, index) => (
-              <option key={member.id} value={member.id}>{[labels.unassigned, labels.stale].includes(member.name) ? labels.memberName(member.name) : member.name}{index === 0 && labels.self}</option>
+              <option key={member.id} value={member.id}>{[labels.unassigned, labels.stale, rotationLabel].includes(member.name) ? labels.memberName(member.name) : member.name}{index === 0 && labels.self}</option>
             ))}
           </select>
           <ChevronDown className={`${icon} right-2`} size={13} aria-hidden />
