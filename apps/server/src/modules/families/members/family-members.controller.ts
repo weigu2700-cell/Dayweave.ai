@@ -1,3 +1,4 @@
+import type { UserId } from '@dayweave/contracts/identifiers';
 import {
   BadRequestException,
   Body,
@@ -8,13 +9,10 @@ import {
   Param,
   Patch,
   Post,
-  Req,
   UseGuards,
 } from '@nestjs/common';
-import {
-  type AuthenticatedRequest,
-  SessionGuard,
-} from '../../auth/session.guard.js';
+import { CurrentUserId } from '../../auth/current-user-id.decorator.js';
+import { SessionGuard } from '../../auth/session.guard.js';
 import { FamilyMembersService } from './family-members.service.js';
 
 @Controller('families/:familyId/members')
@@ -24,69 +22,58 @@ export class FamilyMembersController {
 
   @Get()
   list(
-    @Req() request: AuthenticatedRequest,
+    @CurrentUserId() userId: UserId,
     @Param('familyId') familyId: string,
   ) {
-    return this.members.listMembers(request.session.userId, familyId);
+    return this.members.listMembers(userId, familyId);
   }
 
   @Post()
   addUnlinked(
-    @Req() request: AuthenticatedRequest,
+    @CurrentUserId() userId: UserId,
     @Param('familyId') familyId: string,
     @Body() input: unknown,
   ) {
-    return this.members.addUnlinkedMember(
-      request.session.userId,
-      familyId,
-      input,
-    );
+    return this.members.addUnlinkedMember(userId, familyId, input);
   }
 
   @Patch(':memberId')
   updateDisplayName(
-    @Req() request: AuthenticatedRequest,
+    @CurrentUserId() userId: UserId,
     @Param('familyId') familyId: string,
     @Param('memberId') memberId: string,
     @Body() input: unknown,
   ) {
-    return this.members.updateDisplayName(
-      request.session.userId,
-      familyId,
-      memberId,
-      input,
-    );
+    return this.members.updateDisplayName(userId, familyId, memberId, input);
   }
 
   @Delete(':memberId')
   @HttpCode(204)
   remove(
-    @Req() request: AuthenticatedRequest,
+    @CurrentUserId() userId: UserId,
     @Param('familyId') familyId: string,
     @Param('memberId') memberId: string,
+    @Body() body: unknown,
   ) {
-    if (request.body !== undefined) {
+    if (body !== undefined) {
       throw new BadRequestException();
     }
 
-    return this.members.removeMember(
-      request.session.userId,
-      familyId,
-      memberId,
-    );
+    return this.members.removeMember(userId, familyId, memberId);
   }
 
   @Post(':memberId/leave')
   @HttpCode(204)
   leave(
-    @Req() request: AuthenticatedRequest,
+    @CurrentUserId() userId: UserId,
     @Param('familyId') familyId: string,
     @Param('memberId') memberId: string,
+    @Body() body: unknown,
   ) {
-    if (request.body !== undefined) {
+    if (body !== undefined) {
       throw new BadRequestException();
     }
 
-    return this.members.leaveFamily(request.session.userId, familyId, memberId);
+    return this.members.leaveFamily(userId, familyId, memberId);
   }
 }

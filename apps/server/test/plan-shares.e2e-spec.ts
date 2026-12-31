@@ -42,11 +42,13 @@ it('requires a session, ownership, two distinct active accounts in one family an
     const foreign = createFamilyResponseSchema.parse((await other('POST', '/api/families', home)).json());
     expect((await app.inject({ url })).statusCode).toBe(401);
     expect((await app.inject({ method: 'PATCH', url, payload: request })).statusCode).toBe(401);
+    expect((await app.inject({ method: 'PATCH', url, payload: {} })).statusCode).toBe(401);
     const list = await owner('GET', url);
     expect(list.headers['cache-control']).toBe('no-store');
     expect(list.json().people).toEqual([{ ...source, familyId, senderId, recipientId, recipientName: '小满' }]);
 
     for (const invalid of [
+      { prototype: 'unexpected' },
       { version: 0 }, { userId: fixture.otherId }, { scope: { mode: 'busy', title: true } },
       { scope: { ...details, title: false } }, { scope: { mode: 'details', title: true } },
     ]) {

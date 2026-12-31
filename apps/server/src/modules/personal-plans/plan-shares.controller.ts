@@ -1,6 +1,9 @@
-import { shareChange } from '@dayweave/contracts/personal-plans';
-import { BadRequestException, Controller, Get, Patch, Req, UseGuards } from '@nestjs/common';
-import { type AuthenticatedRequest, SessionGuard } from '../auth/session.guard.js';
+import type { UserId } from '@dayweave/contracts/identifiers';
+import { shareChange, type ShareChange } from '@dayweave/contracts/personal-plans';
+import { Body, Controller, Get, Patch, UseGuards } from '@nestjs/common';
+import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
+import { CurrentUserId } from '../auth/current-user-id.decorator.js';
+import { SessionGuard } from '../auth/session.guard.js';
 import { PersonalPlansService } from './personal-plans.service.js';
 import { PlanSharesQuery } from './plan-shares.query.js';
 
@@ -13,18 +16,15 @@ export class PlanSharesController {
   ) {}
 
   @Get()
-  list(@Req() req: AuthenticatedRequest) {
-    return this.query.list(req.session.userId);
+  list(@CurrentUserId() userId: UserId) {
+    return this.query.list(userId);
   }
 
   @Patch()
-  change(@Req() req: AuthenticatedRequest) {
-    const input = shareChange.safeParse(req.body);
-
-    if (!input.success) {
-      throw new BadRequestException();
-    }
-
-    return this.plans.share(req.session.userId, input.data);
+  change(
+    @CurrentUserId() userId: UserId,
+    @Body(new ZodValidationPipe(shareChange)) input: ShareChange,
+  ) {
+    return this.plans.share(userId, input);
   }
 }
