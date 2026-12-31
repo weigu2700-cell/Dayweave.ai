@@ -1,29 +1,35 @@
 import {
+  type CreateTaskRequest,
   createTaskRequestSchema,
+  type TaskAssignment,
   taskAssignmentSchema,
-  taskHandoffSchema,
-  taskTrashChangeSchema,
+  type TaskChange,
   taskChangeSchema,
-  weeklyTimeSchema,
+  type TaskHandoff,
+  taskHandoffSchema,
   taskStepChangeSchema,
+  type TaskTrashChange,
+  taskTrashChangeSchema,
+  type WeeklyTimeChange,
+  weeklyTimeSchema,
 } from '@dayweave/contracts';
+import type { UserId } from '@dayweave/contracts/identifiers';
 import {
-  BadRequestException,
+  Body,
   Controller,
   Get,
   Param,
   Patch,
   Post,
-  Req,
   UseGuards,
 } from '@nestjs/common';
 import { z } from 'zod';
-import {
-  type AuthenticatedRequest,
-  SessionGuard,
-} from '../../auth/session.guard.js';
-import type { TaskChange } from '../persistence/family-unit-of-work.js';
+import { ZodValidationPipe } from '../../../common/pipes/zod-validation.pipe.js';
+import { CurrentUserId } from '../../auth/current-user-id.decorator.js';
+import { SessionGuard } from '../../auth/session.guard.js';
 import { FamilyTasksService } from './family-tasks.service.js';
+
+const uuid = new ZodValidationPipe(z.uuid());
 
 @Controller('families/:familyId/tasks')
 @UseGuards(SessionGuard)
@@ -31,127 +37,81 @@ export class FamilyTasksController {
   constructor(private readonly tasks: FamilyTasksService) {}
 
   @Get()
-  list(@Req() req: AuthenticatedRequest, @Param('familyId') family: string) {
-    return this.tasks.list(req.session.userId, family);
+  list(@CurrentUserId() userId: UserId, @Param('familyId') family: string) {
+    return this.tasks.list(userId, family);
   }
 
   @Get('trash')
-  trash(@Req() req: AuthenticatedRequest, @Param('familyId') family: string) {
-    return this.tasks.trash(req.session.userId, family);
+  trash(@CurrentUserId() userId: UserId, @Param('familyId') family: string) {
+    return this.tasks.trash(userId, family);
   }
 
   @Patch(':taskId/trash')
   move(
-    @Req() req: AuthenticatedRequest,
+    @CurrentUserId() userId: UserId,
     @Param('familyId') family: string,
-    @Param('taskId') taskId: string,
+    @Param('taskId', uuid) taskId: string,
+    @Body(new ZodValidationPipe(taskTrashChangeSchema)) change: TaskTrashChange,
   ) {
-    const change = taskTrashChangeSchema.safeParse(req.body);
-
-    if (!change.success || !z.uuid().safeParse(taskId).success) {
-      throw new BadRequestException();
-    }
-
-    return this.tasks.move(req.session.userId, family, taskId, change.data);
+    return this.tasks.move(userId, family, taskId, change);
   }
 
   @Post()
-  create(@Req() req: AuthenticatedRequest, @Param('familyId') family: string) {
-    const draft = createTaskRequestSchema.safeParse(req.body);
-
-    if (!draft.success) {
-      throw new BadRequestException();
-    }
-
-    return this.tasks.create(req.session.userId, family, draft.data);
+  create(
+    @CurrentUserId() userId: UserId,
+    @Param('familyId') family: string,
+    @Body(new ZodValidationPipe(createTaskRequestSchema)) draft: CreateTaskRequest,
+  ) {
+    return this.tasks.create(userId, family, draft);
   }
 
   @Patch(':taskId/steps/:stepId')
   setStep(
-    @Req() req: AuthenticatedRequest,
+    @CurrentUserId() userId: UserId,
     @Param('familyId') family: string,
-    @Param('taskId') taskId: string,
-    @Param('stepId') stepId: string,
+    @Param('taskId', uuid) taskId: string,
+    @Param('stepId', uuid) stepId: string,
+    @Body(new ZodValidationPipe(taskStepChangeSchema)) change: z.infer<typeof taskStepChangeSchema>,
   ) {
-    const change = taskStepChangeSchema.safeParse(req.body);
-
-    if (!z.uuid().safeParse(stepId).success || !change.success || !z.uuid().safeParse(taskId).success) {
-      throw new BadRequestException();
-    }
-
-    return this.tasks.setStep(
-      req.session.userId,
-      family,
-      taskId,
-      stepId.toLowerCase(),
-      change.data.done,
-    );
+    return this.tasks.setStep(userId, family, taskId, stepId.toLowerCase(), change.done);
   }
 
   @Patch('weekly-time')
-  setWeeklyTime(@Req() req: AuthenticatedRequest, @Param('familyId') family: string) {
-    const changes = weeklyTimeSchema.safeParse(req.body);
-
-    if (!changes.success) {
-      throw new BadRequestException();
-    }
-
-    return this.tasks.setWeeklyTime(req.session.userId, family, changes.data);
+  setWeeklyTime(
+    @CurrentUserId() userId: UserId,
+    @Param('familyId') family: string,
+    @Body(new ZodValidationPipe(weeklyTimeSchema)) changes: WeeklyTimeChange,
+  ) {
+    return this.tasks.setWeeklyTime(userId, family, changes);
   }
 
   @Patch(':taskId')
   update(
-    @Req() req: AuthenticatedRequest,
+    @CurrentUserId() userId: UserId,
     @Param('familyId') family: string,
-    @Param('taskId') taskId: string,
+    @Param('taskId', uuid) taskId: string,
+    @Body(new ZodValidationPipe(taskChangeSchema)) change: TaskChange,
   ) {
-    return this.applyChange(
-      req,
-      family,
-      taskId,
-      taskChangeSchema.safeParse(req.body).data,
-    );
+    return this.tasks.update(userId, family, taskId, change);
   }
 
   @Patch(':taskId/handoff')
   handoff(
-    @Req() req: AuthenticatedRequest,
+    @CurrentUserId() userId: UserId,
     @Param('familyId') family: string,
-    @Param('taskId') taskId: string,
+    @Param('taskId', uuid) taskId: string,
+    @Body(new ZodValidationPipe(taskHandoffSchema)) change: TaskHandoff,
   ) {
-    const change = taskHandoffSchema.safeParse(req.body);
-
-    if (!change.success || !z.uuid().safeParse(taskId).success) {
-      throw new BadRequestException();
-    }
-
-    return this.tasks.handoff(req.session.userId, family, taskId, change.data);
+    return this.tasks.handoff(userId, family, taskId, change);
   }
 
   @Patch(':taskId/assignee')
   assign(
-    @Req() req: AuthenticatedRequest,
+    @CurrentUserId() userId: UserId,
     @Param('familyId') family: string,
-    @Param('taskId') taskId: string,
+    @Param('taskId', uuid) taskId: string,
+    @Body(new ZodValidationPipe(taskAssignmentSchema)) change: TaskAssignment,
   ) {
-    return this.applyChange(
-      req,
-      family,
-      taskId,
-      taskAssignmentSchema.safeParse(req.body).data,
-    );
-  }
-
-  private applyChange(
-    req: AuthenticatedRequest,
-    family: string,
-    taskId: string,
-    change: TaskChange | undefined,
-  ) {
-    if (!change || !z.uuid().safeParse(taskId).success) {
-      throw new BadRequestException();
-    }
-
-    return this.tasks.update(req.session.userId, family, taskId, change);
+    return this.tasks.update(userId, family, taskId, change);
   }
 }
