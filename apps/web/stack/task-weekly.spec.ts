@@ -106,6 +106,7 @@ test("家人轮值按预览顺序保存，离组只解除本人的分配", async
     await guest.click();
     await guest.press("Alt+ArrowLeft");
     await expect(guest).toBeFocused();
+    await expect(guest).toHaveAccessibleDescription("轮值顺序 1");
     const names = ["小满", "小雨", "小满", "小雨"];
     await expect(owner.getByRole("status").locator("time")).toContainText(names);
     await loseSaveResponse(owner);

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Collapsible } from "@base-ui/react/collapsible";
 import type { CreatePoll, FamilyPoll, PollChange } from "@dayweave/contracts/polls";
 import { Plus, X } from "lucide-react";
@@ -19,10 +19,20 @@ export function PollBoard({ polls, busy, create, change, people, schedule }: Pro
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
 
+  const focusAfterPublish = useRef(false);
+
   function close() {
+    focusAfterPublish.current = true;
     setOpen(false);
-    trigger.current?.focus();
   }
+
+  // 发布成功时触发按钮可能仍处于禁用状态，等表单关闭且按钮可用后再回焦。
+  useLayoutEffect(() => {
+    if (focusAfterPublish.current && !open && !busy) {
+      focusAfterPublish.current = false;
+      trigger.current?.focus();
+    }
+  }, [open, busy]);
 
   return (
     <div className="mb-5 grid gap-3">

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
-import { ZodError } from "zod";
+import { ApiError } from "../src/lib/http/client.ts";
 import { invitationApi, joinFamily } from "../src/features/invitations/api/invitations.ts";
 
 const invitationId = randomUUID();
@@ -39,7 +39,15 @@ test("only creation accepts a token in the invitation response", async (t) => {
 
   assert.equal((await api.create()).token, secret);
   assert.deepEqual(await api.list(), [summary]);
-  await assert.rejects(api.list(), ZodError);
+
+  await assert.rejects(api.list(), (error) => {
+    assert.ok(error instanceof ApiError);
+    assert.equal(error.kind, "contract");
+    assert.equal(error.status, 0);
+    assert.doesNotMatch(error.message + JSON.stringify(error), /a{43}/);
+    return true;
+  });
+
   await api.revoke(invitationId);
   assert.deepEqual(calls, [
     ["POST", path],

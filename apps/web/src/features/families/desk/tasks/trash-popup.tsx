@@ -1,6 +1,6 @@
+import { needsFamilyAccessCheck } from "../../api/access";
 import type { Message } from "@/lib/i18n/messages";
 import { useText } from "@/lib/i18n/language";
-import { ApiError } from "@/lib/http/client";
 import { Dialog } from "@base-ui/react/dialog";
 import type { TrashedTask } from "@dayweave/contracts";
 import { ConfirmAction } from "@dayweave/ui/web/confirm-action";
@@ -29,7 +29,7 @@ export function TrashPopup({ trash, busy, people }: Props) {
         setRows(result);
       }
     }, (error: unknown) => {
-      if (active && error instanceof ApiError && [401, 403, 404].includes(error.status)) {
+      if (active && needsFamilyAccessCheck(error)) {
         void deny(error);
       } else if (active) {
         setRows("failed");

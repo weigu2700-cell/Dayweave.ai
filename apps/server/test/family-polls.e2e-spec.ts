@@ -189,7 +189,7 @@ it('creates one shared task when owner and creator confirm different tied dates 
         owner('POST', url + '/task', plan),
         other('POST', url + '/task', { ...plan, date: second }),
       ]);
-      expect(results.map((response) => response.statusCode).sort()).toEqual([201, 409]);
+      expect(results.map((response) => response.statusCode).sort((a, b) => a - b)).toEqual([201, 409]);
       const date = results[0].statusCode === 201 ? first : second;
       expect((await owner('GET', base + '/tasks')).json()).toEqual([expect.objectContaining({ ...plan, date })]);
     } finally {

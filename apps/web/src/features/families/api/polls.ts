@@ -6,20 +6,20 @@ export function pollApi(token: string, familyId: FamilyId) {
   const path = `families/${familyId}/polls`;
 
   return {
-    async list() {
-      return familyPollSchema.array().parse(await request(path, "GET", undefined, token));
+    list() {
+      return request(path, { token, schema: familyPollSchema.array() });
     },
 
-    async create(draft: CreatePoll) {
-      return familyPollSchema.parse(await request(path, "POST", draft, token));
+    create(draft: CreatePoll) {
+      return request(path, { token, method: "POST", body: draft, schema: familyPollSchema });
     },
 
-    async schedule(id: string, draft: PollSchedule) {
-      return familyPollSchema.parse(await request(`${path}/${id}/task`, "POST", draft, token));
+    schedule(id: string, draft: PollSchedule) {
+      return request(`${path}/${id}/task`, { token, method: "POST", body: draft, schema: familyPollSchema });
     },
 
-    async change(id: string, change: PollChange) {
-      return familyPollSchema.parse(await request(`${path}/${id}`, "PATCH", change, token));
+    change(id: string, change: PollChange) {
+      return request(`${path}/${id}`, { token, method: "PATCH", body: change, schema: familyPollSchema });
     },
   };
 }

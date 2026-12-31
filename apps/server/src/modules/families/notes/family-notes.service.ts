@@ -1,6 +1,7 @@
 import type { FamilyNoteUpdate } from '@dayweave/contracts';
 import type { UserId } from '@dayweave/contracts/identifiers';
-import { ConflictException, Injectable } from '@nestjs/common';
+import { BusinessConflictException } from '../../../common/errors/business-conflict.exception.js';
+import { Injectable } from '@nestjs/common';
 import { FamilyMembersService } from '../members/family-members.service.js';
 
 @Injectable()
@@ -18,7 +19,7 @@ export class FamilyNotesService {
       const saved = await tx.notes.save(id, editor, update);
 
       if (!saved) {
-        throw new ConflictException();
+        throw new BusinessConflictException('NOTE_VERSION_CONFLICT');
       }
 
       return saved;

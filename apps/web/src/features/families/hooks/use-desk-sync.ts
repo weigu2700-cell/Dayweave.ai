@@ -1,8 +1,10 @@
+import { needsFamilyAccessCheck } from "../api/access";
 import type { FamilyMemberSummary, FamilyNote, FamilySummary, FamilyTask } from "@dayweave/contracts";
 import { useEffect, useEffectEvent, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { ApiError } from "@/lib/http/client";
 import { memberApi } from "../../members/api/members";
 import { noteApi } from "../api/note";
+import { usePageActivity } from "@/lib/hooks/use-page-activity";
 import { usePolls } from "./use-polls";
 import { taskApi } from "../api/tasks";
 
@@ -29,7 +31,7 @@ export function useDeskSync(
       try {
         return await request;
       } catch (error) {
-        if (!signal.aborted && error instanceof ApiError && [401, 403, 404].includes(error.status)) {
+        if (!signal.aborted && needsFamilyAccessCheck(error)) {
           await deny(error);
         }
       }
@@ -71,6 +73,8 @@ export function useDeskSync(
     }
   });
 
+  usePageActivity(() => refreshNow.current?.());
+
   useEffect(() => {
     const lifetime = new AbortController();
     const { signal } = lifetime;
@@ -96,10 +100,8 @@ export function useDeskSync(
     void syncPolls(signal);
     refreshNow.current = refreshDesk;
     const timer = window.setInterval(refresh, 30_000);
-    window.addEventListener("focus", refresh, { signal });
     window.addEventListener("offline", () => setStale(true), { signal });
     window.addEventListener("online", refresh, { signal });
-    document.addEventListener("visibilitychange", refresh, { signal });
 
     return () => {
       refreshNow.current = null;

@@ -17,6 +17,7 @@ test("出游日期单选可改，未投计入待协调，结束后显示并列�
   await expect(button(owner, "发布投票")).toBeDisabled();
   await owner.getByLabel("候选日期 2").fill("2027-04-04");
   await button(owner, "发布投票").click();
+  await expect(button(owner, "发起投票")).toBeFocused();
   await expect(pending(owner)).toBeVisible();
   await owner.getByRole("radio", { name: /2027-04-03/ }).check();
   await button(owner, "投票").click();

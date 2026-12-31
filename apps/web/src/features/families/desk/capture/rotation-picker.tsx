@@ -3,7 +3,7 @@ import { memberIdSchema, type MemberId } from "@dayweave/contracts/identifiers";
 import type { CreateTask } from "@dayweave/contracts";
 import { Avatar } from "@dayweave/ui/web/avatar";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { useLayoutEffect, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import type { Person } from "../types";
 
 type Props = {
@@ -32,6 +32,7 @@ export function rotationIssue({ rotation, weeklyCount }: CreateTask, people?: Pe
 
 export function RotationPicker({ people, order, limit, issue, change }: Props) {
   const { t } = useText();
+  const description = useId();
   const group = useRef<HTMLDivElement>(null);
   const focus = useRef<MemberId | null>(null);
   const names = new Map(people.map(({ id, name }) => [memberIdSchema.parse(id), name]));
@@ -67,7 +68,7 @@ export function RotationPicker({ people, order, limit, issue, change }: Props) {
         return (
           <div key={id} className={`flex max-w-full items-center rounded-lg border ${selected ? "border-blue-200 bg-blue-50" : "border-slate-200"}`}>
             <button type="button" data-member={id} aria-pressed={selected} aria-label={name}
-              aria-description={selected ? t("rotationPosition", { index: i + 1 }) : undefined}
+              aria-describedby={selected ? `${description}-${i}` : undefined}
               disabled={!selected && order.length >= limit} aria-keyshortcuts={selected ? "Alt+ArrowLeft Alt+ArrowRight" : undefined}
               className="min-w-0 aria-pressed:text-blue-800" title={name}
               onClick={() => {
@@ -87,6 +88,7 @@ export function RotationPicker({ people, order, limit, issue, change }: Props) {
               {selected && <X size={13} aria-hidden className="shrink-0" />}
             </button>
             {selected && <>
+              <span hidden id={`${description}-${i}`}>{t("rotationPosition", { index: i + 1 })}</span>
               <button type="button" className={arrow} aria-label={earlier} title={`${earlier} (Alt + ←)`} disabled={!i}
                 onClick={() => move(i, i - 1)}><ChevronLeft size={15} /></button>
               <button type="button" className={arrow} aria-label={later} title={`${later} (Alt + →)`} disabled={i === order.length - 1}

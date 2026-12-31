@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ZodError } from "zod";
 import { ApiError } from "../src/lib/http/client.ts";
 import { login, restore, revokeSession, sendCode } from "../src/features/auth/api/session.ts";
 
@@ -19,7 +18,14 @@ test("login sends credentials only in JSON and rejects malformed sessions", asyn
     return Response.json(post.mock.callCount() === 0 ? { token: "invalid" } : session);
   });
 
-  await assert.rejects(login(input.email, input.code), ZodError);
+  await assert.rejects(login(input.email, input.code), (error) => {
+    assert.ok(error instanceof ApiError);
+    assert.equal(error.kind, "contract");
+    assert.equal(error.status, 0);
+    assert.doesNotMatch(error.message + JSON.stringify(error), /invalid|012345|alex@example/);
+    return true;
+  });
+
   assert.deepEqual(await login(input.email, input.code), session);
   assert.equal(post.mock.callCount(), 2);
 });
@@ -74,5 +80,12 @@ test("recovery rejects a session with server-only fields", async (t) => {
   };
 
   t.mock.method(globalThis, "fetch", async () => Response.json(current));
-  await assert.rejects(restore("x".repeat(43)), ZodError);
+
+  await assert.rejects(restore("x".repeat(43)), (error) => {
+    assert.ok(error instanceof ApiError);
+    assert.equal(error.kind, "contract");
+    assert.equal(error.status, 0);
+    assert.doesNotMatch(error.message + JSON.stringify(error), /unexpected|tokenHash|x{43}/);
+    return true;
+  });
 });

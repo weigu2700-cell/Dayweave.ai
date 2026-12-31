@@ -9,17 +9,15 @@ import { ApiError, request } from "../../../lib/http/client.ts";
 export function invitationApi(token: string, familyId: string) {
   const path = `families/${familyId}/invitations`;
   return {
-    async list() {
-      const data = await request(path, "GET", undefined, token);
-      return familyInvitationSummarySchema.array().parse(data);
+    list() {
+      return request(path, { token, schema: familyInvitationSummarySchema.array() });
     },
 
-    async create() {
-      const data = await request(path, "POST", undefined, token);
-      return createFamilyInvitationResponseSchema.parse(data);
+    create() {
+      return request(path, { token, method: "POST", schema: createFamilyInvitationResponseSchema });
     },
 
-    revoke: (id: string) => request(`${path}/${id}`, "DELETE", undefined, token),
+    revoke: (id: string) => request(`${path}/${id}`, { token, method: "DELETE" }),
   };
 }
 
@@ -30,6 +28,8 @@ export async function joinFamily(token: string, form: FormData) {
     throw new ApiError(400);
   }
 
-  const data = await request("family-invitations/accept", "POST", body.data, token);
-  return acceptFamilyInvitationResponseSchema.parse(data).familyId;
+  const accepted = await request("family-invitations/accept", {
+    token, method: "POST", body: body.data, schema: acceptFamilyInvitationResponseSchema,
+  });
+  return accepted.familyId;
 }

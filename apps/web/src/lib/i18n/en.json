@@ -78,6 +78,7 @@
   "wrongHost": "Open the local workspace at http://localhost:3000.",
   "restoreFailed": "Couldn’t restore your session. Check the local server and browser storage.",
   "restoring": "Restoring session…",
+  "pageUnavailable": "This page couldn’t be displayed.",
   "reload": "Reload",
   "logoutFailed": "Couldn’t sign out. Check the local server and try again.",
   "signOut": "Sign out",

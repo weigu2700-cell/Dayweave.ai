@@ -9,9 +9,8 @@ import { ApiError, request } from "../../../lib/http/client.ts";
 export function memberApi(token: string, family: FamilySummary) {
   const path = `families/${family.familyId}/members`;
   return {
-    async list() {
-      const data = await request(path, "GET", undefined, token);
-      return familyMemberSummarySchema.array().parse(data);
+    list() {
+      return request(path, { token, schema: familyMemberSummarySchema.array() });
     },
 
     async add(displayName: string) {
@@ -21,7 +20,7 @@ export function memberApi(token: string, family: FamilySummary) {
         throw new ApiError(400);
       }
 
-      return familyMemberSummarySchema.parse(await request(path, "POST", body.data, token));
+      return request(path, { token, method: "POST", body: body.data, schema: familyMemberSummarySchema });
     },
 
     async rename(id: string, displayName: string) {
@@ -31,11 +30,12 @@ export function memberApi(token: string, family: FamilySummary) {
         throw new ApiError(400);
       }
 
-      const data = await request(`${path}/${id}`, "PATCH", body.data, token);
-      return familyMemberSummarySchema.parse(data);
+      return request(`${path}/${id}`, {
+        token, method: "PATCH", body: body.data, schema: familyMemberSummarySchema,
+      });
     },
 
-    remove: (id: string) => request(`${path}/${id}`, "DELETE", undefined, token),
-    leave: () => request(`${path}/${family.memberId}/leave`, "POST", undefined, token),
+    remove: (id: string) => request(`${path}/${id}`, { method: "DELETE", token }),
+    leave: () => request(`${path}/${family.memberId}/leave`, { method: "POST", token }),
   };
 }
