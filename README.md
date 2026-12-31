@@ -83,6 +83,8 @@ You can add, edit and check off tasks by hand. AI drafts require a separately co
 2. Create a family and choose the name your family calls you. Start on your own or share an invitation code.
 3. Add “Weekend picnic” and list the blanket, sandwiches and kite. Check off what’s already packed and hand the remaining prep to someone else.
 
+Run `bun run dev:desktop` for the standalone [Electron preview](apps/desktop/README.md). The desktop shell does not yet connect to family data.
+
 ## Product vision
 
 **The following examples describe planned features. They aren’t available yet.** Imagine you’ve got eight months to plan a summer trip to Yunnan with your parents. Where do you start?
