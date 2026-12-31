@@ -159,6 +159,26 @@ it('keeps only submitted checklist items and never publishes a draft', () =>
     expect(calls[0]?.body).not.toContain(home.displayName);
   }));
 
+it('omits a single step repeated in the title but retains additional and multiple items', () =>
+  withFamilyHttp(async ({ owner }) => {
+    const created = await owner('POST', '/api/families', home);
+    const { familyId } = createFamilyResponseSchema.parse(created.json());
+    const url = '/api/families/' + familyId + '/task-drafts';
+
+    for (const [text, title, steps, expected, finalTitle = title] of [
+      ['明天去幼儿园接阿满', '去幼儿园接阿满', ['阿满'], undefined],
+      ['明天去幼儿园接阿满', '接阿满', ['幼儿园'], undefined, '去幼儿园接阿满'],
+      ['明天买牛奶', '买牛奶', ['牛奶', '鸡蛋'], undefined],
+      ['明天去接阿满，带雨伞', '去接阿满', ['雨伞'], ['雨伞']],
+      ['明天买牛奶和鸡蛋', '买牛奶和鸡蛋', ['牛奶', '鸡蛋'], ['牛奶', '鸡蛋']],
+    ] as const) {
+      content = JSON.stringify({ ...draft, title, steps });
+      const result = await owner('POST', url, { ...input, text });
+      expect(result.statusCode).toBe(201);
+      expect(result.json()).toEqual({ ...draft, title: finalTitle, steps: expected });
+    }
+  }));
+
 it('never follows redirects or publishes invalid or unavailable model results', () =>
   withFamilyHttp(async ({ app, owner, logs }) => {
     const created = await owner('POST', '/api/families', home);
