@@ -1,0 +1,133 @@
+/* 文字与实心按钮采用两套亮度，避免夜间的亮强调色衬白字。 */
+:root {
+  --surface: #fff;
+  --ink: #272931;
+  --muted: #59657a;
+  --line: #e4e8f0;
+  --accent-fill: #5155c4;
+  --accent-light: #b8bcff;
+  --accent: var(--accent-fill);
+  --accent-soft: color-mix(in srgb, var(--accent) 11%, var(--surface));
+  --accent-hover: color-mix(in srgb, var(--accent-fill) 86%, black);
+  --calendar-line: #eef1f6;
+  --calendar-purple: #5641b2;
+  --calendar-green: #087460;
+  --calendar-amber: #a34d11;
+  --calendar-blue: #2268ad;
+  --calendar-rose: #a83e79;
+  accent-color: var(--accent-fill);
+}
+html[data-accent="teal"] { --accent-fill: #08776a; --accent-light: #69dbc7; }
+html[data-accent="rose"] { --accent-fill: #b53660; --accent-light: #ffa7c0; }
+html[data-accent="amber"] { --accent-fill: #985809; --accent-light: #fac17c; }
+
+/* 在根节点定义，使挂到 body 下的弹层和表单也能取得同一组语义色。 */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #1b2231;
+  --ink: #edf0fa;
+  --muted: #b1bdd1;
+  --line: #394359;
+  --accent: var(--accent-light);
+  --calendar-line: #30394e;
+  --calendar-purple: #beb3ff;
+  --calendar-green: #74dbc1;
+  --calendar-amber: #ffc080;
+  --calendar-blue: #8fcaff;
+  --calendar-rose: #ffa6d4;
+  --color-paper: #121824;
+  --color-white: var(--surface);
+  --color-slate-50: #202939;
+  --color-slate-100: #2b3549;
+  --color-slate-200: var(--line);
+  --color-slate-300: #53627b;
+  --color-slate-400: #9daec7;
+  --color-slate-500: var(--muted);
+  --color-slate-600: #bfcbdd;
+  --color-slate-700: #d4dded;
+  --color-slate-800: #e4eafa;
+  --color-slate-900: var(--ink);
+  --color-danger: #ffa4ad;
+  --color-rose-50: #482a38;
+  --color-rose-100: #592938;
+  --color-rose-700: #ffabb5;
+  --color-rose-800: #ffc1c7;
+  --color-amber-50: #372d26;
+  --color-amber-100: #483623;
+  --color-amber-800: #ffcb88;
+  --color-amber-900: #ffdaab;
+  --color-amber-950: #ffe2bf;
+  --color-orange-50: #3d2e28;
+  --color-orange-100: #50342a;
+  --color-orange-200: #805540;
+  --color-orange-900: #ffccad;
+  --color-emerald-50: #1b3533;
+  --color-emerald-100: #255049;
+  --color-emerald-700: #84dcca;
+  --color-emerald-800: #abeddd;
+  --color-teal-100: #234941;
+}
+
+html[data-theme], :is([data-space], [data-space-dialog], .family-start) {
+  --color-desk-blue: var(--accent);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-pine: var(--accent);
+  --color-mint: var(--accent-soft);
+  --color-indigo-50: var(--accent-soft);
+  --color-indigo-100: var(--accent-soft);
+  --color-indigo-400: var(--accent);
+  --color-indigo-500: var(--accent);
+  --color-indigo-600: var(--accent-fill);
+  --color-indigo-700: var(--accent);
+  --color-indigo-800: var(--accent);
+  --color-indigo-900: var(--accent);
+  --color-blue-50: var(--accent-soft);
+  --color-blue-100: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  --color-blue-200: color-mix(in srgb, var(--accent) 30%, var(--surface));
+  --color-blue-500: var(--accent);
+  --color-blue-600: var(--accent-fill);
+  --color-blue-700: var(--accent);
+  --color-blue-800: var(--accent);
+}
+
+html[data-theme] :is(.primary, .bg-\[\#3970f5\]:not([aria-expanded=true]), .bg-\[\#366bea\]) {
+  background-color: var(--accent-fill);
+  color: white;
+}
+html[data-theme] :is(.primary, .bg-blue-600, .bg-\[\#3970f5\]:not([aria-expanded=true]), .bg-\[\#366bea\]):enabled:hover {
+  background-color: var(--accent-hover);
+}
+html[data-theme] :is(.text-blue-600, .text-\[\#3970f5\], .text-\[\#4779ee\], .text-\[\#3065dd\]) { color: var(--accent); }
+html[data-theme="dark"] {
+  & :is(.text-white, .primary, [data-checked].data-checked\:text-white) { color: white; }
+  & .bg-slate-800 { background: #101622; }
+  & .bg-danger { background: #b53144; }
+  & .text-blue-200 { color: #acccff; }
+  & .text-teal-100 { color: #c1f6e8; }
+  & .text-emerald-600 { color: #7cdecb; }
+  & .bg-\[\#fff0e0\] { background: var(--color-amber-100); }
+  & :is(.text-\[\#aa551e\], .text-\[\#985a32\]) { color: var(--color-amber-800); }
+  & :is(.text-\[\#555f71\], .text-\[\#606b7e\], .text-\[\#646e80\], .text-\[\#77776f\]) { color: var(--muted); }
+  & :is(.text-\[\#4a4942\], .text-\[\#272931\], input, textarea, select) { color: var(--ink); }
+  & :is(.bg-ink\/25, .bg-slate-900\/20) { background: #080c158c; }
+  & :is(input, select, option, .plan-composer) { background-color: var(--surface); }
+  & :is(input, textarea)::placeholder { color: var(--muted); }
+  & :is(input, select, .plan-composer):not(:focus-within, [aria-invalid=true]) { border-color: #56627a; }
+  & :is(.border-\[\#e9ebf0\], .border-\[\#e9eaee\], .border-\[\#eceef1\]) { border-color: var(--line); }
+  & [data-space] .from-\[\#edf4ff\] {
+    background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+    border-color: var(--line);
+  }
+  & [data-space] [data-done=true] { background: var(--color-emerald-50); }
+  & [data-space] [data-urgent=true] { background: var(--color-orange-50); }
+}
+
+html[data-reduce-motion=true] *,
+html[data-reduce-motion=true] *::before,
+html[data-reduce-motion=true] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
