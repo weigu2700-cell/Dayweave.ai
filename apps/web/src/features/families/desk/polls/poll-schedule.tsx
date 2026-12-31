@@ -6,6 +6,7 @@ import { winningDates, type FamilyPoll, type PollSchedule } from "@dayweave/cont
 import { CategoryIcon } from "@dayweave/ui/web/category-icon";
 import { control, TaskField, TaskInput } from "@dayweave/ui/web/task-fields";
 import { CalendarPlus, ChevronDown, UsersRound } from "lucide-react";
+import { formatCalendarDay } from "@/lib/i18n/calendar-day";
 import { useText } from "@/lib/i18n/language";
 import { taskLabels } from "../shared/labels";
 import motion from "../shared/motion.module.css";
@@ -19,13 +20,12 @@ export type Scheduling = {
 
 type Props = Scheduling & {
   poll: FamilyPoll;
-  format: Intl.DateTimeFormat;
 };
 
 const select = `${control} cursor-pointer truncate`;
 
-export function PollSchedulePanel({ poll, format, people, busy, schedule }: Props) {
-  const { t } = useText();
+export function PollSchedulePanel({ poll, people, busy, schedule }: Props) {
+  const { t, locale } = useText();
   const labels = taskLabels(t);
   const dates = winningDates(poll);
   const [open, setOpen] = useState(false);
@@ -46,7 +46,7 @@ export function PollSchedulePanel({ poll, format, people, busy, schedule }: Prop
   }
 
   function day(value: string) {
-    return format.format(new Date(value + "T00:00:00Z"));
+    return formatCalendarDay(value, locale, "withWeekday");
   }
 
   return (

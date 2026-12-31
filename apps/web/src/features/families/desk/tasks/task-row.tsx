@@ -1,5 +1,6 @@
 import { useId } from "react";
 import type { TaskOverlapIndex } from "@dayweave/contracts/task-overlap";
+import { formatCalendarDay } from "@/lib/i18n/calendar-day";
 import { useText } from "@/lib/i18n/language";
 import { Tick } from "@dayweave/ui/web/tick";
 import { ArrowRightLeft, Repeat2, TriangleAlert } from "lucide-react";
@@ -23,10 +24,11 @@ export function TaskRow({ item, overlaps, overdueOn, busy, change, inspect, step
   const count = overlaps.count(item);
   const notice = count ? t("sameTime", { count }) : item.conflict;
   const originalDate = (overdueOn || item.weekly) && item.date
-    ? new Date(item.date).toLocaleDateString(locale, {
-        timeZone: "UTC", month: "short", day: "numeric",
-        year: item.date.slice(0, 4) === overdueOn?.slice(0, 4) ? undefined : "numeric",
-      })
+    ? formatCalendarDay(
+        item.date,
+        locale,
+        item.date.slice(0, 4) === overdueOn?.slice(0, 4) ? "monthDay" : "fullDate",
+      )
     : null;
   const schedule = originalDate ?? item.time ?? item.date ?? t("later");
   const occurrence = item.weekly ? t("occurrence", item.weekly) : undefined;
