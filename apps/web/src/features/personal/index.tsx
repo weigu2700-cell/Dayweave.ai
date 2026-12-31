@@ -5,7 +5,7 @@ import styles from "@/components/desk/desk.module.css";
 import { useLocalDay } from "@/lib/use-local-day";
 import { PlanNavigation } from "./components/PlanNavigation";
 import { planViews, type Selection } from "./utils/planViews";
-import { useRequiredSession } from "@/features/auth/session/session-provider";
+import { useRequiredSession } from "@/features/auth/session/SessionProvider";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { LockKeyhole, PanelLeft, RefreshCw, X } from "lucide-react";

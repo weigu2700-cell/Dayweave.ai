@@ -1,6 +1,6 @@
 "use client";
 
-import { Members } from "@/features/members/components/members";
+import { Members } from "@/features/members";
 import { Workspace } from "../components/Workspace";
 
 export function FamilyMembers() {

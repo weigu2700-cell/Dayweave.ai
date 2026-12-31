@@ -1,7 +1,7 @@
 import { LanguageProvider } from "@/lib/i18n/language";
 import type { Metadata } from "next";
 import { DesktopOnly } from "@/components/desktop-only";
-import { SessionProvider } from "@/features/auth/session/session-provider";
+import { SessionProvider } from "@/features/auth/session/SessionProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {

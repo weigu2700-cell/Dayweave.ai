@@ -2,8 +2,8 @@ import type { Message } from "@/lib/i18n/messages";
 import { useText } from "@/lib/i18n/language";
 import { useEffect, useState } from "react";
 import type { CreateFamilyInvitationResponse, FamilyInvitationSummary } from "@dayweave/contracts";
-import { InvitationList } from "./invitation-list";
-import { invitationApi } from "../api/invitations";
+import { InvitationList } from "./components/InvitationList";
+import { invitationApi } from "./api/invitations";
 
 type InvitationsProps = {
   token: string;

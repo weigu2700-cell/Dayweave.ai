@@ -7,10 +7,10 @@ import { redirect } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Brand } from "@dayweave/ui/web/brand";
 import { routes } from "@/config/routes";
-import { useSession } from "../session/session-provider";
+import { useSession } from "./session/SessionProvider";
 import { ApiError } from "@/lib/http/client";
-import { login, sendCode, type Session } from "../api/session";
-import { LoginPostcard } from "./login-postcard";
+import { login, sendCode, type Session } from "./api/session";
+import { LoginPostcard } from "./components/LoginPostcard";
 
 const field = [
   "h-12 rounded-[10px] border-slate-300 text-[15px] placeholder:text-slate-500",

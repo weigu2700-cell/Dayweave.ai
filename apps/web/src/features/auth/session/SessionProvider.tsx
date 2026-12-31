@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import { redirect } from "next/navigation";
 import { Brand } from "@dayweave/ui/web/brand";
 import { routes } from "@/config/routes";
-import { useSessionState } from "../hooks/use-session-state";
+import { useSessionState } from "../hooks/useSessionState";
 
 const SessionContext = createContext<ReturnType<typeof useSessionState> | null>(null);
 
