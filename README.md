@@ -121,6 +121,8 @@ In task details, add, remove or reorder up to 20 items, preview the changes and 
 
 </details>
 
+Run `bun run dev:desktop` for the standalone [Electron preview](apps/desktop/README.md). The desktop shell does not yet connect to family data.
+
 ## Product vision
 
 Family finances, shared goals and habit tracking are planned features.
