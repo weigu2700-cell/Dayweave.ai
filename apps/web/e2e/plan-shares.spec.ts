@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install();
+  await page.route("**/api/personal-goals", (route) => route.fulfill({ json: [] }));
   await page.addInitScript(() => sessionStorage.setItem("dayweave.session", "a".repeat(43)));
   await page.route("http://localhost:3000/**", (route) =>
     route.continue({ url: route.request().url().replace("localhost:3000", "127.0.0.1:4300") }),
@@ -35,6 +36,8 @@ test("无时间不能分享忙闲，同名区分且重入后清除原有选择",
 
   await page.goto("/personal");
   await expect(page.getByText("练琴")).toBeVisible();
+  await page.getByRole("button", { name: "全部安排" }).click();
+  await page.getByRole("button", { name: "更多：理书架" }).click();
   await page.getByRole("button", { name: "分享计划：理书架" }).click();
   const dialog = page.getByRole("dialog");
   const recipient = dialog.getByRole("radio", { name: new RegExp(person.recipientId.slice(0, 8)) });
@@ -86,6 +89,7 @@ test("写入成功后读取失败保留本人结果，写后读取期间重新�
   });
 
   await page.goto("/personal");
+  await page.getByRole("button", { name: "全部安排" }).click();
   const checkbox = page.getByRole("checkbox", { name: row.title });
   await expect(checkbox).toBeEnabled();
   fail = true;
@@ -123,7 +127,7 @@ test("写入成功后读取失败保留本人结果，写后读取期间重新�
       document.dispatchEvent(new Event("visibilitychange"));
     });
 
-    await expect(page.getByText("还没有收到分享")).toBeVisible();
+    await expect(page.getByRole("region", { name: "分享给我" })).toHaveCount(0);
     // 隐藏期间不轮询，回到前台只补一次读取。
     expect(reads).toBe(before + 1);
   } finally {
@@ -167,7 +171,7 @@ test("窄屏只显示下载引导，桌面跨年选日与家庭弹窗保留个�
   await page.locator("[aria-current=date]").click();
   await page.getByLabel("安排日期").fill("");
   await page.locator("[aria-current=date]").click();
-  await expect(page.getByLabel("安排日期")).toHaveValue("2028-01-01");
+  await expect(page.getByLabel("安排日期")).toHaveValue("");
   await title.fill("散步");
   await page.setViewportSize({ width: 767, height: 800 });
   await page.keyboard.press("Escape");
@@ -188,7 +192,7 @@ test("窄屏只显示下载引导，桌面跨年选日与家庭弹窗保留个�
   await expect(code).toHaveValue("");
   await page.keyboard.press("Escape");
   await expect(title).toHaveValue("散步");
-  await expect(page.getByRole("region", { name: "分享给我" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "分享给我" })).toHaveCount(0);
 });
 
 test("逾期优先，七天筛选包含今天，缩窗按 Escape 不会丢失编辑草稿", async ({ page }) => {
@@ -202,6 +206,7 @@ test("逾期优先，七天筛选包含今天，缩窗按 Escape 不会丢失编
     route.fulfill({ json: { userId: randomUUID(), expiresAt: new Date("2027-12-31T12:30:00").toISOString() } }));
   await page.route("**/api/plan-shares", (route) => route.fulfill({ json: { plans, people: [], received: [] } }));
   await page.goto("/personal");
+  await page.getByRole("button", { name: "全部安排" }).click();
   await expect(page.getByRole("checkbox").first()).toHaveAccessibleName("逾期事项");
   await page.getByRole("button", { name: /未来 7 天/ }).click();
   await expect(page.getByRole("checkbox")).toHaveCount(2);
@@ -218,4 +223,48 @@ test("逾期优先，七天筛选包含今天，缩窗按 Escape 不会丢失编
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(draft).toHaveValue("保留草稿");
+});
+
+test("今天分开定时、当天、逾期和完成，切换保留草稿，分享改期先核对", async ({ page }) => {
+  const today = "2027-12-31";
+  const person = {
+    familyId: randomUUID(), familyName: "小屋", senderId: randomUUID(), senderName: "小雨",
+    recipientId: randomUUID(), recipientName: "小满",
+  };
+  const plans = ["逾期", "定时", "无钟点", "做完", "明日计划"].map((title, i) => ({
+    title, planId: randomUUID(), version: 1, completed: i === 3, trashedAt: null,
+    date: i === 0 ? "2027-12-30" : i === 4 ? "2028-01-01" : today, time: i === 1 ? "18:00" : i === 4 ? "09:00" : null,
+    grants: i === 1 ? [{ recipientId: person.recipientId, scope: { mode: "busy" } }] : [],
+  }));
+  await page.clock.setSystemTime(new Date(today + "T12:00:00"));
+  await page.route("**/api/auth/session", (route) =>
+    route.fulfill({ json: { userId: randomUUID(), expiresAt: "2028-01-02T00:00:00.000Z" } }));
+  await page.route("**/api/plan-shares", (route) => route.fulfill({ json: { plans, people: [person], received: [] } }));
+  await page.goto("/personal");
+  await expect(page.getByText("还剩 2 项")).toBeVisible();
+  await expect(page.getByRole("checkbox")).toHaveCount(2);
+  await expect(page.getByText("下一项")).toBeVisible();
+  await expect(page.getByRole("button", { name: /明日计划/ })).toBeVisible();
+  await page.locator("summary").filter({ hasText: "逾期" }).click();
+  await expect(page.getByRole("checkbox", { name: "逾期" })).toBeVisible();
+  await page.getByRole("button", { name: "改期：定时" }).click();
+  await page.getByRole("button", { name: "改到明天" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("小屋 · 小满");
+  await expect(dialog).toContainText("2027-12-31 18:00 → 2028-01-01 18:00");
+  await dialog.getByLabel("安排日期").clear();
+  await expect(dialog).toContainText("清空时间将停止分享忙碌时刻");
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await page.getByLabel("标题", { exact: true }).fill("草稿");
+  await page.getByRole("button", { name: "全部安排" }).click();
+  await expect(page.getByLabel("安排日期")).toHaveValue(today);
+  await page.getByRole("button", { name: /^今天/ }).first().click();
+  await page.getByRole("combobox", { name: "语言" }).selectOption("en");
+  await page.clock.setSystemTime(new Date(today + "T23:59:58"));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.locator("[data-plan-list]").getByText("Up next")).toHaveCount(0);
+  await page.clock.setSystemTime(new Date("2028-01-01T00:00:01"));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.locator("[data-plan-list]").getByText("Up next")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "明日计划" })).toBeVisible();
 });

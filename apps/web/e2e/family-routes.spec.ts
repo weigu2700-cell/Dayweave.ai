@@ -35,6 +35,10 @@ test.beforeEach(async ({ page }) => {
       return route.fulfill({ json: { userId: randomUUID(), expiresAt } });
     }
 
+    if (path === "/personal-goals") {
+      return route.fulfill({ json: [] });
+    }
+
     if (path === "/families") {
       return route.fulfill({ json: families });
     }
@@ -1424,6 +1428,7 @@ test("个人空间拒绝迟到的旧列表，同时保留旧请求的会话过�
 
   await page.addInitScript((value) => sessionStorage.setItem("dayweave.session", value), token);
   await page.goto("/personal");
+  await button(page, "全部安排").click();
   const box = page.getByRole("checkbox", { name: plan.title });
   await expect(box).toBeVisible();
 
@@ -1472,6 +1477,7 @@ test("个人计划写入冲突不自动重试，恢复页面时重新读取并�
 
   await page.addInitScript((value) => sessionStorage.setItem("dayweave.session", value), token);
   await page.goto("/personal");
+  await button(page, "全部安排").click();
   const box = page.getByRole("checkbox", { name: plan.title });
   await box.click();
   const alert = page.getByRole("main").getByRole("alert");

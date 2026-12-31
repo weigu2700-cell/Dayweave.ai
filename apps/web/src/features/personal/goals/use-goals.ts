@@ -7,7 +7,7 @@ import type { Message } from "@/lib/i18n/messages";
 
 const path = "personal-goals";
 
-export function useGoals(active: boolean) {
+export function useGoals() {
   const { token, onExpired } = useRequiredSession();
   const [goals, setGoals] = useState<PersonalGoal[]>();
   const [error, setError] = useState<Message>();
@@ -39,10 +39,10 @@ export function useGoals(active: boolean) {
   }
 
   usePageActivity(() => {
-    if (active && !document.hidden) {
+    if (!document.hidden) {
       void refresh();
     }
-  });
+  }, { initialAndPageShow: true });
 
   async function save(draft: NewGoal | { goalId: string; version: number; completedMinutes: number }) {
     if (writing.current) {

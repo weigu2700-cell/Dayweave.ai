@@ -4,27 +4,26 @@ import { createPersonalPlan, type NewPersonalPlan, type PersonalPlan } from "@da
 import { useText } from "@/lib/i18n/language";
 import { addPlan, changePlan } from "./api";
 import { recipientLabels, scopeLabel } from "./share-labels";
-import type { Selection } from "./plan-views";
 import type { usePlans } from "./use-plans";
 
 type Props = {
   state: ReturnType<typeof usePlans>;
   editing?: PersonalPlan;
-  selection?: Selection;
+  moveTo?: string;
   selected?: string;
-  showOpen?: () => void;
+  daily?: boolean;
   titleRef?: RefObject<HTMLInputElement | null>;
   close?: () => void;
 };
 
-export function PlanForm({ state, editing, titleRef, close, selection, selected, showOpen }: Props) {
+export function PlanForm({ state, editing, titleRef, close, moveTo, selected, daily }: Props) {
   const { t } = useText();
   const { plans, token, busy, save } = state;
   const [title, setTitle] = useState(editing?.title ?? "");
   // 空表单跟随“今天”，开始输入后固定日期。空字符串表示主动清除日期。
-  const [draftDate, setDate] = useState(editing?.date ?? undefined);
+  const [draftDate, setDate] = useState(moveTo ?? editing?.date ?? undefined);
   const date = draftDate ?? selected ?? "";
-  const [time, setTime] = useState(editing?.time ?? "");
+  const [time, setTime] = useState(moveTo === "" ? "" : editing?.time ?? "");
   const [version, setVersion] = useState(editing?.version);
   const [invalid, setInvalid] = useState(false);
   const [attempt, setAttempt] = useState<NewPersonalPlan>();
@@ -39,16 +38,6 @@ export function PlanForm({ state, editing, titleRef, close, selection, selected,
   const changed = !!editing && latest?.version !== version;
   const unchanged = latest && latest.title === title.trim() && latest.date === (date || null)
     && latest.time === (time || null);
-
-  const [previous, setPrevious] = useState(selection);
-
-  if (previous !== selection) {
-    setPrevious(selection);
-
-    if (selected) {
-      setDate(title || time ? selected : undefined);
-    }
-  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -83,11 +72,6 @@ export function PlanForm({ state, editing, titleRef, close, selection, selected,
       setAttempt(undefined);
       setTitle("");
       setDate(undefined);
-
-      if (!selected || date !== selected) {
-        showOpen?.();
-      }
-
       setTime("");
       requestAnimationFrame(() => input.current?.focus());
     }
@@ -98,6 +82,7 @@ export function PlanForm({ state, editing, titleRef, close, selection, selected,
       {names && latest && (
         <aside className="mb-4 rounded-xl bg-mint p-4 text-sm text-pine">
           <strong>{t("sharedEditNotice")}</strong>
+          <p>{latest.date ?? t("unscheduled")} {latest.time} → {date || t("unscheduled")} {time}</p>
           {latest.grants.map(({ recipientId, scope }) => {
             const name = names.get(recipientId);
 
@@ -108,11 +93,16 @@ export function PlanForm({ state, editing, titleRef, close, selection, selected,
       <fieldset disabled={disabled} className="grid min-w-0 gap-4 sm:grid-cols-2">
         <input ref={titleRef ?? input} required aria-label={t("title")} placeholder={t("planPlaceholder")}
           className="mt-0 border-0 border-b border-line px-1 text-base sm:col-span-2"
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) {
+              event.preventDefault();
+            }
+          }}
           value={title} onChange={(e) => {
             setDate(date);
             setTitle(e.target.value);
           }} />
-        <label className="min-w-0"><span>{t("scheduleDate")}</span>
+        <label className="min-w-0" data-today={daily && selected === date}><span>{t("scheduleDate")}</span>
           <input type="date" value={date} onChange={(e) => {
             setDate(e.target.value);
 
@@ -120,6 +110,7 @@ export function PlanForm({ state, editing, titleRef, close, selection, selected,
               setTime("");
             }
           }} />
+          {daily && selected === date && <b aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-medium">{t("today")}</b>}
         </label>
         <label className="min-w-0"><span>{t("scheduleTime")}</span>
           {!editing && !date && <Clock3 aria-hidden size={15} className="absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400" />}

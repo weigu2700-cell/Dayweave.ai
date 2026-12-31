@@ -5,6 +5,14 @@ import { useText } from "@/lib/i18n/language";
 import { GoalForm } from "./goal-form";
 import type { GoalState } from "./use-goals";
 
+export function GoalMeter({ title, percent }: { title: string; percent: number }) {
+  return (
+    <span role="progressbar" aria-label={title} aria-valuenow={percent} className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+      <span className={`block h-full rounded-full ${percent < 100 ? "bg-desk-blue" : "bg-emerald-500"}`} style={{ width: percent + "%" }} />
+    </span>
+  );
+}
+
 export function GoalBoard({ state, today, query }: { state: GoalState; today: string; query?: string }) {
   const { t, locale } = useText();
   const [editing, setEditing] = useState<string>();
@@ -45,9 +53,7 @@ export function GoalBoard({ state, today, query }: { state: GoalState; today: st
               )}
             </header>
             <div className="my-3 flex items-center gap-3">
-              <div role="progressbar" aria-label={goal.title} aria-valuenow={percent} className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
-                <div className={`h-full rounded-full ${left ? "bg-desk-blue" : "bg-emerald-500"}`} style={{ width: percent + "%" }} />
-              </div>
+              <GoalMeter title={goal.title} percent={percent} />
               <span className="text-sm tabular-nums">{percent}%</span>
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted">
