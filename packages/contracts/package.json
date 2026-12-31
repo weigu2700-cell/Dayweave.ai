@@ -23,6 +23,7 @@
     "./tasks": "./src/tasks.ts",
     "./polls": "./src/polls.ts",
     "./personal-plans": "./src/personal-plans.ts",
+    "./problems": "./src/problems.ts",
     "./notes": "./src/notes.ts",
     ".": "./src/index.ts"
   }

@@ -1,3 +1,4 @@
+import { needsFamilyAccessCheck } from "../api/access";
 import type { FamilyMemberSummary, FamilyNote, FamilySummary, FamilyTask } from "@dayweave/contracts";
 import { useEffect, useEffectEvent, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { ApiError } from "@/lib/http/client";
@@ -30,7 +31,7 @@ export function useDeskSync(
       try {
         return await request;
       } catch (error) {
-        if (!signal.aborted && error instanceof ApiError && [401, 403, 404].includes(error.status)) {
+        if (!signal.aborted && needsFamilyAccessCheck(error)) {
           await deny(error);
         }
       }
@@ -49,7 +50,7 @@ export function useDeskSync(
 
     const [people, items, note] = await Promise.all([
       read(roster()),
-      read(taskApi(token, family.familyId).list()),
+      read(taskApi(token, family.familyId).list(signal)),
       read(noteApi(token, family.familyId)()),
     ]);
 

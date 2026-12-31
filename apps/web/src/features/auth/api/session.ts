@@ -15,8 +15,7 @@ export async function restore(token: string): Promise<Session> {
     throw new ApiError(401);
   }
 
-  const data = await request("auth/session", "GET", undefined, token);
-  const current = sessionResponseSchema.parse(data);
+  const current = await request("auth/session", { token, schema: sessionResponseSchema });
   return { token, expiresAt: current.expiresAt };
 }
 
@@ -27,7 +26,7 @@ export async function sendCode(email: string) {
     throw new ApiError(400);
   }
 
-  return request("auth/email/code", "POST", input.data);
+  return request("auth/email/code", { method: "POST", body: input.data });
 }
 
 export async function login(email: string, code: string): Promise<Session> {
@@ -37,10 +36,9 @@ export async function login(email: string, code: string): Promise<Session> {
     throw new ApiError(401);
   }
 
-  const data = await request("auth/email/login", "POST", input.data);
-  return emailLoginResponseSchema.parse(data);
+  return request("auth/email/login", { method: "POST", body: input.data, schema: emailLoginResponseSchema });
 }
 
 export function revokeSession(token: string) {
-  return request("auth/session", "DELETE", undefined, token);
+  return request("auth/session", { method: "DELETE", token });
 }

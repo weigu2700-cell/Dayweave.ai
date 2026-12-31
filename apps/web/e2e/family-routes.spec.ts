@@ -422,6 +422,30 @@ test("手机上可添加无账号成员、取消改名并保存新称呼", async
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
+test("路由渲染失败时隐藏异常详情，切换语言后可重试并保留登录", async ({ page }) => {
+  const invitation = { invitationId: randomUUID(), createdAt: new Date().toISOString(), expiresAt };
+  await page.route(`${api}/families/${first.familyId}/invitations`, (route) => route.fulfill({ json: [invitation] }));
+  await page.goto("/families");
+  await login(page);
+  await button(page, "切换家庭").click();
+  await page.getByRole("link", { name: "邀请管理" }).click();
+
+  // 只在当前测试页面模拟到期时间格式化失败，无需在应用中加入测试路由。
+  await page.evaluate(() => {
+    Date.prototype.toLocaleString = () => {
+      throw new Error("private-invitation-detail");
+    };
+  });
+
+  await button(page, "查看有效邀请").click();
+  await expect(page.getByRole("heading", { name: "暂时无法显示此页面" })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("private-invitation-detail");
+  await page.getByRole("combobox", { name: "语言" }).selectOption("en");
+  await button(page, "Reload").click();
+  await expect(button(page, "View active invitations")).toBeVisible();
+  await expect(page).toHaveURL(`/families/${first.familyId}/invitations`);
+});
+
 test("撤销邀请时可取消，确认后仅删除对应邀请", async ({ page }) => {
   await page.goto("/families");
   await login(page);
@@ -1385,11 +1409,19 @@ test("轮值成员离组后保留草稿，切换语言、改回固定负责人�
 });
 
 test("个人空间拒绝迟到的旧列表，同时保留旧请求的会话过期信号", async ({ page }) => {
-  const path = api + "/personal-plans";
+  const path = api + "/plan-shares";
   const plan = { planId: randomUUID(), title: "练琴", date: null, time: null, completed: false, version: 1, trashedAt: null };
-  await page.route(path, (route) => route.fulfill({ json: [plan] }));
-  await page.route(path + "/" + plan.planId, (route) =>
-    route.fulfill({ json: { ...plan, version: 2, completed: true } }));
+  const snapshot = { plans: [{ ...plan, grants: [] }], people: [], received: [] };
+  const saved = { ...plan, version: 2, completed: true };
+  let current = snapshot;
+
+  await page.route(path, (route) => route.fulfill({ json: current }));
+
+  await page.route(api + "/personal-plans/" + plan.planId, (route) => {
+    current = { ...snapshot, plans: [{ ...saved, grants: [] }] };
+    return route.fulfill({ json: saved });
+  });
+
   await page.addInitScript((value) => sessionStorage.setItem("dayweave.session", value), token);
   await page.goto("/personal");
   const box = page.getByRole("checkbox", { name: plan.title });
@@ -1402,7 +1434,7 @@ test("个人空间拒绝迟到的旧列表，同时保留旧请求的会话过�
   for (const gate of [expired, stale]) {
     await page.route(path, async (route) => {
       await gate.promise;
-      await route.fulfill(gate === stale ? { json: [plan] } : { status: 401 });
+      await route.fulfill(gate === stale ? { json: snapshot } : { status: 401 });
     }, { times: 1 });
 
     const started = page.waitForRequest(path);
@@ -1423,14 +1455,16 @@ test("个人空间拒绝迟到的旧列表，同时保留旧请求的会话过�
 });
 
 test("个人计划写入冲突不自动重试，恢复页面时重新读取并清除提示", async ({ page }) => {
-  const path = api + "/personal-plans";
+  const path = api + "/plan-shares";
   const plan = { planId: randomUUID(), title: "买书", date: null, time: null, completed: false, version: 1, trashedAt: null };
   let writes = 0;
   let changed = false;
 
-  await page.route(path, (route) => route.fulfill({ json: [{ ...plan, completed: changed, version: changed ? 2 : 1 }] }));
+  await page.route(path, (route) => route.fulfill({
+    json: { plans: [{ ...plan, grants: [], completed: changed, version: changed ? 2 : 1 }], people: [], received: [] },
+  }));
 
-  await page.route(path + "/" + plan.planId, (route) => {
+  await page.route(api + "/personal-plans/" + plan.planId, (route) => {
     writes++;
     return route.fulfill({ status: 409 });
   });
