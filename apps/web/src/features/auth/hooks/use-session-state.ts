@@ -1,3 +1,4 @@
+import type { Message } from "@/lib/i18n/messages";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/http/client";
 import { restore, revokeSession, type Session } from "@/features/auth/api/session";
@@ -7,7 +8,7 @@ const key = "dayweave.session";
 export function useSessionState() {
   const activeToken = useRef<string | null>(null);
   const [session, setSession] = useState<Session | null>();
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<Message | "">("");
   const [busy, setBusy] = useState(false);
 
   function signIn(next: Session) {
@@ -40,7 +41,7 @@ export function useSessionState() {
 
     async function resume() {
       if (location.origin !== "http://localhost:3000") {
-        setMessage("请从 http://localhost:3000 打开本机工作区。");
+        setMessage("wrongHost");
         return;
       }
 
@@ -62,7 +63,7 @@ export function useSessionState() {
         if (error instanceof ApiError && error.status === 401) {
           signOut(null);
         } else {
-          setMessage("暂时无法恢复登录，请检查本机服务和浏览器存储。");
+          setMessage("restoreFailed");
         }
       }
     }
@@ -101,7 +102,7 @@ export function useSessionState() {
       if (error instanceof ApiError && error.status === 401) {
         signOut(session.token);
       } else {
-        setMessage("未能退出，请检查本机服务后重试。");
+        setMessage("logoutFailed");
       }
     } finally {
       if (activeToken.current === session.token) {

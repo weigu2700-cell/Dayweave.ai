@@ -24,6 +24,9 @@
 }
 .entry > :is(svg, [data-category-icon]) { min-width: 24px; flex: none; }
 .entry[aria-pressed="true"] { background: #eaf0ff; color: #295ccf; font-weight: 550; }
+@media (width <= 1170px) {
+  .entry { padding-inline: 6px; gap: 7px; }
+}
 @media (max-height: 830px) {
   .entry { min-height: 34px; }
   .tabs { margin: 12px 4px; }

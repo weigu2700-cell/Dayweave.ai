@@ -7,36 +7,38 @@
 <h1 align="center">Your own routines, your family’s plans</h1>
 
 <p align="center">
-  DayWeave is an AI-assisted planner for individuals, couples and families.<br>
-  Start with everyday tasks. Our goal is to help you make time, build habits and save for the things you want to do together.
+  Plan the day, share errands and turn a note into a checklist with your family.<br>
+  <strong>Local desktop demo · No account needed · Simulated AI</strong>
 </p>
 
 <p align="center">
-  <a href="#the-family-dashboard">Features</a> · <a href="#from-a-sentence-to-a-task">AI drafts</a> · <a href="#product-vision">Product vision</a> · <a href="#try-dayweave">Try DayWeave</a> · <a href="docs/development.md">Developer guide</a>
+  <a href="#try-dayweave">Demo</a> · <a href="#the-family-dashboard">Features</a> · <a href="#product-vision">Vision</a> · <a href="docs/development.md">Docs</a>
 </p>
 
-![Family dashboard with task cards, assignees, checklists, a daily summary, a calendar and a shared note](docs/assets/family-desk.png)
+![Family dashboard with task cards, assignees, checklists, a daily summary, a calendar and a shared note](docs/assets/family-desk.en.png)
 
-_Chinese web preview with sample data. The scheduling conflict is an example built into the demo._
+_English web preview with sample data. The scheduling conflict is an example built into the demo._
 
 ## The family dashboard
 
 School pickup is at 4:30, dinner still needs a few ingredients and there’s a package by the door. A glance at Today tells you that Lin is handling pickup and Chen is getting groceries. Nobody’s claimed the package, so you take it on your way home.
 
-| What you need to know                 | Where to look                                                                                                          |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| What’s left today?                    | Check the daily summary for open and completed tasks. Switch to the next seven days to plan ahead.                     |
-| Who can lend a hand?                  | Select a family member to see their tasks. If plans change, update the time or hand off the task without rewriting it. |
-| What’s still on the shopping list?    | Check off the tomatoes as you shop. Beef and eggs stay on the same list until someone picks them up.                   |
-| Where did we put those weekend ideas? | Keep them in the family note. Once you’ve decided where to go, turn the note into a draft and keep the original text.  |
+- **Plan ahead.** Check today’s progress or look at the next seven days.
+- **Share the work.** Select a family member to see their tasks and hand off an errand.
+- **Shop together.** Check off groceries one by one as they go into the basket.
+- **Keep a family note.** Turn ideas into a task draft without losing the original note.
+
+<p align="center">
+  <img src="docs/assets/shopping.en.png" width="350" alt="Dinner shopping with Chen. One of four items is in the basket.">
+</p>
 
 ## From a sentence to a task
 
-> Pick up milk and bread at the supermarket tomorrow.
+> Buy milk and bread tomorrow
 
-Ask DayWeave for a draft. In the example below, it has turned “tomorrow” into a date and picked the shopping category. You can still choose a time or give milk and bread their own checkboxes.
+In this simulated draft, DayWeave has turned “tomorrow” into a date and picked the shopping category. You can still choose a time or give milk and bread their own checkboxes.
 
-![Chinese task draft with a date and shopping category filled in, plus controls to add items, discard the draft or confirm](docs/assets/task-draft.png)
+![Task draft with a date and shopping category filled in, plus controls to add items, discard the draft or confirm](docs/assets/task-draft.en.png)
 
 **The task only appears on the family dashboard when you confirm.** For an existing task, you can also preview a new time or a different person before saving the change.
 
@@ -46,6 +48,18 @@ Ask DayWeave for a draft. In the example below, it has turned “tomorrow” int
 You can add, edit and check off tasks by hand. AI drafts require a separately configured local model. For a new draft, the model receives the text you submit, the local date and instructions for creating the draft. DayWeave doesn’t attach your family name, member list or other tasks. The screenshot uses a simulated response.
 
 </details>
+
+## Try DayWeave
+
+**Choose your language.** The web app follows your browser. Use the language menu to switch to English or Simplified Chinese. The demo and the regular app remember your choice separately in this browser. Family notes and tasks stay in their original language. For real AI drafts, use Chinese for now.
+
+**Try the demo without an account.** After [installing dependencies](docs/development.md#run-locally), run `bun run demo` from the repository root and open [the local demo](http://127.0.0.1:4317/). It uses sample data and simulated AI. Refresh to reset. Stop it with Ctrl+C before starting the regular web app.
+
+**The web app is currently a local preview for desktop browsers.** Sign-in codes go to a test inbox on your computer. The mobile app has a welcome screen only.
+
+1. Follow the [local setup guide](docs/development.md#run-locally) and sign in with a test email address.
+2. Create a family and choose the name your family calls you. Start on your own or share an invitation code.
+3. Add “Weekend picnic” and list the blanket, sandwiches and kite. Check off what’s already packed and hand the remaining prep to someone else.
 
 ## Product vision
 
@@ -83,13 +97,3 @@ We want DayWeave to flag the pickup that needs cover and suggest someone based o
 Review the changes and choose which ones to confirm. In this scenario, a family member could accept pickup on their phone while you review the week on your computer.
 
 Read the [full product vision](docs/product/product-overview.zh-CN.md) and [roadmap](docs/product/development-plan.zh-CN.md) in Chinese.
-
-## Try DayWeave
-
-**Try the demo without an account.** After [installing dependencies](docs/development.md#run-locally), run `bun run demo` from the repository root and open [the local demo](http://127.0.0.1:4317/). It uses sample data and simulated AI. Refresh to reset. Stop it with Ctrl+C before starting the regular web app.
-
-**The web app is currently a local preview for desktop browsers.** Sign-in codes go to a test inbox on your computer. The mobile app has a welcome screen only.
-
-1. Follow the [local setup guide](docs/development.md#run-locally) and sign in with a test email address.
-2. Create a family and choose the name your family calls you. Start on your own or share an invitation code.
-3. Add “Weekend picnic” and list the blanket, sandwiches and kite. Check off what’s already packed and hand the remaining prep to someone else.

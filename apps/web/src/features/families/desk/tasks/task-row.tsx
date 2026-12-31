@@ -1,3 +1,5 @@
+import { useId } from "react";
+import { useText } from "@/lib/i18n/language";
 import { Tick } from "@dayweave/ui/web/tick";
 import { TriangleAlert } from "lucide-react";
 import { Avatar } from "../shared/avatar";
@@ -13,6 +15,8 @@ type RowProps = {
 };
 
 export function TaskRow({ item, busy, change, inspect, step }: RowProps) {
+  const description = useId();
+  const { t } = useText();
   return (
     <li className={styles.item}>
       <div className={`${styles.row} -mx-1 flex items-center gap-1 rounded-lg px-1`}>
@@ -20,13 +24,16 @@ export function TaskRow({ item, busy, change, inspect, step }: RowProps) {
           <Tick className={styles.tick} title={item.title} done={item.completed} busy={busy} toggle={(done) => change(item, done)} />
           <span className="line-clamp-2 wrap-anywhere" title={item.title}>{item.title}</span>
         </label>
-        <button className={`${styles.schedule} min-h-8 shrink-0 gap-2 px-1 text-xs text-[#555f71] tabular-nums`} aria-label={`编辑记事：${item.title}`} onClick={() => inspect(item)}
-          aria-description={`${item.time ?? item.date ?? "待安排"}，负责人：${item.person?.name ?? "待认领"}`}>
-          <span>{item.time ?? item.date ?? "待安排"}</span>
-          <span title={`${item.title}的负责人：${item.person?.name ?? "待认领"}`}>
-            {item.person ? <Avatar person={item.person} size={24} /> : "认领"}
+        <button className={`${styles.schedule} min-h-8 shrink-0 gap-2 px-1 text-xs text-[#555f71] tabular-nums`} aria-label={t("edit", { title: item.title })} onClick={() => inspect(item)}
+          aria-describedby={description}>
+          <span>{item.time ?? item.date ?? t("later")}</span>
+          <span title={t("taskOwner", { title: item.title, name: item.person?.name ?? t("unassigned") })}>
+            {item.person ? <Avatar person={item.person} size={24} /> : t("claim")}
           </span>
         </button>
+        <span id={description} className="sr-only">
+          {t("scheduleOwner", { date: item.time ?? item.date ?? t("later"), name: item.person?.name ?? t("unassigned") })}
+        </span>
       </div>
       {item.conflict && !item.completed && (
         <div className="ml-6 flex items-center gap-1 pb-1.5 text-xs text-[#985a32]">
@@ -36,7 +43,7 @@ export function TaskRow({ item, busy, change, inspect, step }: RowProps) {
       {!!item.steps?.length && (
         <div className={`mt-0.5 mb-[5px] grid grid-cols-2 gap-[3px] bg-[#ffffff82] px-[9px] py-[7px] rounded-[10px] ${styles.steps}`}>
           <div className="col-span-full flex items-center justify-between px-1 text-xs font-medium tabular-nums">
-            子清单<span>{item.steps.filter((step) => step.done).length} / {item.steps.length}</span>
+            {t("checklist")}<span>{item.steps.filter((step) => step.done).length} / {item.steps.length}</span>
           </div>
           {item.steps.map(({ title, done }, index) => (
             <label className={styles.line} key={index}>
