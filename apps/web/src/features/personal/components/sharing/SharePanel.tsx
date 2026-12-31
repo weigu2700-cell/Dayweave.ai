@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Eye } from "lucide-react";
 import { projectPlan, type PlanScope, type PlanSharing, type ShareChange } from "@dayweave/contracts/personal-plans";
 import { useText } from "@/lib/i18n";
-import { audienceKey, fields, labels, recipientLabels, scopeLabel } from "../utils/shareLabels";
+import { audienceKey, fields, labels, recipientLabels, scopeLabel } from "../../utils/shareLabels";
 import { SharedViewCard } from "./SharedViewCard";
 
 type Props = {

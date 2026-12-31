@@ -4,7 +4,7 @@ import { Dock, SpaceTabs } from "@/components/desk/Dock";
 import { Avatar } from "@dayweave/ui/web/avatar";
 import { ViewEntry } from "@/components/desk/ViewEntry";
 import styles from "@/components/desk/navigation.module.css";
-import { filters, type Filter, type Selection, type planViews } from "../utils/planViews";
+import { filters, type Filter, type Selection, type planViews } from "../../utils/planViews";
 
 type Props = {
   familyEntry: React.ReactNode;

@@ -4,8 +4,8 @@ import type { PersonalPlan } from "@dayweave/contracts/personal-plans";
 import { useText } from "@/lib/i18n";
 import { usePageActivity } from "@/lib/hooks/usePageActivity";
 import { ApiError } from "@/lib/api/client";
-import { changePlan, getTrash } from "../api/plans";
-import type { PlanState } from "../hooks/usePlans";
+import { changePlan, getTrash } from "../../api/plans";
+import type { PlanState } from "../../hooks/usePlans";
 
 export function PlanTrash({ state }: { state: PlanState }) {
   const { t, locale } = useText();

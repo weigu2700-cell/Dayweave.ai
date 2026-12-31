@@ -1,6 +1,6 @@
 import { Inbox } from "lucide-react";
 import { useText } from "@/lib/i18n";
-import type { PlanState } from "../hooks/usePlans";
+import type { PlanState } from "../../hooks/usePlans";
 import { SharedViewCard } from "./SharedViewCard";
 
 export function SharedInbox({ state }: { state: PlanState }) {
