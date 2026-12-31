@@ -9,14 +9,23 @@ import styles from "./task-tiles.module.css";
 type RowProps = {
   item: Item;
   busy: boolean;
+  overdueOn?: string;
   change: (task: Item, done: boolean) => void;
   inspect: (task: Item) => void;
   step: (task: Item, stepId: string, done: boolean) => void;
 };
 
-export function TaskRow({ item, busy, change, inspect, step }: RowProps) {
+export function TaskRow({ item, overdueOn, busy, change, inspect, step }: RowProps) {
   const description = useId();
-  const { t } = useText();
+  const { t, locale } = useText();
+  const originalDate = overdueOn && item.date
+    ? new Date(item.date).toLocaleDateString(locale, {
+        timeZone: "UTC", month: "short", day: "numeric",
+        year: item.date.slice(0, 4) === overdueOn.slice(0, 4) ? undefined : "numeric",
+      })
+    : null;
+  const schedule = originalDate ?? item.time ?? item.date ?? t("later");
+
   return (
     <li className={styles.item}>
       <div
@@ -40,7 +49,10 @@ export function TaskRow({ item, busy, change, inspect, step }: RowProps) {
           onClick={() => inspect(item)}
           aria-describedby={description}
         >
-          <span>{item.time ?? item.date ?? t("later")}</span>
+          <span className="grid justify-items-end leading-4">
+            <span className={overdueOn ? "font-medium text-amber-900" : undefined}>{schedule}</span>
+            {originalDate && item.time && <span>{item.time}</span>}
+          </span>
           <span
             title={t("taskOwner", {
               title: item.title,
@@ -52,7 +64,7 @@ export function TaskRow({ item, busy, change, inspect, step }: RowProps) {
         </button>
         <span id={description} className="sr-only">
           {t("scheduleOwner", {
-            date: item.time ?? item.date ?? t("later"),
+            date: originalDate && item.time ? `${originalDate} ${item.time}` : schedule,
             name: item.person?.name ?? t("unassigned"),
           })}
         </span>

@@ -1,9 +1,10 @@
 import { useText } from "@/lib/i18n/language";
 import { categoryLabels } from "./shared/labels";
 import { Dialog } from "@base-ui/react/dialog";
+import { isOverdue } from "@dayweave/contracts/days";
 import type { CreateTask } from "@dayweave/contracts";
 import { LayoutGrid, List } from "lucide-react";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import type { SyncNote } from "../api/note";
 import { DeskHeader } from "./navigation/desk-header";
 import { Composer, type Seed } from "./capture/composer";
@@ -105,6 +106,26 @@ export function Desk({ note, trash, stale, title, items, today, people, busy, ge
     return saved;
   }
 
+  const overdue = selected === "overdue";
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const completing = useRef<string | null>(null);
+
+  // 勾选后原行会被移除。如果用户已移到其他控件，不抢回焦点。
+  useEffect(() => {
+    if (busy || !completing.current) {
+      return;
+    }
+
+    const removed = !visible.some((item) => item.taskId === completing.current);
+    completing.current = null;
+
+    if (overdue && removed && document.activeElement === document.body) {
+      headingRef.current?.focus();
+    }
+  }, [busy, overdue, visible]);
+
+  const leftOverdue = overdue && detail && isOverdue(detail, today)
+    && !visible.some((task) => task.taskId === detail.taskId);
   const progress = visible.length ? done / visible.length : 0;
 
   return (
@@ -115,14 +136,22 @@ export function Desk({ note, trash, stale, title, items, today, people, busy, ge
         <p className="hidden p-6 max-sm:block">{t("desktopOnly")}</p>
         <div className={styles.page}>
           <div className="mb-[17px] flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h2 className="truncate font-display text-[33px] leading-[41px] font-bold">{heading}</h2>
-            <span className="shrink-0 text-sm text-slate-500">{day.toLocaleDateString(locale, { month: "short", day: "numeric", weekday: "short" })}</span>
-            <span className="ml-auto flex shrink-0 items-center gap-2 self-center text-[13px] text-slate-500">
-              <i className="size-4 rounded-full p-[3px]" style={{ background: `conic-gradient(#3970f5 ${progress}turn,#e6eaf0 0)` }}>
-                <i className="block size-full rounded-full bg-white" />
-              </i>
-              {done} / {visible.length} {t("done")}
-            </span>
+            <h2 ref={headingRef} tabIndex={-1} className="truncate font-display text-[33px] leading-[41px] font-bold">{heading}</h2>
+            {overdue ? (
+              <span role="status" className="text-sm text-slate-500 tabular-nums">
+                {visible.length > 0 && t("overdueCount", { count: visible.length })}
+              </span>
+            ) : (
+              <>
+                <span className="shrink-0 text-sm text-slate-500">{day.toLocaleDateString(locale, { month: "short", day: "numeric", weekday: "short" })}</span>
+                <span className="ml-auto flex shrink-0 items-center gap-2 self-center text-[13px] text-slate-500">
+                  <i className="size-4 rounded-full p-[3px]" style={{ background: `conic-gradient(#3970f5 ${progress}turn,#e6eaf0 0)` }}>
+                    <i className="block size-full rounded-full bg-white" />
+                  </i>
+                  {done} / {visible.length} {t("done")}
+                </span>
+              </>
+            )}
           </div>
           {selected === "search" && <input autoFocus aria-label={t("searchTasks")} className="mb-3" value={query} onChange={(e) => setView({ selected, query: e.target.value })} />}
           {stale && <p role="status" className="mb-2 text-sm text-amber-800">{t("deskStale")}</p>}
@@ -135,8 +164,12 @@ export function Desk({ note, trash, stale, title, items, today, people, busy, ge
               <button title={t("list")} aria-label={t("list")} aria-pressed={list} onClick={() => setList(true)}><List size={16} /></button>
             </div>
           </div>
-          <TaskTiles key={selected} items={visible} busy={busy} category={category} list={list} add={add} change={change}
-            inspect={inspect} step={step} />
+          <TaskTiles overdueOn={overdue ? today : undefined} key={selected} items={visible} busy={busy}
+            category={category} list={list} add={add} inspect={inspect} step={step}
+            change={(item, done) => {
+              completing.current = overdue && done ? item.taskId : null;
+              change(item, done);
+            }} />
         </div>
       </div>
       <DayRail busy={busy} note={note} people={people} items={items} today={today} date={date} demo={demo} select={choose}
@@ -148,7 +181,9 @@ export function Desk({ note, trash, stale, title, items, today, people, busy, ge
           {panel === "trash" && trash ? (
             <TrashPopup trash={trash} busy={busy} people={people} />
           ) : detail && edit ? (
-            <TaskEditor move={trash?.move} changed={items.some((task) => task.taskId === detail.taskId && task.version !== detail.version)}
+            <TaskEditor today={today} move={trash?.move}
+              finalFocus={leftOverdue ? headingRef : undefined}
+              changed={items.some((task) => task.taskId === detail.taskId && task.version !== detail.version)}
               open={!!panel} key={detail.taskId} item={detail} busy={busy} people={people} save={edit}
               suggest={suggest} close={() => setPanel("")} locate={() => choose(detail.date ?? "unscheduled")} />
           ) : (
