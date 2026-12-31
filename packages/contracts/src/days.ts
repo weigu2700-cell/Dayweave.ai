@@ -1,4 +1,7 @@
+import { z } from 'zod';
 import type { FamilyTask } from '@dayweave/contracts/tasks';
+
+export const calendarDate = z.iso.date().refine((day) => !day.startsWith('0000'));
 
 // 按查看者本地自然日判断，今天的钟点即使已过也不算逾期。
 export function isOverdue(task: Pick<FamilyTask, 'date' | 'completed'>, today: string) {

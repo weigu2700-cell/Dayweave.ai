@@ -13,6 +13,7 @@ import {
   familyTasks,
   users,
 } from '../../../database/schema/families.js';
+import { familyPolls } from '../../../database/schema/polls.js';
 import { activeUser } from '../../users/users.repository.js';
 
 const viewer = alias(familyMembers, 'viewer');
@@ -148,6 +149,24 @@ export class DrizzleMembersRepository {
         version: sql`${familyTasks.version} + 1`,
       })
       .where(assigned);
+
+    // 按投票 ID 锁定进行中的票，结束先提交则保留冻结的结果。
+    const voted = and(
+      eq(familyPolls.familyId, familyId),
+      eq(familyPolls.closed, false),
+      sql`${familyPolls.votes} ? ${memberId}`,
+    );
+    await this.db
+      .select({ id: familyPolls.pollId })
+      .from(familyPolls)
+      .where(voted)
+      .orderBy(familyPolls.pollId)
+      .for('update');
+
+    await this.db
+      .update(familyPolls)
+      .set({ votes: sql`${familyPolls.votes} - ${memberId}::text` })
+      .where(voted);
   }
 
   async listForActiveUser(

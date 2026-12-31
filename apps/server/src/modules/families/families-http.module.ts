@@ -9,6 +9,7 @@ import {
 } from './invitations/family-invitations.controller.js';
 import { FamilyMembersController } from './members/family-members.controller.js';
 import { FamilyNotesController } from './notes/family-notes.controller.js';
+import { FamilyPollsController } from './polls/family-polls.controller.js';
 import { FamilyTasksController } from './tasks/family-tasks.controller.js';
 import { TaskDraftsController } from './drafts/task-drafts.controller.js';
 import { TaskDraftsService } from './drafts/task-drafts.service.js';
@@ -18,6 +19,7 @@ import { TaskDraftsService } from './drafts/task-drafts.service.js';
   controllers: [
     FamiliesController,
     FamilyNotesController,
+    FamilyPollsController,
     FamilyTasksController,
     TaskDraftsController,
     FamilyMembersController,

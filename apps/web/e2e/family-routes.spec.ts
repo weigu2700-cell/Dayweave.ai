@@ -56,7 +56,7 @@ test.beforeEach(async ({ page }) => {
       return route.fulfill({ json: { text: "", version: 0, editorMemberId: null } });
     }
 
-    if (request.method() === "GET" && path.endsWith("/tasks")) {
+    if (request.method() === "GET" && (path.endsWith("/tasks") || path.endsWith("/polls"))) {
       return route.fulfill({ json: [] });
     }
 

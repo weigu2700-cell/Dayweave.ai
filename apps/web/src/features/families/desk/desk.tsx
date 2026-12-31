@@ -13,6 +13,8 @@ import { DayRail } from "./agenda/day-rail";
 import { Navigation } from "./navigation/navigation";
 import { TaskEditor, type EditTask } from "./editor/task-editor";
 import { SpaceMenu } from "./navigation/space-menu";
+import type { usePolls } from "../hooks/use-polls";
+import { PollBoard } from "./polls/poll-board";
 import { HandoffList } from "./tasks/handoff-list";
 import { TaskTiles } from "./tasks/task-tiles";
 import { TrashPopup } from "./tasks/trash-popup";
@@ -23,6 +25,7 @@ import motion from "./shared/motion.module.css";
 
 type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
   note?: SyncNote;
+  votes?: ReturnType<typeof usePolls>;
   stale?: boolean;
   title: string;
   items: Item[];
@@ -41,7 +44,7 @@ type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
   logout?: () => void;
 };
 
-export function Desk({ note, trash, stale, title, items, today, people, busy, generate, save, change, step, edit, retime, handoff, suggest, undo, updateDemo, controls, logout }: Props) {
+export function Desk({ votes, note, trash, stale, title, items, today, people, busy, generate, save, change, step, edit, retime, handoff, suggest, undo, updateDemo, controls, logout }: Props) {
   const { t, locale } = useText();
   const names = categoryLabels(t);
   const demo = !!updateDemo;
@@ -54,6 +57,7 @@ export function Desk({ note, trash, stale, title, items, today, people, busy, ge
   const [panel, setPanel] = useState("");
   const overlaps = useMemo(() => taskOverlapIndex(demo ? [] : items), [demo, items]);
   const { counts, visible, done, category } = deskView(items, today, selected, query, demo ? undefined : people[0]?.id);
+  counts.review += votes?.polls?.filter((poll) => !poll.closed && !poll.choice).length ?? 0;
   const reviewing = !demo && selected === "review";
   const date = /^\d{4}-/.test(selected) ? selected : today;
   const day = new Date(date + "T12:00:00");
@@ -177,7 +181,20 @@ export function Desk({ note, trash, stale, title, items, today, people, busy, ge
             </div>
           </div>
           {reviewing ? (
-            <HandoffList items={visible} viewer={people[0].id} busy={busy} inspect={inspect} />
+            <>
+              {votes?.error && (
+                <div role="alert" className="mb-3 flex items-center gap-3 text-sm text-amber-900">
+                  {t(votes.error)}
+                  <button disabled={votes.busy} className="text-blue-700" onClick={() => void votes.refresh()}>{t("refresh")}</button>
+                </div>
+              )}
+              {votes?.polls ? (
+                <PollBoard polls={votes.polls} busy={busy || votes.busy} create={votes.create} change={votes.change} />
+              ) : !votes?.error && <p role="status">{t("loading")}</p>}
+              {(visible.length > 0 || votes?.polls?.length === 0) && (
+                <HandoffList items={visible} viewer={people[0].id} busy={busy} inspect={inspect} />
+              )}
+            </>
           ) : <TaskTiles overlaps={overlaps} overdueOn={overdue ? today : undefined} key={selected} items={visible} busy={busy}
             category={category} list={list} add={add} inspect={inspect} step={step}
             change={(item, done) => {

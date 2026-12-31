@@ -21,6 +21,7 @@
     "./families": "./src/families.ts",
     "./task-overlap": "./src/task-overlap.ts",
     "./tasks": "./src/tasks.ts",
+    "./polls": "./src/polls.ts",
     "./notes": "./src/notes.ts",
     ".": "./src/index.ts"
   }

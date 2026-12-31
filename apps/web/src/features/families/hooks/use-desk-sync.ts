@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState, type Dispatch, type SetSta
 import { ApiError } from "@/lib/http/client";
 import { memberApi } from "../../members/api/members";
 import { noteApi } from "../api/note";
+import { usePolls } from "./use-polls";
 import { taskApi } from "../api/tasks";
 
 export function useDeskSync(
@@ -17,6 +18,8 @@ export function useDeskSync(
   const [latest, setLatest] = useState<FamilyNote>();
   const [stale, setStale] = useState(false);
 
+  const votes = usePolls(token, family.familyId, deny);
+  const syncPolls = useEffectEvent((signal: AbortSignal) => votes.refresh(signal));
   const refreshNow = useRef<(() => void) | null>(null);
   const idle = useEffectEvent(() => !busy);
 
@@ -77,10 +80,12 @@ export function useDeskSync(
       if (!document.hidden) {
         // 返回前台时重新核权。较早的轮次仍可报告失权，但不能回填数据。
         const id = ++generation;
+        void syncPolls(signal);
         void sync(signal, () => id === generation);
       }
     }
 
+    void syncPolls(signal);
     refreshNow.current = refresh;
     const timer = window.setInterval(refresh, 30_000);
     window.addEventListener("focus", refresh, { signal });
@@ -95,5 +100,5 @@ export function useDeskSync(
     };
   }, []);
 
-  return { members, latest, stale, refresh: () => refreshNow.current?.() };
+  return { members, latest, stale, votes, refresh: () => refreshNow.current?.() };
 }
