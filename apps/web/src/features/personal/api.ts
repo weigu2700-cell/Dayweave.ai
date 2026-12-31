@@ -1,10 +1,17 @@
-import { personalPlan, trashedPlan, type NewPersonalPlan, type ChangePersonalPlan } from "@dayweave/contracts/personal-plans";
+import {
+  personalPlan, planSharing, trashedPlan,
+  type NewPersonalPlan, type ChangePersonalPlan, type ShareChange,
+} from "@dayweave/contracts/personal-plans";
 import { request } from "@/lib/http/client";
 
 const path = "personal-plans";
 
 export function getPlans(token: string) {
-  return request(path, { token, schema: personalPlan.array() });
+  return request("plan-shares", { token, schema: planSharing });
+}
+
+export function sharePlan(token: string, input: ShareChange) {
+  return request("plan-shares", { token, method: "PATCH", body: input, schema: personalPlan });
 }
 
 export async function getTrash(token: string) {

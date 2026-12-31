@@ -56,7 +56,13 @@ it('rejects forged or invalid fields and permits undated tasks', () =>
     const url = `/api/families/${familyId}/tasks`;
     expect((await app.inject({ method: 'GET', url })).statusCode).toBe(401);
 
+    const invalid = url + '/not-a-uuid';
+    const anonymous = await app.inject({ method: 'PATCH', url: invalid, payload: { completed: 'yes' } });
+    expect(anonymous.statusCode).toBe(401);
+    expect((await owner('PATCH', invalid, { completed: true })).statusCode).toBe(400);
+
     for (const fields of [
+      { prototype: 'unexpected' },
       { submissionId: 'invalid' },
       { title: '  ' }, { title: '字'.repeat(101) }, { category: '未知' },
       { date: '2027-02-29' }, { date: '0000-01-01' }, { familyId }, { completed: true },
@@ -65,9 +71,10 @@ it('rejects forged or invalid fields and permits undated tasks', () =>
       expect(denied.statusCode).toBe(400);
     }
 
-    const created = await owner('POST', url, { ...draft, date: null });
+    const created = await owner('POST', url, { ...draft, title: '  买燕麦  ', date: null });
     expect(created.headers['cache-control']).toBe('no-store');
     const task = familyTaskSchema.parse(created.json());
+    expect(task.title).toBe(draft.title);
     expect(task.date).toBeNull();
     const forged = await owner('PATCH', url + '/' + task.taskId, { completed: true, title: '改名' });
     expect(forged.statusCode).toBe(400);
