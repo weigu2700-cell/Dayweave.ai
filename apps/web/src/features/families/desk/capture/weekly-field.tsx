@@ -1,3 +1,5 @@
+import type { TaskOverlapIndex } from "@dayweave/contracts/task-overlap";
+import { OverlapNotice } from "../shared/overlap-notice";
 import { useText } from "@/lib/i18n/language";
 import type { MemberId } from "@dayweave/contracts/identifiers";
 import { maxWeeklyCount, taskAssigneeAt, type CreateTask } from "@dayweave/contracts";
@@ -10,6 +12,7 @@ import motion from "../shared/motion.module.css";
 const counts = Array.from({ length: maxWeeklyCount - 1 }, (_, index) => index + 2);
 
 type WeeklyProps = {
+  overlaps: TaskOverlapIndex;
   draft: CreateTask;
   dates: string[];
   assignees: Person[];
@@ -18,8 +21,10 @@ type WeeklyProps = {
   change: (count?: number) => void;
 };
 
-export function WeeklyField({ draft, dates, assignees, change, changeRotation, issue }: WeeklyProps) {
+export function WeeklyField({ overlaps, draft, dates, assignees, change, changeRotation, issue }: WeeklyProps) {
   const { t } = useText();
+
+  const occurrences = draft.weeklyCount ? dates : draft.date ? [draft.date] : [];
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -36,6 +41,21 @@ export function WeeklyField({ draft, dates, assignees, change, changeRotation, i
         <RotationPicker issue={issue} people={assignees} order={draft.rotation} limit={draft.weeklyCount} change={changeRotation} />
       )}
       {draft.weeklyCount && !issue && <WeeklyPreview draft={draft} dates={dates} assignees={assignees} />}
+      {!issue && draft.time && occurrences.map((date, index) => {
+        const assigneeId = taskAssigneeAt(draft, index);
+        const tasks = overlaps.at({ date, time: draft.time, assigneeId });
+
+        if (!tasks.length) {
+          return null;
+        }
+
+        return (
+          <div key={date} className="order-3 w-full min-w-0">
+            <OverlapNotice tasks={tasks} date={draft.weeklyCount ? date : undefined}
+              name={assignees.find((person) => person.id === assigneeId)?.name} />
+          </div>
+        );
+      })}
     </div>
   );
 }

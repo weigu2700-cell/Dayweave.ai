@@ -12,7 +12,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { ArrowRight, CalendarDays, NotebookPen, Pencil, X } from "lucide-react";
 import { type RefObject, useRef, useState } from "react";
 import { WeeklyTime, type Retime } from "./weekly-time";
-import { OverlapNotice } from "./overlap-notice";
+import { OverlapNotice } from "../shared/overlap-notice";
 import { HandoffPanel } from "./handoff-panel";
 import { stepChanges } from "./step-changes";
 import { AdjustmentBar } from "./adjustment-bar";

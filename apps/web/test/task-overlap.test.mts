@@ -44,3 +44,15 @@ test("未分配、无日期或钟点、已完成的记事不参与匹配", () =>
     assert.deepEqual(index.others(item), []);
   }
 });
+
+test("没有记事 ID 的草稿显示全部同刻安排，缺少分配或钟点时不显示", () => {
+  const first = task();
+  const second = task({ category: "采购" });
+  const { assigneeId, date, time } = first;
+  const index = taskOverlapIndex([first, second, task({ completed: true }), task({ date: "2027-01-09" })]);
+  assert.deepEqual(index.at({ assigneeId, date, time }), [first, second]);
+  assert.deepEqual(index.at({ date, time }), []);
+  assert.deepEqual(index.at({ assigneeId, date }), []);
+  assert.deepEqual(index.at({ assigneeId, date: null, time }), []);
+  assert.deepEqual(index.at({ assigneeId, date, time: "17:31" }), []);
+});

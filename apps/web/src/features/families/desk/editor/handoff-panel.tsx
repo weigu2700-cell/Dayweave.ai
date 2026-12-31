@@ -8,7 +8,7 @@ import { ArrowRightLeft, ChevronDown, Clock3 } from "lucide-react";
 import type { TaskOverlapIndex } from "@dayweave/contracts/task-overlap";
 import { useText } from "@/lib/i18n/language";
 import type { Item, Person } from "../types";
-import { OverlapNotice } from "./overlap-notice";
+import { OverlapNotice } from "../shared/overlap-notice";
 import motion from "../shared/motion.module.css";
 
 type Props = {

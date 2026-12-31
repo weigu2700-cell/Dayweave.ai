@@ -1,6 +1,10 @@
-import type { FamilyTask } from '@dayweave/contracts/tasks';
+import type { CreateTask, FamilyTask } from '@dayweave/contracts/tasks';
 
-function slot(task: FamilyTask, assigneeId = task.assigneeId) {
+type Schedule = Pick<CreateTask, 'date' | 'time' | 'assigneeId'> & { completed?: boolean };
+
+function slot(task: Schedule) {
+  const { assigneeId } = task;
+
   if (task.completed || !assigneeId || !task.date || !task.time) {
     return '';
   }
@@ -29,12 +33,17 @@ export function taskOverlapIndex(tasks: readonly FamilyTask[]) {
     return group ? group.size - Number(group.has(task.taskId)) : 0;
   }
 
-  function others(task: FamilyTask, assigneeId = task.assigneeId) {
-    const group = slots.get(slot(task, assigneeId));
-    return group ? [...group.values()].filter((other) => other.taskId !== task.taskId) : [];
+  // 新建草稿没有记事 ID，按实际分配的每个时间点查询。
+  function at(schedule: Schedule) {
+    const group = slots.get(slot(schedule));
+    return group ? [...group.values()] : [];
   }
 
-  return { count, others };
+  function others(task: FamilyTask, assigneeId = task.assigneeId) {
+    return at({ ...task, assigneeId }).filter((other) => other.taskId !== task.taskId);
+  }
+
+  return { count, others, at };
 }
 
 export type TaskOverlapIndex = ReturnType<typeof taskOverlapIndex>;
