@@ -64,10 +64,16 @@ test("route and feature boundaries apply to aliases and relative imports", async
   assert.deepEqual(await rules(hook, 'import "./usePendingCompletion";'), []);
   assert.deepEqual(await rules(hook, 'import "../api/tasks";'), []);
 
-  const memberImport = 'import "@/features/members/permissions";';
+  const family = "src/features/families/pages/FamilyMembers.tsx";
+  assert.deepEqual(await rules(family, 'import "@/features/members";'), []);
+  assert.deepEqual(await rules(family, 'import "@/features/invitations";'), []);
+  assert.deepEqual(await rules(family, 'import "@/features/invitations/components/InvitationList";'), restricted);
+  assert.deepEqual(await rules(family, 'import "@/features/members/utils/permissions";'), restricted);
+
+  const memberImport = 'import "@/features/members/utils/permissions";';
   assert.deepEqual(await rules("src/lib/api.mts", memberImport), restricted);
   assert.deepEqual(await rules("src/features/auth/probe.mts", memberImport), restricted);
   const file = "src/features/auth/probe.ts";
-  assert.deepEqual(await rules(file, 'import "../members/permissions.ts";'), restricted);
+  assert.deepEqual(await rules(file, 'import "../members/utils/permissions.ts";'), restricted);
   assert.deepEqual(await rules(file, 'import "@/lib/http/client";'), []);
 });

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { PersonalPlan, PlanSharing } from "@dayweave/contracts/personal-plans";
-import { useRequiredSession } from "@/features/auth/session/session-provider";
+import { useRequiredSession } from "@/features/auth/session/SessionProvider";
 import { ApiError } from "@/lib/http/client";
 import type { Message } from "@/lib/i18n/messages";
 import { usePageActivity } from "@/lib/hooks/use-page-activity";

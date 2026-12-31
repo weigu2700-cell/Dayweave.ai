@@ -4,7 +4,7 @@ import { Fragment } from "react";
 import { useSelectedLayoutSegment } from "next/navigation";
 import { LanguagePicker, useText } from "@/lib/i18n/language";
 import { Brand } from "@dayweave/ui/web/brand";
-import { useRequiredSession } from "../session/session-provider";
+import { useRequiredSession } from "../session/SessionProvider";
 
 export function Dashboard({ children }: { children: React.ReactNode }) {
   const segment = useSelectedLayoutSegment();

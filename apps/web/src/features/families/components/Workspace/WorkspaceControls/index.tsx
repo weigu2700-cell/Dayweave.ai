@@ -2,7 +2,7 @@ import Link from "next/link";
 import { routes } from "@/config/routes";
 import { useText } from "@/lib/i18n/language";
 import type { FamilySummary } from "@dayweave/contracts";
-import { JoinFamily } from "@/features/invitations/components/join-family";
+import { JoinFamily } from "@/features/invitations/components/JoinFamily";
 import type { useWorkspace } from "../../../hooks/useWorkspace";
 import { FamilyMenu } from "../../FamilyMenu";
 import { CreateFamilyForm } from "../../CreateFamilyForm";

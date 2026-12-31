@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { familySummarySchema } from "@dayweave/contracts";
 import { memberIdSchema } from "@dayweave/contracts/identifiers";
 import test from "node:test";
-import { permissions } from "../src/features/members/permissions.ts";
+import { permissions } from "../src/features/members/utils/permissions.ts";
 import { memberApi } from "../src/features/members/api/members.ts";
 
 const home = familySummarySchema.parse({

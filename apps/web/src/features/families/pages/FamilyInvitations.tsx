@@ -1,7 +1,7 @@
 "use client";
 
 import { useText } from "@/lib/i18n/language";
-import { Invitations } from "@/features/invitations/components/invitations";
+import { Invitations } from "@/features/invitations";
 import { Workspace } from "../components/Workspace";
 
 export function FamilyInvitations() {

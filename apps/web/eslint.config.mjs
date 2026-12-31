@@ -5,15 +5,15 @@ import nextTs from "eslint-config-next/typescript";
 // 家庭页面负责组装各功能，其他功能只依赖本域与基础设施。
 const domains = {
   auth: [],
-  personal: ["auth/session/session-provider.tsx"],
+  personal: ["auth/session/SessionProvider.tsx"],
   members: [],
   invitations: [],
   families: [
-    "auth/session/session-provider.tsx",
+    "auth/session/SessionProvider.tsx",
     "members/api/members.ts",
-    "members/components/members.tsx",
-    "invitations/components/invitations.tsx",
-    "invitations/components/join-family.tsx",
+    "members/index.tsx",
+    "invitations/index.tsx",
+    "invitations/components/JoinFamily.tsx",
   ],
 };
 

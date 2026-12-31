@@ -1,6 +1,6 @@
 import { useText } from "@/lib/i18n/language";
 import { createMemberLabel } from "@dayweave/ui";
-import { useRequiredSession } from "@/features/auth/session/session-provider";
+import { useRequiredSession } from "@/features/auth/session/SessionProvider";
 import { Desk } from "./Desk";
 import { useLocalDay } from "@/lib/use-local-day";
 import { useTaskBoard } from "../../hooks/useTaskBoard";

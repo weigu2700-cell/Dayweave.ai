@@ -3,7 +3,7 @@ import type { FamilyMemberSummary, FamilySummary } from "@dayweave/contracts";
 import Link from "next/link";
 import { redirect, useParams } from "next/navigation";
 import { routes } from "@/config/routes";
-import { useRequiredSession } from "@/features/auth/session/session-provider";
+import { useRequiredSession } from "@/features/auth/session/SessionProvider";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { FamilyMenu } from "../FamilyMenu";
 import { WorkspaceControls } from "./WorkspaceControls";

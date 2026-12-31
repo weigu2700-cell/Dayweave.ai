@@ -5,8 +5,8 @@ import type { FamilyMemberSummary, FamilySummary } from "@dayweave/contracts";
 import { createMemberLabel } from "@dayweave/ui";
 import { Avatar } from "@dayweave/ui/web/avatar";
 import { ConfirmAction } from "@dayweave/ui/web/confirm-action";
-import { memberApi } from "../api/members";
-import { permissions } from "../permissions";
+import { memberApi } from "./api/members";
+import { permissions } from "./utils/permissions";
 
 const avatarColors = [
   "bg-mint text-pine",
