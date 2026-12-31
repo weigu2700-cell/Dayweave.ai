@@ -422,6 +422,30 @@ test("手机上可添加无账号成员、取消改名并保存新称呼", async
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
+test("路由渲染失败时隐藏异常详情，切换语言后可重试并保留登录", async ({ page }) => {
+  const invitation = { invitationId: randomUUID(), createdAt: new Date().toISOString(), expiresAt };
+  await page.route(`${api}/families/${first.familyId}/invitations`, (route) => route.fulfill({ json: [invitation] }));
+  await page.goto("/families");
+  await login(page);
+  await button(page, "切换家庭").click();
+  await page.getByRole("link", { name: "邀请管理" }).click();
+
+  // 只在当前测试页面模拟到期时间格式化失败，无需在应用中加入测试路由。
+  await page.evaluate(() => {
+    Date.prototype.toLocaleString = () => {
+      throw new Error("private-invitation-detail");
+    };
+  });
+
+  await button(page, "查看有效邀请").click();
+  await expect(page.getByRole("heading", { name: "暂时无法显示此页面" })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("private-invitation-detail");
+  await page.getByRole("combobox", { name: "语言" }).selectOption("en");
+  await button(page, "Reload").click();
+  await expect(button(page, "View active invitations")).toBeVisible();
+  await expect(page).toHaveURL(`/families/${first.familyId}/invitations`);
+});
+
 test("撤销邀请时可取消，确认后仅删除对应邀请", async ({ page }) => {
   await page.goto("/families");
   await login(page);
