@@ -18,6 +18,10 @@ describe('HTTP security', () => {
     await app.close();
   });
 
+  it('does not register private plans when local authentication is disabled', async () => {
+    expect((await app.inject({ url: '/api/personal-plans' })).statusCode).toBe(404);
+  });
+
   it('limits cross-origin reads and applies security headers', async () => {
     const res = await app.inject({ url, headers: { origin } });
     expect(res.statusCode).toBe(200);

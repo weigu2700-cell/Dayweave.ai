@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { routes } from "@/config/routes";
 import { useText } from "@/lib/i18n/language";
 import type { FamilySummary } from "@dayweave/contracts";
 import { JoinFamily } from "@/features/invitations/components/join-family";
@@ -33,6 +35,10 @@ export function WorkspaceControls({ token, familyId, workspace, label, showMenu,
             {busy ? t("syncing") : t("refresh")}
           </button>
         </div>
+        <Link href={routes.personal} className="flex items-center justify-between gap-2 rounded-xl bg-mint px-4 py-3 text-sm text-pine">
+          <strong>{t("personalSpace")}</strong>
+          <span className="text-xs">{t("onlyMe")}</span>
+        </Link>
         {current && data && <FamilyList families={data.list} selected={current.familyId} label={label} />}
       </section>
       <div className="mt-5 grid min-w-0 items-start gap-3">
