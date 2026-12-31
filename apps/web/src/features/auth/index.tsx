@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { Brand } from "@dayweave/ui/web/brand";
 import { routes } from "@/config/routes";
 import { useSession } from "./session/SessionProvider";
-import { ApiError } from "@/lib/http/client";
+import { ApiError } from "@/lib/api/client";
 import { login, sendCode, type Session } from "./api/session";
 import { LoginPostcard } from "./components/LoginPostcard";
 

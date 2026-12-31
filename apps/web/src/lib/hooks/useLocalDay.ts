@@ -1,6 +1,6 @@
 import { localDay } from "@dayweave/contracts/days";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { usePageActivity } from "@/hooks/usePageActivity";
+import { usePageActivity } from "@/lib/hooks/usePageActivity";
 
 export function useLocalDay() {
   const [today, setToday] = useState(() => localDay(new Date()));

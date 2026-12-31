@@ -1,7 +1,7 @@
 import { needsFamilyAccessCheck } from "./access";
 import { familyNoteSchema, type FamilyNote, type FamilyNoteUpdate } from "@dayweave/contracts";
 import type { FamilyId } from "@dayweave/contracts/identifiers";
-import { ApiError, request } from "@/lib/http/client";
+import { ApiError, request } from "@/lib/api/client";
 
 export function noteApi(token: string, familyId: FamilyId, denied?: (error: ApiError) => Promise<void>) {
   const path = `families/${familyId}/note`;

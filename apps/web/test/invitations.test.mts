@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
-import { ApiError } from "../src/lib/http/client.ts";
+import { ApiError } from "../src/lib/api/client.ts";
 import { invitationApi, joinFamily } from "../src/features/invitations/api/invitations.ts";
 
 const invitationId = randomUUID();

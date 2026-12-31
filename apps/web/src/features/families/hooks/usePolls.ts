@@ -2,7 +2,7 @@ import { needsFamilyAccessCheck } from "../api/access";
 import { useRef, useState } from "react";
 import type { FamilyId } from "@dayweave/contracts/identifiers";
 import type { CreatePoll, FamilyPoll, PollChange, PollSchedule } from "@dayweave/contracts/polls";
-import { ApiError } from "@/lib/http/client";
+import { ApiError } from "@/lib/api/client";
 import type { Message } from "@/lib/i18n/messages";
 import { pollApi } from "../api/polls";
 

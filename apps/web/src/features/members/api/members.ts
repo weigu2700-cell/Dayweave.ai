@@ -4,7 +4,7 @@ import {
   updateMemberDisplayNameRequestSchema,
   type FamilySummary,
 } from "@dayweave/contracts";
-import { ApiError, request } from "../../../lib/http/client.ts";
+import { ApiError, request } from "../../../lib/api/client.ts";
 
 export function memberApi(token: string, family: FamilySummary) {
   const path = `families/${family.familyId}/members`;

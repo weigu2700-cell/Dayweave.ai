@@ -1,5 +1,5 @@
 import { needsFamilyAccessCheck } from "../src/features/families/api/access.ts";
-import { ApiError } from "../src/lib/http/client.ts";
+import { ApiError } from "../src/lib/api/client.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";

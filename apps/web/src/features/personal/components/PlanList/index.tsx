@@ -4,7 +4,7 @@ import { Tick } from "@dayweave/ui/web/tick";
 import { PlanActions } from "./PlanActions";
 import { useText } from "@/lib/i18n";
 import { recipientLabels } from "../../utils/shareLabels";
-import { usePageActivity } from "@/hooks/usePageActivity";
+import { usePageActivity } from "@/lib/hooks/usePageActivity";
 import { useState } from "react";
 import type { ListProps } from "./types";
 

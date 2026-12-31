@@ -2,7 +2,7 @@ import { FormSection } from "@/components/FormSection";
 import type { Message } from "@/lib/i18n/messages";
 import { useText } from "@/lib/i18n";
 import { useState } from "react";
-import { ApiError } from "@/lib/http/client";
+import { ApiError } from "@/lib/api/client";
 import { joinFamily } from "../api/invitations";
 
 type JoinProps = {

@@ -5,7 +5,7 @@ import {
 } from "@dayweave/contracts";
 import { familyIdSchema } from "@dayweave/contracts/identifiers";
 import { memberApi } from "../../members/api/members.ts";
-import { ApiError, request } from "../../../lib/http/client.ts";
+import { ApiError, request } from "../../../lib/api/client.ts";
 
 export async function overview(token: string, selected?: string, withMembers = false) {
   const route = familyIdSchema.optional().safeParse(selected);

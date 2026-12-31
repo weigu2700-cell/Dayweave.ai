@@ -3,7 +3,7 @@ import { taskAdjustmentRequestSchema, taskAdjustmentSchema, taskTrashChangeSchem
 import { familyTaskSchema, generatedTaskDraftSchema, generateTaskDraftRequestSchema, type CreateTaskRequest, type TaskChange } from "@dayweave/contracts";
 import { taskHandoffSchema, type TaskHandoff, weeklyTimeSchema, type WeeklyTimeChange } from "@dayweave/contracts";
 import type { FamilyId } from "@dayweave/contracts/identifiers";
-import { request } from "@/lib/http/client";
+import { request } from "@/lib/api/client";
 
 export function taskApi(token: string, familyId: FamilyId) {
   const path = `families/${familyId}/tasks`;

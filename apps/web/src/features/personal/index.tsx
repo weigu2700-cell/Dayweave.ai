@@ -2,7 +2,7 @@
 
 import { Month } from "@/components/desk/Month";
 import styles from "@/components/desk/desk.module.css";
-import { useLocalDay } from "@/hooks/useLocalDay";
+import { useLocalDay } from "@/lib/hooks/useLocalDay";
 import { PlanNavigation } from "./components/PlanNavigation";
 import { planViews, type Selection } from "./utils/planViews";
 import { useRequiredSession } from "@/features/auth/session/SessionProvider";
