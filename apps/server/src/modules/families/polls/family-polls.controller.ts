@@ -1,4 +1,4 @@
-import { createPollSchema, pollChangeSchema } from '@dayweave/contracts/polls';
+import { createPollSchema, pollChangeSchema, pollScheduleSchema } from '@dayweave/contracts/polls';
 import { BadRequestException, Controller, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
 import { type AuthenticatedRequest, SessionGuard } from '../../auth/session.guard.js';
@@ -23,6 +23,21 @@ export class FamilyPollsController {
     }
 
     return this.polls.create(req.session.userId, family, draft.data);
+  }
+
+  @Post(':pollId/task')
+  schedule(
+    @Req() req: AuthenticatedRequest,
+    @Param('familyId') family: string,
+    @Param('pollId') pollId: string,
+  ) {
+    const schedule = pollScheduleSchema.safeParse(req.body);
+
+    if (!schedule.success || !z.uuid().safeParse(pollId).success) {
+      throw new BadRequestException();
+    }
+
+    return this.polls.schedule(req.session.userId, family, pollId, schedule.data);
   }
 
   @Patch(':pollId')

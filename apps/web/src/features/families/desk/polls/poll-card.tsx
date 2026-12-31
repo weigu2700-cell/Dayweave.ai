@@ -5,14 +5,14 @@ import { ConfirmAction } from "@dayweave/ui/web/confirm-action";
 import { CalendarDays, Check } from "lucide-react";
 import { useText } from "@/lib/i18n/language";
 import motion from "../shared/motion.module.css";
+import { PollSchedulePanel, type Scheduling } from "./poll-schedule";
 
-type Props = {
+type Props = Scheduling & {
   poll: FamilyPoll;
-  busy: boolean;
   change: (id: string, change: PollChange) => Promise<boolean>;
 };
 
-export function PollCard({ poll, busy, change }: Props) {
+export function PollCard({ poll, busy, change, people, schedule }: Props) {
   const { t, locale } = useText();
   const [draft, setDraft] = useState<string>();
   const { pollId, title, counts, closed, choice } = poll;
@@ -67,6 +67,13 @@ export function PollCard({ poll, busy, change }: Props) {
         })}
       </fieldset>
       {closed && !total && <p className="text-sm text-slate-500">{t("pollNone")}</p>}
+      {poll.scheduled ? (
+        <span role="status" className="ml-auto flex items-center gap-1.5 text-sm font-medium text-emerald-800">
+          <Check size={16} aria-hidden />{t("pollScheduled")}
+        </span>
+      ) : poll.canSchedule && (
+        <PollSchedulePanel poll={poll} busy={busy} people={people} schedule={schedule} format={format} />
+      )}
       {!closed && (
         <fieldset disabled={busy} className="flex min-w-0 flex-wrap items-center justify-end gap-2">
           {poll.canClose && (

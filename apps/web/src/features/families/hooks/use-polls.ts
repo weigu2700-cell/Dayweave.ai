@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { FamilyId } from "@dayweave/contracts/identifiers";
-import type { CreatePoll, FamilyPoll, PollChange } from "@dayweave/contracts/polls";
+import type { CreatePoll, FamilyPoll, PollChange, PollSchedule } from "@dayweave/contracts/polls";
 import { ApiError } from "@/lib/http/client";
 import type { Message } from "@/lib/i18n/messages";
 import { pollApi } from "../api/polls";
@@ -23,6 +23,7 @@ export function usePolls(token: string, familyId: FamilyId, deny: (error: ApiErr
         generation.current++;
         setPolls(latest);
         setError(undefined);
+        return true;
       }
     } catch (cause) {
       if (signal?.aborted && !(cause instanceof ApiError && cause.status === 401)) {
@@ -37,7 +38,7 @@ export function usePolls(token: string, familyId: FamilyId, deny: (error: ApiErr
     }
   }
 
-  async function save(send: () => Promise<FamilyPoll>) {
+  async function save(send: () => Promise<FamilyPoll>, assigned = false) {
     const started = generation.current;
     setBusy(true);
 
@@ -57,11 +58,17 @@ export function usePolls(token: string, familyId: FamilyId, deny: (error: ApiErr
       setError(undefined);
       return true;
     } catch (cause) {
-      if (cause instanceof ApiError && [401, 403, 404].includes(cause.status)) {
+      if (assigned && cause instanceof ApiError && cause.status === 404) {
+        // 负责人可能刚离组。用投票列表复核当前账号的访问权，避免误清空整张桌面。
+        if (await refresh()) {
+          setError("invalidAssignee");
+        }
+      } else if (cause instanceof ApiError && [401, 403, 404].includes(cause.status)) {
         await deny(cause);
       } else if (cause instanceof ApiError && cause.status === 409) {
-        await refresh();
-        setError("pollChanged");
+        if (await refresh()) {
+          setError("pollChanged");
+        }
       } else {
         setError("unconfirmed");
       }
@@ -75,6 +82,7 @@ export function usePolls(token: string, familyId: FamilyId, deny: (error: ApiErr
   return {
     polls, busy, error, refresh,
     create: (draft: CreatePoll) => save(() => api.create(draft)),
+    schedule: (id: string, draft: PollSchedule) => save(() => api.schedule(id, draft), !!draft.assigneeId),
     change: (id: string, change: PollChange) => save(() => api.change(id, change)),
   };
 }

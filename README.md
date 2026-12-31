@@ -58,7 +58,7 @@ In task details, add, remove or reorder up to 20 items, preview the changes and 
 
 Direct assignment takes effect immediately. For a handoff, the current assignee remains responsible until the recipient accepts that occurrence. The family desk flags unfinished tasks assigned to the same person at the same date and minute. You can check other commitments before requesting or accepting a handoff.
 
-In Family polls, propose 2–6 dates, vote for one and change your vote until the creator or family owner closes the poll. Members see totals and their own choice.
+In Family polls, propose 2–6 dates, vote for one and change your vote until the creator or family owner closes the poll. Members see totals and their own choice. After voting closes, the creator or family owner can turn a winning date into one shared outing. Choose among tied dates before confirming.
 
 <details>
 <summary>What does the AI see? Can I use DayWeave without it?</summary>

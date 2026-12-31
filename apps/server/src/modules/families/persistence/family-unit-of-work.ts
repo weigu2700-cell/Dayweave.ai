@@ -137,6 +137,7 @@ export type StoredPoll = CreatePoll & {
   creatorId: MemberId;
   votes: Record<string, string>;
   closed: boolean;
+  scheduledTaskId: string | null;
 };
 
 export interface FamilyPollsRepository {

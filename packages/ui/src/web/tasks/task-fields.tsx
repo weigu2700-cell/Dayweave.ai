@@ -6,7 +6,7 @@ import { Avatar } from "../avatar";
 import { ScheduleFields } from "./schedule-fields";
 import { control, TaskField } from "./task-field";
 
-export { control, TaskInput } from "./task-field";
+export { control, TaskField, TaskInput } from "./task-field";
 
 const select = `${control} cursor-pointer appearance-none truncate pr-6 pl-8`;
 const icon = "pointer-events-none absolute bottom-0 grid h-9 place-items-center text-slate-500";
