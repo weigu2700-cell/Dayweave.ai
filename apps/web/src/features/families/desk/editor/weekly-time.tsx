@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Message } from "@/lib/i18n/messages";
 import { useText } from "@/lib/i18n/language";
 import { Dialog } from "@base-ui/react/dialog";
@@ -23,6 +23,7 @@ type Props = {
 
 export function WeeklyTime({ item, weekly, items, following, initialTime, busy, save, close }: Props) {
   const { t } = useText();
+  const submitButton = useRef<HTMLButtonElement>(null);
   const [time, setTime] = useState(initialTime);
   const [error, setError] = useState<Message | "">("");
 
@@ -39,6 +40,11 @@ export function WeeklyTime({ item, weekly, items, following, initialTime, busy, 
 
   async function submit() {
     const failure = await save(selected, time);
+
+    // 等待期间用户可能已切到家庭管理，旧响应只能操作原来的编辑弹窗。
+    if (!submitButton.current) {
+      return;
+    }
 
     if (failure) {
       setError(failure);
@@ -115,7 +121,7 @@ export function WeeklyTime({ item, weekly, items, following, initialTime, busy, 
         </button>}
         <Dialog.Close disabled={busy} className="min-h-9 rounded-lg bg-transparent px-3 py-2 font-medium text-slate-600 enabled:hover:bg-slate-50">{t("cancel")}</Dialog.Close>
         <button className="min-h-9 rounded-lg bg-[#3970f5] px-4 py-2 font-medium text-white shadow-sm enabled:hover:bg-[#2e61df] disabled:opacity-45"
-          disabled={busy || !selected.length || error === "weeklyConflict"} onClick={submit}>
+          ref={submitButton} disabled={busy || !selected.length || error === "weeklyConflict"} onClick={submit}>
           {t("saveTimes", { count: selected.length })}
         </button>
       </footer>

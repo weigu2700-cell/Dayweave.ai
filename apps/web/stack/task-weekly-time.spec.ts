@@ -69,7 +69,26 @@ test("按原序号批量改时间，家人刚完成时不覆盖，核对后可�
     await dialog.getByLabel("修改范围").selectOption("series");
     await button(owner, "清空时间").click();
     await expect(checks).toHaveCount(4);
+    const saved = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+
+    await owner.route("**/tasks/weekly-time", async (route) => {
+      const response = await route.fetch({ url: process.env.STACK_API + new URL(route.request().url()).pathname });
+      saved.resolve();
+      await release.promise;
+      await route.fulfill({ response });
+    }, { times: 1 });
+
     await button(owner, "确认修改 2 次").click();
+    await saved.promise;
+    await button(owner, "关闭").click();
+    await button(owner, "切换家庭").click();
+    const settings = owner.getByRole("dialog", { name: "家庭管理" });
+    await expect(settings).toBeVisible();
+    release.resolve();
+    await expect(owner.locator('[aria-label="编辑记事：钢琴课"]').first()).not.toContainText("16:30");
+    await expect(settings).toBeVisible();
+    await owner.keyboard.press("Escape");
     await expect(rows.first()).not.toContainText("16:30");
     await expect(rows.nth(1)).toContainText("16:30");
     await expect(rows.nth(3)).not.toContainText("16:30");
