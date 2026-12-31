@@ -50,6 +50,8 @@ In this simulated draft, DayWeave has turned “tomorrow” into a date and pick
 
 For a dated family task, preview 2–12 weekly occurrences before adding them. Each has its own checklist. Editing, completing or removing one leaves the rest unchanged.
 
+Choose **Rotate assignees** to take turns in the order you select. If someone leaves, their tasks become unassigned and everyone else keeps their turns.
+
 In task details, add, remove or reorder up to 20 items, preview the changes and undo the last edit. If a save is unconfirmed, retry the unchanged draft on the same page without creating a duplicate. Apply migrations through 0015, update Web and Server together and reload open tabs.
 
 <details>

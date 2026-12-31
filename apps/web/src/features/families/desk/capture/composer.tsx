@@ -11,6 +11,7 @@ import { CalendarDays, Check, LoaderCircle, Plus, RotateCw, Undo2 } from "lucide
 import { type SetStateAction, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Category, Person } from "../types";
 import { isGenerateKey } from "../shared/generate-key";
+import { rotationIssue } from "./rotation-picker";
 import { WeeklyField } from "./weekly-field";
 import styles from "./composer.module.css";
 import motion from "../shared/motion.module.css";
@@ -115,18 +116,21 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
     }
   }, [seed]);
 
-  const times = draft.weeklyCount;
+  const { rotation, weeklyCount: times } = draft;
   const dates = times ? weeklyDates(draft.date, times) : [];
   const parsed = createTaskSchema.safeParse(draft);
   const retry = attempt && parsed.success && attempt.key === taskDraftKey(parsed.data);
-  const feedback = error || (retry && attempt.message);
+  const issue = rotationIssue(draft, assignees, retry && attempt.message === "saveUnconfirmed");
+  const feedback = error || (retry && (issue !== "rotationRetry" || !expanded) && attempt.message);
   const label = attempt ? (retry ? "retrySave" : "saveNewTask") : (undo ? "confirmAdd" : "addTask");
-  const saveLabel = times ? t(attempt ? "weeklyAttempt" : "weeklyAdd", { action: t(label), times }) : t(label);
+  const weeklyLabel = rotation ? "rotationAdd" : "weeklyAdd";
+  const saveLabel = times ? t(attempt ? "weeklyAttempt" : weeklyLabel, { action: t(label), times }) : t(label);
   const ready = !!undo || !!attempt || !!times;
   const SaveIcon = retry ? RotateCw : undo ? Check : Plus;
 
   async function submit() {
-    if (times && !dates.length) {
+    // 原提交允许成员离组后回放，不能把失效成员静默换成其他人。
+    if ((times && !dates.length) || (issue && !retry)) {
       setExpanded(true);
       return;
     }
@@ -177,10 +181,12 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
         }} />
       <Collapsible.Panel data-panel className={motion.reveal} inert={!expanded}>
         <div className={`${styles.options} grid min-w-0 gap-2 px-1.5`}>
-          <TaskFields labels={taskLabels(t)} value={draft} assignees={assignees} onChange={changeFields} />
+          <TaskFields labels={taskLabels(t)} value={draft} assignees={assignees} onChange={changeFields}
+            rotationLabel={times ? t("rotateFamily") : undefined} />
           {assignees && (
             <WeeklyField draft={draft} dates={dates} assignees={assignees}
-              change={(weeklyCount) => changeFields({ weeklyCount })} />
+              issue={issue} changeRotation={(rotation) => changeFields({ rotation })}
+              change={(weeklyCount) => changeFields({ weeklyCount, rotation: weeklyCount ? rotation : undefined })} />
           )}
           <StepEditor labels={stepLabels(t, maxTaskSteps)} limit={maxTaskSteps} busy={busy}
             steps={draft.steps?.map((title) => ({ title })) ?? []}

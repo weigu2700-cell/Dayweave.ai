@@ -42,14 +42,15 @@ export class FamilyTasksService {
   }
 
   async create(userId: UserId, family: string, draft: CreateTaskRequest) {
+    const targets = draft.rotation ?? (draft.assigneeId ? [draft.assigneeId] : []);
     let task: FamilyTask | FamilyTask[] | undefined;
 
     try {
-      task = await this.members.withTargetMember(userId, family, draft.assigneeId, (tx, id) =>
+      task = await this.members.withTargetMembers(userId, family, targets, (tx, id) =>
         tx.tasks.create(id, draft, userId),
       );
     } catch (error) {
-      if (!(error instanceof NotFoundException) || !draft.submissionId || !draft.assigneeId) {
+      if (!(error instanceof NotFoundException) || !draft.submissionId || !targets.length) {
         throw error;
       }
 
@@ -85,10 +86,10 @@ export class FamilyTasksService {
   }
 
   update(userId: UserId, family: string, taskId: string, change: TaskChange) {
-    return this.members.withTargetMember(
+    return this.members.withTargetMembers(
       userId,
       family,
-      'assigneeId' in change ? change.assigneeId : null,
+      'assigneeId' in change && change.assigneeId ? [change.assigneeId] : [],
       async (tx, id) => {
         const task = await tx.tasks.update(id, taskId, change);
 

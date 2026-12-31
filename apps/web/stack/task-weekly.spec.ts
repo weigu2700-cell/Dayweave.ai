@@ -1,5 +1,14 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { button, createHome, invite, joinHome, login } from "./family-helpers";
+
+// 保留真实事务，只截断浏览器收到的创建响应。
+async function loseSaveResponse(owner: Page) {
+  await owner.route("**/tasks", async (route) => {
+    const result = await route.fetch({ url: process.env.STACK_API + new URL(route.request().url()).pathname });
+    expect(result.status()).toBe(201);
+    await route.abort();
+  }, { times: 1 });
+}
 
 test("每周课程重试不重复，另一位家人可单独取消本周并恢复", async ({ page: owner, browser }) => {
   const now = new Date();
@@ -18,13 +27,7 @@ test("每周课程重试不重复，另一位家人可单独取消本周并恢�
   await repeat.selectOption("4");
   await expect(owner.getByRole("status").filter({ hasText: "小雨" }).locator("time")).toHaveCount(4);
 
-  // 真实事务提交后丢失响应。改次数应另存，改回后才能安全重试。
-  await owner.route("**/tasks", async (route) => {
-    const result = await route.fetch({ url: process.env.STACK_API + new URL(route.request().url()).pathname });
-    expect(result.status()).toBe(201);
-    await route.abort();
-  }, { times: 1 });
-
+  await loseSaveResponse(owner);
   await button(owner, "添加 4 次").click();
   const retry = button(owner, "重试保存 · 4 次");
   await expect(retry).toBeEnabled();
@@ -75,6 +78,58 @@ test("每周课程重试不重复，另一位家人可单独取消本周并恢�
     await button(owner, "关闭").click();
     await expect(button(owner, title)).toContainText("1/4");
     await expect(button(owner, title)).toContainText("16:30");
+  } finally {
+    await member.close();
+  }
+});
+
+test("家人轮值按预览顺序保存，离组只解除本人的分配", async ({ page: owner, browser }) => {
+  await login(owner, "rotation-owner@example.test");
+  await createHome(owner);
+  const code = await invite(owner);
+  const member = await browser.newPage({ locale: "zh-CN" });
+
+  try {
+    await login(member, "rotation-member@example.test");
+    await joinHome(member, code);
+    await expect(button(member, "添加记事")).toBeEnabled();
+    await owner.getByRole("link", { name: "家庭概览" }).click();
+    await expect(button(owner, "添加记事")).toBeEnabled();
+    await button(owner, "添加家务记事").click();
+    await expect(owner.getByLabel("安排日期")).not.toHaveValue("");
+    await owner.getByLabel("记事标题").fill("浇花");
+    await owner.getByLabel("重复安排").selectOption("4");
+    await owner.getByLabel("负责人", { exact: true }).selectOption({ label: "家人轮值" });
+    const order = owner.getByRole("group", { name: "轮值顺序" });
+    await order.getByRole("button", { name: "小雨", exact: true }).click();
+    const guest = order.getByRole("button", { name: "小满", exact: true });
+    await guest.click();
+    await guest.press("Alt+ArrowLeft");
+    await expect(guest).toBeFocused();
+    const names = ["小满", "小雨", "小满", "小雨"];
+    await expect(owner.getByRole("status").locator("time")).toContainText(names);
+    await loseSaveResponse(owner);
+    await button(owner, "添加 4 次轮值").click();
+    const retry = button(owner, "重试保存 · 4 次");
+    await expect(retry).toBeEnabled();
+    await member.reload();
+    await button(member, "全部安排").click();
+    const rows = button(member, "编辑记事：浇花");
+    await expect(rows).toHaveCount(4);
+    await expect(rows).toContainText(names);
+
+    await button(member, "切换家庭").click();
+    await member.getByRole("link", { name: "家庭成员" }).click();
+    await button(member, "退出家庭").click();
+    await button(member, "确认退出").click();
+    await expect(member.getByRole("heading", { name: "还没有家庭" })).toBeVisible();
+    await owner.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(order).toContainText("先重试");
+    await retry.click();
+    await expect(owner.getByLabel("记事标题")).toHaveValue("");
+    await button(owner, "全部安排").click();
+    await expect(owner.getByTitle("浇花的负责人：待认领")).toHaveCount(2);
+    await expect(owner.getByTitle("浇花的负责人：小雨")).toHaveCount(2);
   } finally {
     await member.close();
   }

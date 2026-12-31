@@ -102,13 +102,15 @@ export class FamilyMembersService {
     });
   }
 
-  async withTargetMember<T>(
+  async withTargetMembers<T>(
     userId: UserId,
     familyId: unknown,
-    memberId: MemberId | null | undefined,
+    memberIds: MemberId[],
     run: (tx: FamilyTransaction, familyId: FamilyId) => Promise<T>,
   ): Promise<T> {
-    if (memberId == null) {
+    const [memberId, ...additionalIds] = memberIds;
+
+    if (!memberId) {
       return this.withMember(userId, familyId, run);
     }
 
@@ -120,7 +122,7 @@ export class FamilyMembersService {
 
     // 和离组、移除保持同一锁序，不能先锁操作者再单独锁负责人。
     return this.unitOfWork.transaction(async (tx) => {
-      await this.lockMembers(tx, userId, parsed.data);
+      await this.lockMembers(tx, userId, parsed.data, additionalIds);
       return run(tx, parsed.data.familyId);
     });
   }
@@ -212,6 +214,7 @@ export class FamilyMembersService {
     tx: FamilyTransaction,
     userId: UserId,
     { familyId, memberId }: z.infer<typeof memberParams>,
+    additionalIds: MemberId[] = [],
   ): Promise<{ actor: FamilyMemberSummary; target: FamilyMemberSummary }> {
     const user = await tx.users.findActiveForShare(userId);
 
@@ -219,13 +222,14 @@ export class FamilyMembersService {
       throw new ForbiddenException();
     }
 
-    const { actor, target } = await tx.members.lockForUpdate(
+    const { actor, members } = await tx.members.lockForUpdate(
       user.id,
       familyId,
-      memberId,
+      [memberId, ...additionalIds],
     );
+    const target = members.get(memberId);
 
-    if (!actor || !target) {
+    if (!actor || !target || additionalIds.some((id) => !members.has(id))) {
       throw new NotFoundException();
     }
 

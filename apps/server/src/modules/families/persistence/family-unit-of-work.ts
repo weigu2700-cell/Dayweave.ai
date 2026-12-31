@@ -53,10 +53,10 @@ export interface FamilyMembersRepository {
   lockForUpdate(
     userId: UserId,
     familyId: FamilyId,
-    memberId: MemberId,
+    memberIds: MemberId[],
   ): Promise<{
     actor: FamilyMemberSummary | undefined;
-    target: FamilyMemberSummary | undefined;
+    members: Map<MemberId, FamilyMemberSummary>;
   }>;
   updateDisplayName(
     familyId: FamilyId,

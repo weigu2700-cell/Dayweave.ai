@@ -11,3 +11,11 @@ export function Avatar({ person, size }: { person: Person; size?: number }) {
     <MemberAvatar name={person.name} size={size} background={background} />
   );
 }
+
+export function TaskOwner({ person, weekly }: { person: Person; weekly: boolean }) {
+  return weekly ? (
+    <span title={person.name} className="block max-w-16 truncate rounded-md bg-white/75 px-1.5 py-1 text-xs font-medium text-slate-700">
+      {person.name}
+    </span>
+  ) : <Avatar person={person} size={24} />;
+}

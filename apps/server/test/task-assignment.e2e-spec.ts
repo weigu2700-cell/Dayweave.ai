@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import {
   createFamilyResponseSchema,
   familyMemberSummarySchema,
@@ -91,10 +92,59 @@ it('assigns within the family and clears assignments when a member leaves or is 
     expect((await owner('GET', tasks)).json()).toEqual([{ ...empty, version: 6 }]);
   }));
 
-it('waits for concurrent removal before deciding whether assignment is valid', () =>
+it('rotates in selection order and replays current assignments after a member leaves', () =>
+  withFamilyHttp(async ({ app, owner, ownerId, other, otherId }) => {
+    const created = await owner('POST', '/api/families', home);
+    const { familyId, memberId } = createFamilyResponseSchema.parse(created.json());
+    const base = `/api/families/${familyId}`;
+    const url = base + '/tasks';
+    const child = await owner('POST', base + '/members', { displayName: '孩子' });
+    const { memberId: childId } = familyMemberSummarySchema.parse(child.json());
+    const invitations = app.get(FamilyInvitationsService);
+    const { token } = await invitations.createInvitation(ownerId, familyId);
+    const guest = await invitations.acceptInvitation(otherId, { token, displayName: '小满' });
+
+    // 故意与成员行的升序加锁顺序相反，避免随机 ID 掩盖轮次错位。
+    const rotation = [guest.memberId, memberId, childId].sort().reverse();
+    const input = { ...draft, date: '2028-02-29', weeklyCount: 5, submissionId: randomUUID(), rotation };
+
+    for (const invalid of [
+      { weeklyCount: undefined }, { weeklyCount: 2 }, { assigneeId: memberId },
+      { rotation: [] }, { rotation: [childId] }, { rotation: [childId, childId.toUpperCase()] },
+    ]) {
+      expect((await owner('POST', url, { ...input, ...invalid })).statusCode).toBe(400);
+    }
+
+    const foreign = createFamilyResponseSchema.parse((await owner('POST', '/api/families', home)).json());
+    const cross = { ...input, rotation: [memberId, foreign.memberId] };
+    expect((await owner('POST', url, cross)).statusCode).toBe(409);
+    expect((await owner('GET', url)).json()).toEqual([]);
+
+    const saved = await owner('POST', url, input);
+    expect(saved.statusCode).toBe(201);
+    const tasks = familyTaskSchema.array().length(5).parse(saved.json());
+    expect(tasks.map((task) => task.assigneeId)).toEqual([...rotation, ...rotation.slice(0, 2)]);
+    const equivalent = { ...input, assigneeId: null, rotation: rotation.map((id) => id.toUpperCase()) };
+    expect((await owner('POST', url, equivalent)).json()).toEqual(tasks);
+    const reordered = { ...input, rotation: [...rotation].reverse() };
+    expect((await owner('POST', url, reordered)).statusCode).toBe(409);
+
+    const left = await other('POST', `${base}/members/${guest.memberId}/leave`);
+    expect(left.statusCode).toBe(204);
+    expect((await other('POST', url, input)).statusCode).toBe(404);
+    const current = tasks.map((task) =>
+      task.assigneeId === guest.memberId ? { ...task, assigneeId: null, version: 2 } : task,
+    );
+    const replay = await owner('POST', url, input);
+    expect(replay.statusCode).toBe(201);
+    expect(replay.json()).toEqual(current);
+    expect((await owner('GET', url)).json()).toEqual(current);
+  }));
+
+it.each(['assignment', 'rotation'])('waits for concurrent removal before validating %s', (mode) =>
   withFamilyHttp(async ({ owner, db }) => {
     const result = await owner('POST', '/api/families', home);
-    const { familyId } = createFamilyResponseSchema.parse(result.json());
+    const { familyId, memberId: self } = createFamilyResponseSchema.parse(result.json());
     const base = `/api/families/${familyId}`;
     const child = await owner('POST', base + '/members', {
       displayName: '孩子',
@@ -114,7 +164,11 @@ it('waits for concurrent removal before deciding whether assignment is valid', (
       const { pending } = await writer.transaction(async (tx) => {
         await tx.execute(sql`SET LOCAL search_path TO ${sql.identifier(session.name)}`);
         await new DrizzleMembersRepository(tx).markRemoved(familyId, memberId);
-        const pending = owner('PATCH', url, { version: 1, assigneeId: memberId });
+        const pending = mode === 'rotation'
+          ? owner('POST', base + '/tasks', {
+              ...draft, date: '2028-02-29', weeklyCount: 2, submissionId: randomUUID(), rotation: [self, memberId],
+            })
+          : owner('PATCH', url, { version: 1, assigneeId: memberId });
 
         await vi.waitFor(async () => {
           const waiting = await tx.execute(sql`SELECT 1
@@ -125,7 +179,7 @@ it('waits for concurrent removal before deciding whether assignment is valid', (
         return { pending };
       });
 
-      expect((await pending).statusCode).toBe(404);
+      expect((await pending).statusCode).toBe(mode === 'rotation' ? 409 : 404);
     });
 
     expect((await owner('GET', base + '/tasks')).json()).toEqual([task]);
