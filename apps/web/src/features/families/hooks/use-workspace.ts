@@ -1,3 +1,5 @@
+import { useText } from "@/lib/i18n/language";
+import type { Message } from "@/lib/i18n/messages";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { ZodError } from "zod";
@@ -14,6 +16,7 @@ export function useWorkspace(
   familyId: string | undefined,
   withMembers: boolean,
 ) {
+  const { t } = useText();
   const router = useRouter();
   const pathname = usePathname();
   const completionRef = usePendingCompletion();
@@ -21,7 +24,7 @@ export function useWorkspace(
   const [navigating, navigate] = useTransition();
   const [data, setData] = useState<Overview>();
   const [busy, setBusy] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Message | "" | { completed: Message }>("");
   const current = data?.current;
 
   async function run(action: () => Promise<void>) {
@@ -35,25 +38,25 @@ export function useWorkspace(
         onExpired();
       } else if (cause instanceof ApiError && cause.status === 404) {
         setData(undefined);
-        setError("家庭或成员已不可访问，或邀请已失效，请刷新列表。");
+        setError("unavailable");
       } else if (cause instanceof ApiError && cause.status === 403) {
         setData(undefined);
-        setError("当前账号无权操作，请刷新列表核对权限。");
+        setError("denied");
       } else if (cause instanceof ApiError && cause.status === 409) {
-        setError("内容已更新，请刷新后核对再修改。");
+        setError("conflict");
       } else if (cause instanceof ApiError && cause.status === 400) {
-        setError("请检查输入内容，名称限 100 字，称呼限 50 字。");
+        setError("invalidInput");
       } else if (cause instanceof ZodError) {
-        setError("服务返回的数据异常，请刷新列表核对结果。");
+        setError("unexpected");
       } else {
-        setError("操作未确认，请刷新列表核对结果后再试。");
+        setError("unconfirmed");
       }
     } finally {
       setBusy(false);
     }
   }
 
-  async function refresh(id?: string, completed?: string) {
+  async function refresh(id?: string, completed?: Message) {
     // 已切走的页面即使写入成功，也不能把用户带回原家庭。
     if (!active.current) {
       return;
@@ -75,7 +78,7 @@ export function useWorkspace(
         throw cause;
       }
 
-      setError(`${completed}，但未能加载最新数据，请刷新列表。`);
+      setError({ completed });
     }
   }
 
@@ -108,11 +111,11 @@ export function useWorkspace(
         } else if (cancelled) {
           return;
         } else if (completed) {
-          setError(`${completed}，但未能加载最新数据，请刷新列表。`);
+          setError({ completed });
         } else if (cause instanceof ApiError && cause.status === 404) {
-          setError("此家庭已不可访问。");
+          setError("inaccessible");
         } else {
-          setError("无法加载家庭，请刷新列表。");
+          setError("loadFailed");
         }
       } finally {
         if (!cancelled) {
@@ -132,5 +135,8 @@ export function useWorkspace(
     };
   }, [token, familyId, withMembers, completionRef, pathname]);
 
-  return { data, current, busy: busy || navigating, error, run, refresh };
+  const notice = typeof error === "object"
+    ? t("refreshFailed", { action: t(error.completed) })
+    : error && t(error);
+  return { data, current, busy: busy || navigating, error: notice, run, refresh };
 }

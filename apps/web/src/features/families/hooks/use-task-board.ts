@@ -1,3 +1,4 @@
+import type { Message } from "@/lib/i18n/messages";
 import {
   editableTask,
   type CreateTask,
@@ -27,7 +28,7 @@ export function useTaskBoard(
   const note = noteApi(token, familyId, (error) => run(() => Promise.reject(error)));
   const [tasks, setTasks] = useState<FamilyTask[]>();
   const [undo, setUndo] = useState<{ task: FamilyTask; previous: TaskEdit }>();
-  const [undoError, setUndoError] = useState("");
+  const [undoError, setUndoError] = useState<Message | "">("");
   const [failed, setFailed] = useState(false);
   const initialLoad = useRef<Promise<void> | null>(null);
 
@@ -90,7 +91,7 @@ export function useTaskBoard(
   }
 
   async function edit(task: FamilyTask, draft: TaskEdit, reverting = false) {
-    let message = "未能确认，请刷新后核对。";
+    let message: Message | "" = "editFailed";
 
     await run(async () => {
       try {
@@ -109,13 +110,13 @@ export function useTaskBoard(
         setTasks(await api.list());
 
         if (reverting) {
-          message = "记事或成员已更新，无法撤销。";
+          message = "undoFailed";
           return;
         }
 
         message = error.status === 409
-          ? "记事已更新，请关闭后重新打开核对。"
-          : "负责人已失效，请重新选择。";
+          ? "taskChanged"
+          : "invalidAssignee";
       }
     });
 

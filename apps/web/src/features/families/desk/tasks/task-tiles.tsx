@@ -1,6 +1,7 @@
+import { useText } from "@/lib/i18n/language";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
-import { categoryNames as names } from "@dayweave/ui";
+import { categoryLabels, shortCategoryLabels } from "../shared/labels";
 import { CategoryIcon } from "@dayweave/ui/web/category-icon";
 import { ChevronDown, Plus } from "lucide-react";
 import { useState } from "react";
@@ -25,10 +26,12 @@ type TileProps = {
 };
 
 function TaskTile({ category, items, add, ...actions }: TileProps & { category: Category }) {
+  const { t } = useText();
+  const names = categoryLabels(t);
   const [collapsed, setCollapsed] = useState(false);
   const [rows] = useAutoAnimate<HTMLUListElement>({ duration: 210, animations: { remove: false } });
   const remaining = items.filter((item) => !item.completed).length;
-  const label = (collapsed ? "展开" : "收起") + names[category];
+  const label = t(collapsed ? "expand" : "collapse", { category: names[category] });
 
   return (
     <Collapsible.Root render={<section />} open={!collapsed} onOpenChange={(open) => setCollapsed(!open)}
@@ -37,7 +40,7 @@ function TaskTile({ category, items, add, ...actions }: TileProps & { category: 
         <CategoryIcon category={category} size={22} />
         <h2 className="mx-1.5 text-base text-[#282f3c]">{names[category]}</h2>
         <span className="mr-auto rounded-md bg-white/65 px-1.5 text-xs leading-5 font-medium tabular-nums">{remaining}</span>
-        <button aria-label={`添加${category}记事`} onClick={() => add(category)}>
+        <button aria-label={t("addIn", { category: shortCategoryLabels(t)[category] })} onClick={() => add(category)}>
           <Plus aria-hidden size={17} strokeWidth={1.5} />
         </button>
         <Collapsible.Trigger aria-label={label} title={label}>
@@ -47,7 +50,7 @@ function TaskTile({ category, items, add, ...actions }: TileProps & { category: 
       <Collapsible.Panel className={motion.reveal} inert={collapsed}>
         <ul ref={rows} className="pt-1.5">
           {items.map((item) => <TaskRow key={item.taskId} item={item} {...actions} />)}
-          {!items.length && <li className="grid min-h-12 place-items-center text-[13px]">暂无安排</li>}
+          {!items.length && <li className="grid min-h-12 place-items-center text-[13px]">{t("empty")}</li>}
         </ul>
       </Collapsible.Panel>
     </Collapsible.Root>

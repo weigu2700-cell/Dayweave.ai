@@ -2,18 +2,25 @@ import { taskDraftSchema } from "@dayweave/contracts";
 import { shiftDay } from "@dayweave/contracts/days";
 import type { Item } from "./types";
 
+const views = ["today", "week", "unscheduled", "all", "review", "done", "search"] as const;
+type View = typeof views[number];
+
+export function viewName(key: string) {
+  return views.find((view) => view === key);
+}
+
 export function deskView(items: Item[], today: string, selected: string, query: string) {
   const last = shiftDay(today, 6) ?? "9999-12-31";
   const category = taskDraftSchema.shape.category.safeParse(selected).data;
   const active = items.filter((item) => !item.completed);
-  const filters: Record<string, (item: Item) => boolean> = {
-    搜索: () => true,
-    今天: (item) => item.date === today,
-    "近 7 天": (item) => !!item.date && item.date >= today && item.date <= last,
-    稍后安排: (item) => !item.date,
-    全部: () => true,
-    待协调: (item) => !!item.conflict || !item.person,
-    已完成: (item) => item.completed,
+  const filters: Record<View, (item: Item) => boolean> = {
+    search: () => true,
+    today: (item) => item.date === today,
+    week: (item) => !!item.date && item.date >= today && item.date <= last,
+    unscheduled: (item) => !item.date,
+    all: () => true,
+    review: (item) => !!item.conflict || !item.person,
+    done: (item) => item.completed,
   };
   const counts: Record<string, number> = {};
 
@@ -31,7 +38,8 @@ export function deskView(items: Item[], today: string, selected: string, query: 
     }
   }
 
-  const match = filters[selected] ?? ((item: Item) =>
+  const view = viewName(selected);
+  const match = view ? filters[view] : ((item: Item) =>
     category ? item.category === category : item.date === selected || item.person?.id === selected);
   const visible = items.filter((item) => match(item) && item.title.includes(query.trim()));
   const done = visible.filter((item) => item.completed).length;

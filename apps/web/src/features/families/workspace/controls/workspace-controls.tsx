@@ -1,3 +1,4 @@
+import { useText } from "@/lib/i18n/language";
 import type { FamilySummary } from "@dayweave/contracts";
 import { JoinFamily } from "@/features/invitations/components/join-family";
 import type { useWorkspace } from "../../hooks/use-workspace";
@@ -15,6 +16,7 @@ type ControlsProps = {
 };
 
 export function WorkspaceControls({ token, familyId, workspace, label, showMenu, inDialog }: ControlsProps) {
+  const { t } = useText();
   const { data, current, busy, error, run, refresh } = workspace;
 
   return (
@@ -23,12 +25,12 @@ export function WorkspaceControls({ token, familyId, workspace, label, showMenu,
       {showMenu && current && <FamilyMenu family={current} />}
       <section className="grid min-w-0 gap-3">
         <div className="flex items-center justify-between gap-2">
-          <h2>{current ? "我的家庭" : "开始使用"}</h2>
+          <h2>{current ? t("myFamilies") : t("getStarted")}</h2>
           <button
             className="bg-transparent px-2"
             onClick={() => run(() => refresh(familyId))}
           >
-            {busy ? "同步中…" : "刷新列表"}
+            {busy ? t("syncing") : t("refresh")}
           </button>
         </div>
         {current && data && <FamilyList families={data.list} selected={current.familyId} label={label} />}

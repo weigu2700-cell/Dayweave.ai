@@ -6,6 +6,12 @@
 生产构建使用 `bun run build:web`，随后用 `bun run --filter @dayweave/web start` 启动。
 依赖和类型检查约定见[开发指南](../../docs/development.zh-CN.md#仓库结构)。
 
+## 界面语言
+
+[国际化计划](../../docs/product/internationalization-plan.zh-CN.md)覆盖 Web、英文 AI 和后续语言。Web 在会话和演示入口上层使用 react-i18next。i18next-browser-languagedetector 按浏览器偏好匹配中文或英文，未匹配时回退中文。手选值保存在当前源的 localStorage 键 `dayweave.language`，可选 `zh`、`en` 或 `auto`。存储不可用时仍可切换，刷新可能重置。
+
+在 `src/lib/i18n/{zh,en}.json` 同步添加完整句子，通过 `useText()` 获取翻译函数。用稳定标识记录筛选和错误状态，渲染时才翻译。共享控件由调用方传入文案。运行 `bun run --filter @dayweave/web test` 检查两种语言的键和插值参数。
+
 ## 本机登录
 
 按[服务端说明](../server/README.md#本机邮箱登录)完成迁移并开启本机认证。Web 仅在 `http://localhost:3000` 开放操作，浏览器直连 `http://127.0.0.1:4000/api`。两端仅供本机联调，不要转发端口。
@@ -38,14 +44,15 @@
 
 ## 目录与依赖
 
-| 目录 | 责任 |
-| --- | --- |
-| `src/app` | Next.js 路由、布局、页面组装、全局样式与元数据。页面默认使用服务端组件。 |
-| `src/features/auth` | 验证码登录、标签页会话、退出与受保护布局。服务端始终负责实际鉴权。 |
-| `src/features/families` | `pages` 组装各页面，`workspace` 管家庭上下文和切换控件，`navigation` 管跨页提示和导航。`hooks` 管工作区加载、记事请求及撤销状态，`api` 对接共享契约。 |
-| `src/features/members`、`src/features/invitations` | 各自的请求、界面和操作。权限提示仅用于控制界面。 |
-| `@dayweave/ui/web/*` | 跨页面复用的品牌标识、头像、勾选和确认框。不得依赖业务模块或路由。 |
-| `src/lib/http`、`src/config` | HTTP 传输、统一错误类型和路由地址，不依赖业务模块。 |
+| 目录                                               | 责任                                                                                                                                                  |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app`                                          | Next.js 路由、布局、页面组装、全局样式与元数据。页面默认使用服务端组件。                                                                              |
+| `src/features/auth`                                | 验证码登录、标签页会话、退出与受保护布局。服务端始终负责实际鉴权。                                                                                    |
+| `src/features/families`                            | `pages` 组装各页面，`workspace` 管家庭上下文和切换控件，`navigation` 管跨页提示和导航。`hooks` 管工作区加载、记事请求及撤销状态，`api` 对接共享契约。 |
+| `src/features/members`、`src/features/invitations` | 各自的请求、界面和操作。权限提示仅用于控制界面。                                                                                                      |
+| `@dayweave/ui/web/*`                               | 跨页面复用的品牌标识、头像、勾选和确认框。不得依赖业务模块或路由。                                                                                    |
+| `src/lib/i18n`                                     | 语言检测、浏览器偏好、双语词表和语言菜单。                                                                                                            |
+| `src/lib/http`、`src/config`                       | HTTP 传输、统一错误类型和路由地址，不依赖业务模块。                                                                                                   |
 
 家庭桌面由 `src/features/families/desk/desk.tsx` 组装。`navigation` 管导航和家庭切换，`capture` 管新建草稿，`tasks` 管卡片和清单，`editor` 管详情及调整建议，`agenda` 管日历和便签。各目录只使用自己的私有组件和样式，由 ESLint 检查目录间的导入。
 

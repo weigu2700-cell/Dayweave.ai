@@ -1,5 +1,7 @@
 "use client";
 
+import type { Message } from "@/lib/i18n/messages";
+import { LanguagePicker, useText } from "@/lib/i18n/language";
 import { redirect } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Brand } from "@dayweave/ui/web/brand";
@@ -20,11 +22,12 @@ export function Login() {
 }
 
 function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) {
+  const { t } = useText();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [wait, setWait] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Message | "">("");
 
   useEffect(() => {
     if (!wait) {
@@ -48,11 +51,11 @@ function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) {
       }
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) {
-        setError("验证码无效或已过期，请重新输入。");
+        setError("invalidCode");
       } else if (cause instanceof ApiError && cause.status === 400) {
-        setError("请使用以 .test 结尾的有效邮箱。");
+        setError("invalidEmail");
       } else {
-        setError("操作未完成，请检查本机服务和浏览器存储。");
+        setError("loginFailed");
       }
     } finally {
       setBusy(false);
@@ -70,12 +73,12 @@ function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) {
             void submit(true);
           }}
         >
-          <Brand />
-          <h1 className="mt-8 font-display text-3xl">登录家庭空间</h1>
-          <p className="mt-2 text-sm leading-relaxed text-muted">首次验证成功后自动创建账号。</p>
+          <div className="flex flex-wrap items-center justify-between gap-2"><Brand /><LanguagePicker /></div>
+          <h1 className="mt-8 font-display text-3xl">{t("loginTitle")}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted">{t("firstLogin")}</p>
           <fieldset disabled={busy} className="mt-7 grid min-w-0 gap-5">
             <label>
-              测试邮箱
+              {t("testEmail")}
               <input
                 type="email"
                 autoComplete="email"
@@ -92,10 +95,10 @@ function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) {
             </label>
             <div className="flex min-w-0 items-end gap-2">
               <label className="min-w-0 flex-1">
-                邮箱验证码
+                {t("emailCode")}
                 <input
                   className="px-2.5 tabular-nums"
-                  placeholder="6 位数字"
+                  placeholder={t("digits")}
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   pattern="[0-9]{6}"
@@ -111,17 +114,17 @@ function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) {
                 disabled={!email.trim() || wait > 0}
                 onClick={() => submit(false)}
               >
-                {wait ? `${wait}s 后重发` : "获取验证码"}
+                {wait ? t("resend", { seconds: wait }) : t("sendCode")}
               </button>
             </div>
-            {wait > 0 && <p role="status">请在服务端本机收件箱中查看验证码，5 分钟内有效。</p>}
-            {error && <p role="alert">{error}</p>}
+            {wait > 0 && <p role="status">{t("checkInbox")}</p>}
+            {error && <p role="alert">{t(error)}</p>}
             <button className="primary mt-1 h-12 text-base" type="submit">
-              {busy ? "请稍候…" : "登录"}
+              {busy ? t("wait") : t("signIn")}
             </button>
           </fieldset>
           <p className="mt-5 text-center text-xs leading-relaxed text-muted">
-            本机联调仅支持 .test 测试邮箱。
+            {t("testOnly")}
           </p>
         </form>
       </section>
