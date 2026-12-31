@@ -1,4 +1,4 @@
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import type { Message } from "@/lib/i18n/messages";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useTransition } from "react";

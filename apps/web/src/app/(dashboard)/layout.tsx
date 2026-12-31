@@ -1,5 +1,5 @@
 import { Dashboard } from "@/features/auth/components/Dashboard";
-import { OpeningWorkspace } from "@/lib/i18n/language";
+import { OpeningWorkspace } from "@/lib/i18n";
 import { Suspense } from "react";
 import { FamilyNavigation } from "@/features/families/components/FamilyNavigation";
 

@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 
 export function LoginPostcard() {
   const { t } = useText();

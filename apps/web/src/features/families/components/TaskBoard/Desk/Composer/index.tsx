@@ -1,7 +1,7 @@
 import type { TaskOverlapIndex } from "@dayweave/contracts/task-overlap";
 import { stepLabels, taskLabels } from "../shared/labels";
 import type { Message } from "@/lib/i18n/messages";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { Button } from "@base-ui/react/button";
 import { maxTaskSteps, createTaskSchema, taskDraftKey, weeklyDates, type CreateTask } from "@dayweave/contracts";

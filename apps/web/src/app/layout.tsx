@@ -1,6 +1,6 @@
-import { LanguageProvider } from "@/lib/i18n/language";
+import { LanguageProvider } from "@/lib/i18n";
 import type { Metadata } from "next";
-import { DesktopOnly } from "@/components/desktop-only";
+import { DesktopOnly } from "@/components/DesktopOnly";
 import { SessionProvider } from "@/features/auth/session/SessionProvider";
 import "./globals.css";
 

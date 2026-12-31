@@ -1,8 +1,8 @@
 import { CalendarClock, CalendarDays, CalendarRange, CircleCheck, Clock3, ListTodo, Target, Trash2, UserRound } from "lucide-react";
-import { useText } from "@/lib/i18n/language";
-import { Dock, SpaceTabs } from "@/components/desk/dock";
+import { useText } from "@/lib/i18n";
+import { Dock, SpaceTabs } from "@/components/desk/Dock";
 import { Avatar } from "@dayweave/ui/web/avatar";
-import { ViewEntry } from "@/components/desk/view-entry";
+import { ViewEntry } from "@/components/desk/ViewEntry";
 import styles from "@/components/desk/navigation.module.css";
 import { filters, type Filter, type Selection, type planViews } from "../utils/planViews";
 

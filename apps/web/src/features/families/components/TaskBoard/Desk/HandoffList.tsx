@@ -1,4 +1,4 @@
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import { CalendarCheck, ChevronRight } from "lucide-react";
 import { Avatar } from "./shared/Avatar";
 import motion from "./shared/motion.module.css";

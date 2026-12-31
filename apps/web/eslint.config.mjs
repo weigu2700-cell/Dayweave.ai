@@ -48,7 +48,7 @@ const zones = [
     from: desk,
     except: [name, "shared", "types.ts"],
   })),
-  { target: ["src/lib", "src/config", "src/components"], from: ["src/app", "src/features"] },
+  { target: ["src/lib", "src/config", "src/components", "src/hooks"], from: ["src/app", "src/features"] },
   { target: "src/features", from: "src/app" },
   ...Object.entries(domains).map(([name, allowed]) => ({
     target: `src/features/${name}`,

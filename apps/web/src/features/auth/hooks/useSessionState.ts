@@ -1,4 +1,4 @@
-import { localOrigin } from "@/config/local-http";
+import { localOrigin } from "@/config/localHttp";
 import type { Message } from "@/lib/i18n/messages";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/http/client";

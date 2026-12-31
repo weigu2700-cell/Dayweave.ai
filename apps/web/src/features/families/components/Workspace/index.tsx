@@ -1,4 +1,4 @@
-import { OpeningWorkspace, useText } from "@/lib/i18n/language";
+import { OpeningWorkspace, useText } from "@/lib/i18n";
 import type { FamilyMemberSummary, FamilySummary } from "@dayweave/contracts";
 import Link from "next/link";
 import { redirect, useParams } from "next/navigation";

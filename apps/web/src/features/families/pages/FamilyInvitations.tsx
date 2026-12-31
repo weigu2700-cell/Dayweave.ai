@@ -1,6 +1,6 @@
 "use client";
 
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import { Invitations } from "@/features/invitations";
 import { Workspace } from "../components/Workspace";
 

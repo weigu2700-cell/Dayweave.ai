@@ -1,7 +1,7 @@
 "use client";
 
 import type { Message } from "@/lib/i18n/messages";
-import { LanguagePicker, useText } from "@/lib/i18n/language";
+import { LanguagePicker, useText } from "@/lib/i18n";
 import { LoaderCircle } from "lucide-react";
 import { redirect } from "next/navigation";
 import { useEffect, useRef, useState } from "react";

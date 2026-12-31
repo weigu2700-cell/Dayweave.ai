@@ -1,4 +1,4 @@
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import type { FamilyInvitationSummary } from "@dayweave/contracts";
 import { ConfirmAction } from "@dayweave/ui/web/confirm-action";

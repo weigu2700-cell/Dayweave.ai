@@ -1,9 +1,9 @@
-import { ViewEntry } from "@/components/desk/view-entry";
+import { ViewEntry } from "@/components/desk/ViewEntry";
 import Link from "next/link";
 import { routes } from "@/config/routes";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import { categoryLabels } from "./shared/labels";
-import { Dock, SpaceTabs } from "@/components/desk/dock";
+import { Dock, SpaceTabs } from "@/components/desk/Dock";
 import { CategoryIcon } from "@dayweave/ui/web/category-icon";
 import {
   CalendarClock, CalendarDays, CalendarRange, CircleCheck, Clock3,

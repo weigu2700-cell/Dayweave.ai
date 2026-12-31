@@ -1,8 +1,8 @@
 import { useEffect, useEffectEvent, useReducer, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import type { PersonalPlan } from "@dayweave/contracts/personal-plans";
-import { useText } from "@/lib/i18n/language";
-import { usePageActivity } from "@/lib/hooks/use-page-activity";
+import { useText } from "@/lib/i18n";
+import { usePageActivity } from "@/hooks/usePageActivity";
 import { ApiError } from "@/lib/http/client";
 import { changePlan, getTrash } from "../api/plans";
 import type { PlanState } from "../hooks/usePlans";

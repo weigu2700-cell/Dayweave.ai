@@ -3,7 +3,7 @@ import type { PersonalPlan, PlanSharing } from "@dayweave/contracts/personal-pla
 import { useRequiredSession } from "@/features/auth/session/SessionProvider";
 import { ApiError } from "@/lib/http/client";
 import type { Message } from "@/lib/i18n/messages";
-import { usePageActivity } from "@/lib/hooks/use-page-activity";
+import { usePageActivity } from "@/hooks/usePageActivity";
 import { changePlan, getPlans } from "../api/plans";
 
 type Notice = { plan: PersonalPlan; before?: PersonalPlan; action: "movedPlan" | "addedPlan" | "finishedPlan" | "reopenedPlan" };

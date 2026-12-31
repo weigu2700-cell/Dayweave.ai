@@ -1,7 +1,7 @@
 import { stepLabels, taskLabels } from "../shared/labels";
 import type { Message } from "@/lib/i18n/messages";
 import type { TaskOverlapIndex } from "@dayweave/contracts/task-overlap";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import { editableTask, maxTaskSteps, taskEditSchema, type TaskEdit, type TaskHandoff } from "@dayweave/contracts";
 import { isOverdue, shiftDay } from "@dayweave/contracts/days";
 import { StepEditor } from "@dayweave/ui/web/step-editor";

@@ -1,8 +1,8 @@
 "use client";
 
-import { Month } from "@/components/desk/month";
+import { Month } from "@/components/desk/Month";
 import styles from "@/components/desk/desk.module.css";
-import { useLocalDay } from "@/lib/use-local-day";
+import { useLocalDay } from "@/hooks/useLocalDay";
 import { PlanNavigation } from "./components/PlanNavigation";
 import { planViews, type Selection } from "./utils/planViews";
 import { useRequiredSession } from "@/features/auth/session/SessionProvider";
@@ -12,8 +12,8 @@ import { LockKeyhole, PanelLeft, RefreshCw, X } from "lucide-react";
 import type { PersonalPlan, ShareChange } from "@dayweave/contracts/personal-plans";
 import { PlanSummary } from "./components/PlanSummary";
 import { PlanList } from "./components/PlanList";
-import { Completion } from "@/components/completion";
-import { LanguagePicker, useText } from "@/lib/i18n/language";
+import { Completion } from "@/components/Completion";
+import { LanguagePicker, useText } from "@/lib/i18n";
 import { sharePlan } from "./api/plans";
 import { PlanForm } from "./components/PlanForm";
 import { PlanTrash } from "./components/PlanTrash";

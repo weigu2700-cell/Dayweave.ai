@@ -1,4 +1,4 @@
-import type { useText } from "@/lib/i18n/language";
+import type { useText } from "@/lib/i18n";
 import type { PlanScope, PlanSharing } from "@dayweave/contracts/personal-plans";
 
 type Person = PlanSharing["people"][number];

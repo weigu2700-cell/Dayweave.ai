@@ -4,7 +4,7 @@ import { shiftDay } from "@dayweave/contracts/days";
 import type { PlanSharing } from "@dayweave/contracts/personal-plans";
 import { CalendarDays, CalendarPlus, Clock3, Ellipsis, Share2 } from "lucide-react";
 import { useState } from "react";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import { changePlan } from "../../api/plans";
 import type { ListProps } from "./types";
 

@@ -1,4 +1,4 @@
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import { Menu } from "@base-ui/react/menu";
 import { taskDraftSchema } from "@dayweave/contracts";
 import { categoryLabels } from "./shared/labels";

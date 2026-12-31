@@ -3,8 +3,8 @@ import { Button } from "@base-ui/react/button";
 import type { FamilyPoll, PollChange } from "@dayweave/contracts/polls";
 import { ConfirmAction } from "@dayweave/ui/web/confirm-action";
 import { CalendarDays, Check } from "lucide-react";
-import { formatCalendarDay } from "@/lib/i18n/calendar-day";
-import { useText } from "@/lib/i18n/language";
+import { formatCalendarDay } from "@/lib/i18n/calendarDay";
+import { useText } from "@/lib/i18n";
 import motion from "../shared/motion.module.css";
 import { PollSchedulePanel, type Scheduling } from "./PollSchedulePanel";
 

@@ -3,7 +3,7 @@ import { Button } from "@base-ui/react/button";
 import { createPollSchema, type CreatePoll } from "@dayweave/contracts/polls";
 import { TaskInput } from "@dayweave/ui/web/task-fields";
 import { CalendarPlus, UsersRound, X } from "lucide-react";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 
 type Props = { create: (draft: CreatePoll) => Promise<boolean>; busy: boolean; close: () => void };
 

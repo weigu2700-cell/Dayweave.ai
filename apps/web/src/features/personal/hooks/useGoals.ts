@@ -1,7 +1,7 @@
 import type { PersonalGoal } from "@dayweave/contracts/personal-goals";
 import { useRef, useState } from "react";
 import { useRequiredSession } from "@/features/auth/session/SessionProvider";
-import { usePageActivity } from "@/lib/hooks/use-page-activity";
+import { usePageActivity } from "@/hooks/usePageActivity";
 import { ApiError } from "@/lib/http/client";
 import type { Message } from "@/lib/i18n/messages";
 import { getGoals, saveGoal, type GoalDraft } from "../api/goals";

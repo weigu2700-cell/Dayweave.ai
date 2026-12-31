@@ -1,6 +1,6 @@
 import type { SharedView } from "@dayweave/contracts/personal-plans";
 import { CalendarClock, Circle, CircleCheck } from "lucide-react";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 
 export function SharedViewCard({ item }: { item: SharedView }) {
   const { t } = useText();

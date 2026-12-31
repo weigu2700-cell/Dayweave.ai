@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState, type Dispatch, type SetSta
 import { ApiError } from "@/lib/http/client";
 import { memberApi } from "../../members/api/members";
 import { noteApi } from "../api/note";
-import { usePageActivity } from "@/lib/hooks/use-page-activity";
+import { usePageActivity } from "@/hooks/usePageActivity";
 import { usePolls } from "./usePolls";
 import { taskApi } from "../api/tasks";
 

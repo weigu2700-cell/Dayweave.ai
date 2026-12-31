@@ -2,7 +2,7 @@
 
 import { Fragment } from "react";
 import { useSelectedLayoutSegment } from "next/navigation";
-import { LanguagePicker, useText } from "@/lib/i18n/language";
+import { LanguagePicker, useText } from "@/lib/i18n";
 import { Brand } from "@dayweave/ui/web/brand";
 import { useRequiredSession } from "../session/SessionProvider";
 

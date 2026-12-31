@@ -1,4 +1,4 @@
-import { LanguagePicker, useText } from "@/lib/i18n/language";
+import { LanguagePicker, useText } from "@/lib/i18n";
 import { ChevronDown, PanelLeft } from "lucide-react";
 import { Avatar } from "./shared/Avatar";
 import type { Person } from "./types";

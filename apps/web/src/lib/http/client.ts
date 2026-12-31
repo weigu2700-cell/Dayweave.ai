@@ -1,6 +1,6 @@
 import { conflictProblem, type ConflictCode } from "@dayweave/contracts/problems";
 import type { ZodType } from "zod";
-import { localApi } from "../../config/local-http.ts";
+import { localApi } from "../../config/localHttp.ts";
 
 type ErrorKind = "http" | "network" | "timeout" | "aborted" | "contract";
 type Method = "GET" | "POST" | "DELETE" | "PATCH";

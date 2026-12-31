@@ -1,5 +1,5 @@
 import { Inbox } from "lucide-react";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import type { PlanState } from "../hooks/usePlans";
 import { SharedViewCard } from "./SharedViewCard";
 

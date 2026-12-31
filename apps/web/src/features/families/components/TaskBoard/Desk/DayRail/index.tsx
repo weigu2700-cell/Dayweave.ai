@@ -1,14 +1,14 @@
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import { categoryColors } from "@dayweave/ui";
 import { shiftDay } from "@dayweave/contracts/days";
 import { ChartNoAxesColumn } from "lucide-react";
 import type { SyncNote } from "../../../../api/note";
 import { FamilyNoteCard } from "./FamilyNoteCard";
 import { TaskOwner } from "../shared/Avatar";
-import { Month } from "@/components/desk/month";
+import { Month } from "@/components/desk/Month";
 import type { Item, Person } from "../types";
 import motion from "../shared/motion.module.css";
-import styles from "@/components/desk/day-rail.module.css";
+import styles from "@/components/desk/dayRail.module.css";
 
 type RailProps = {
   note?: SyncNote;

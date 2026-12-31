@@ -1,5 +1,5 @@
-import { FormSection } from "@/components/form-section";
-import { useText } from "@/lib/i18n/language";
+import { FormSection } from "@/components/FormSection";
+import { useText } from "@/lib/i18n";
 import { createFamily } from "../api/families";
 import type { useWorkspace } from "../hooks/useWorkspace";
 
