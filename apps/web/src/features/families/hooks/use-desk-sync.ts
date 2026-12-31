@@ -73,7 +73,7 @@ export function useDeskSync(
     }
   });
 
-  usePageActivity(() => refreshNow.current?.());
+  usePageActivity(() => refreshNow.current?.(), { visibleIntervalMs: 30_000 });
 
   useEffect(() => {
     const lifetime = new AbortController();
@@ -99,14 +99,12 @@ export function useDeskSync(
 
     void syncPolls(signal);
     refreshNow.current = refreshDesk;
-    const timer = window.setInterval(refresh, 30_000);
     window.addEventListener("offline", () => setStale(true), { signal });
     window.addEventListener("online", refresh, { signal });
 
     return () => {
       refreshNow.current = null;
       lifetime.abort();
-      clearInterval(timer);
     };
   }, []);
 

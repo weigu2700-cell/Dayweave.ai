@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { PersonalPlan, PlanSharing } from "@dayweave/contracts/personal-plans";
 import { useRequiredSession } from "@/features/auth/session/session-provider";
 import { ApiError } from "@/lib/http/client";
@@ -69,23 +69,7 @@ export function usePlans() {
     } else if (!busy || pending.current) {
       void refresh(signal);
     }
-  }, true);
-
-  const poll = useEffectEvent((signal: AbortSignal) => {
-    if (!document.hidden && (!busy || pending.current)) {
-      void refresh(signal);
-    }
-  });
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const timer = window.setInterval(() => poll(controller.signal), 30000);
-
-    return () => {
-      controller.abort();
-      window.clearInterval(timer);
-    };
-  }, []);
+  }, { initialAndPageShow: true, visibleIntervalMs: 30_000 });
 
   async function save(send: () => Promise<PersonalPlan>, creating = false) {
     if (busy) {

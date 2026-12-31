@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useReducer, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import type { PersonalPlan } from "@dayweave/contracts/personal-plans";
 import { useText } from "@/lib/i18n/language";
+import { usePageActivity } from "@/lib/hooks/use-page-activity";
 import { ApiError } from "@/lib/http/client";
 import { changePlan, getTrash } from "./api";
 import type { usePlans } from "./use-plans";
@@ -50,22 +51,12 @@ export function PlanTrash({ state }: { state: ReturnType<typeof usePlans> }) {
     };
   }, [token, revision]);
 
-  useEffect(() => {
-    function sync() {
-      if (!document.hidden) {
-        setRows(undefined);
-        reload();
-      }
+  usePageActivity(() => {
+    if (!document.hidden) {
+      setRows(undefined);
+      reload();
     }
-
-    window.addEventListener("focus", sync);
-    document.addEventListener("visibilitychange", sync);
-
-    return () => {
-      window.removeEventListener("focus", sync);
-      document.removeEventListener("visibilitychange", sync);
-    };
-  }, []);
+  });
 
   async function restore(plan: PersonalPlan) {
     await save(() => changePlan(token, plan.planId, { version: plan.version, trashed: false }));
