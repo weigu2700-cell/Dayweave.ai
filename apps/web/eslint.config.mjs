@@ -17,7 +17,8 @@ const domains = {
   ],
 };
 
-const taskBoard = "src/features/families/components/TaskBoard";
+const taskBoard = "src/features/families/components/task";
+const workspace = "src/features/families/components/workspace";
 const desk = `${taskBoard}/Desk`;
 const deskSections = [
   "Composer", "TaskTiles", "TaskEditor", "DayRail", "PollBoard",
@@ -48,6 +49,8 @@ const zones = [
     from: "src/features/families",
     except: ["hooks", "api", "utils"],
   },
+  { target: workspace, from: taskBoard },
+  { target: taskBoard, from: workspace, except: ["index.tsx"] },
   { target: [`${desk}/shared`, `${desk}/types.ts`], from: desk, except: ["shared", "types.ts"] },
   ...deskSections.map((name) => ({
     target: `${desk}/${name}`,

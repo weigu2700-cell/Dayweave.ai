@@ -54,7 +54,7 @@
 | `src/lib/i18n`                                     | 语言检测、浏览器偏好、双语词表和语言菜单。                                                                                                            |
 | `src/lib/api`、`src/config`                       | HTTP 传输、统一错误类型和路由地址，不依赖业务模块。                                                                                                   |
 
-家庭桌面从 `src/features/families/components/TaskBoard/index.tsx` 进入，由 `Desk/index.tsx` 组装。`Navigation.tsx` 管导航，`Composer` 管新建草稿，`TaskTiles` 管卡片和清单，`TaskEditor` 管详情及调整建议，`DayRail` 管日历和便签，`PollBoard` 管投票。各目录只使用自己的私有组件和样式，由 ESLint 检查目录间的导入。
+家庭概览从 `src/features/families/index.tsx` 进入。`components/workspace/index.tsx` 组织家庭切换、创建和导航，`components/task/index.tsx` 加载家庭桌面，由 `Desk/index.tsx` 组装。`Navigation.tsx` 管导航，`Composer` 管新建草稿，`TaskTiles` 管卡片和清单，`TaskEditor` 管详情及调整建议，`DayRail` 管日历和便签，`PollBoard` 管投票。各目录只使用自己的私有组件和样式，由 ESLint 检查目录间的导入。
 
 简单布局和交互状态使用 Tailwind，复杂选择器随组件放在同目录的 CSS Module。桌面内复用的动效、头像适配和输入法判断放在 `Desk/shared`，跨页面的表单控件及样式由 `packages/ui/src/web` 维护。
 

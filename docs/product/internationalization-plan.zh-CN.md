@@ -24,7 +24,7 @@
 ## 现状和实施边界
 
 - [根布局](../../apps/web/src/app/layout.tsx)的静态外壳使用 `zh-CN`，挂载时同步实际语言。[会话入口](../../apps/web/src/features/auth/session/SessionProvider.tsx)分别渲染演示和登录流程。语言上下文覆盖两者以及会话恢复提示，避免切换语言时重建会话。
-- [桌面筛选](../../apps/web/src/features/families/components/TaskBoard/Desk/view.ts)将 today 等内部标识与显示文字分离。不能让英文标签参与筛选或权限判断。
+- [桌面筛选](../../apps/web/src/features/families/components/task/Desk/view.ts)将 today 等内部标识与显示文字分离。不能让英文标签参与筛选或权限判断。
 - [分类契约](../../packages/contracts/src/tasks.ts)使用中文枚举。[共享界面](../../packages/ui/src/index.ts)定义分类、颜色和角色标签。首版保留契约及数据库值，按语言映射显示名，共享控件接收文案，不反向依赖 Web。角色 owner 显示为 Owner，采购显示为 Shopping，待认领显示为 Unassigned。
 - [月历](../../apps/web/src/components/desk/Month.tsx)和[邀请有效期](../../apps/web/src/features/invitations/components/InvitationList.tsx)需要不同处理。记事自然日与约定钟点按原值呈现，邀请过期时间按真实时间点在本地展示，避免跨时区后日期错一天。
 - [模型提示](../../apps/server/src/modules/families/drafts/local-task-model.ts)、[日期修正](../../apps/server/src/modules/families/drafts/reconcile-draft.ts)和[负责人匹配](../../packages/contracts/src/draft-assignee.ts)都含中文规则。翻译按钮无法证明英文指令可靠。

@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
-import { CompletionContext, type Completion } from "../hooks/usePendingCompletion";
+import { CompletionContext, type Completion } from "../../hooks/usePendingCompletion";
 
 export function FamilyNavigation({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
