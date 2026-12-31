@@ -4,6 +4,7 @@ import { DrizzleUsersRepository } from '../../users/users.repository.js';
 import { DrizzleFamiliesRepository } from '../core/families.repository.js';
 import { DrizzleInvitationsRepository } from '../invitations/family-invitations.repository.js';
 import { DrizzleNotesRepository } from '../notes/family-notes.repository.js';
+import { DrizzlePollsRepository } from '../polls/family-polls.repository.js';
 import { DrizzleTasksRepository } from '../tasks/family-tasks.repository.js';
 import { DrizzleMembersRepository } from '../members/family-members.repository.js';
 import {
@@ -25,6 +26,7 @@ export class DrizzleFamilyUnitOfWork extends FamilyUnitOfWork {
   transaction<T>(run: (repos: FamilyTransaction) => Promise<T>): Promise<T> {
     return this.database.db.transaction((tx) =>
       run({
+        polls: new DrizzlePollsRepository(tx),
         notes: new DrizzleNotesRepository(tx),
         tasks: new DrizzleTasksRepository(tx),
         users: new DrizzleUsersRepository(tx),

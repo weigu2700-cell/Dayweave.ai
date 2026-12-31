@@ -71,7 +71,7 @@ export class FamilyTasksService {
   handoff(userId: UserId, family: string, taskId: string, change: TaskHandoff) {
     const targets = change.action === 'request' ? [change.recipientId] : [];
 
-    return this.members.withTargetMembers(userId, family, targets, async (tx, id, actor, recipient) => {
+    return this.members.withTargetMembers(userId, family, targets, async (tx, id, actor, _role, recipient) => {
       const task = await tx.tasks.lockForHandoff(id, taskId);
 
       if (!task) {

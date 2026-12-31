@@ -16,7 +16,7 @@ function familyMethods(path: string) {
     return ['GET', 'HEAD'];
   }
 
-  if (/^\/api\/families\/[^/]+\/(?:members|invitations|tasks)$/.test(path)) {
+  if (/^\/api\/families\/[^/]+\/(?:members|invitations|tasks|polls)$/.test(path)) {
     return ['GET', 'HEAD', 'POST'];
   }
 
@@ -30,6 +30,14 @@ function familyMethods(path: string) {
 
   if (/^\/api\/families\/[^/]+\/invitations\/[^/]+$/.test(path)) {
     return ['DELETE'];
+  }
+
+  if (/^\/api\/families\/[^/]+\/polls\/[^/]+\/task$/.test(path)) {
+    return ['POST'];
+  }
+
+  if (/^\/api\/families\/[^/]+\/polls\/[^/]+$/.test(path)) {
+    return ['PATCH'];
   }
 
   if (/^\/api\/families\/[^/]+\/note$/.test(path)) {

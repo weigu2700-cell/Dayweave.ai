@@ -13,6 +13,7 @@ import type {
   TaskChange as TaskPatch,
   FamilySummary,
 } from '@dayweave/contracts';
+import type { CreatePoll } from '@dayweave/contracts/polls';
 import type {
   FamilyId,
   InvitationId,
@@ -132,7 +133,22 @@ export interface FamilyNotesRepository {
   ): Promise<FamilyNote | undefined>;
 }
 
+export type StoredPoll = CreatePoll & {
+  creatorId: MemberId;
+  votes: Record<string, string>;
+  closed: boolean;
+  scheduledTaskId: string | null;
+};
+
+export interface FamilyPollsRepository {
+  list(familyId: FamilyId): Promise<StoredPoll[]>;
+  create(familyId: FamilyId, creatorId: MemberId, draft: CreatePoll): Promise<StoredPoll | undefined>;
+  lock(familyId: FamilyId, pollId: string): Promise<StoredPoll | undefined>;
+  save(familyId: FamilyId, poll: StoredPoll): Promise<StoredPoll>;
+}
+
 export interface FamilyTransaction {
+  readonly polls: FamilyPollsRepository;
   readonly notes: FamilyNotesRepository;
   readonly tasks: FamilyTasksRepository;
   readonly users: UsersRepository;

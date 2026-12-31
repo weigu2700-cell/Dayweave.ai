@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState, type Dispatch, type SetSta
 import { ApiError } from "@/lib/http/client";
 import { memberApi } from "../../members/api/members";
 import { noteApi } from "../api/note";
+import { usePolls } from "./use-polls";
 import { taskApi } from "../api/tasks";
 
 export function useDeskSync(
@@ -17,7 +18,9 @@ export function useDeskSync(
   const [latest, setLatest] = useState<FamilyNote>();
   const [stale, setStale] = useState(false);
 
-  const refreshNow = useRef<(() => void) | null>(null);
+  const votes = usePolls(token, family.familyId, deny);
+  const syncPolls = useEffectEvent((signal: AbortSignal) => votes.refresh(signal));
+  const refreshNow = useRef<((tasksOnly?: boolean) => void) | null>(null);
   const idle = useEffectEvent(() => !busy);
 
   const sync = useEffectEvent(async (signal: AbortSignal, isLatest: () => boolean) => {
@@ -74,14 +77,24 @@ export function useDeskSync(
     let generation = 0;
 
     function refresh() {
+      refreshDesk();
+    }
+
+    function refreshDesk(tasksOnly = false) {
       if (!document.hidden) {
         // 返回前台时重新核权。较早的轮次仍可报告失权，但不能回填数据。
         const id = ++generation;
+
+        if (!tasksOnly) {
+          void syncPolls(signal);
+        }
+
         void sync(signal, () => id === generation);
       }
     }
 
-    refreshNow.current = refresh;
+    void syncPolls(signal);
+    refreshNow.current = refreshDesk;
     const timer = window.setInterval(refresh, 30_000);
     window.addEventListener("focus", refresh, { signal });
     window.addEventListener("offline", () => setStale(true), { signal });
@@ -95,5 +108,14 @@ export function useDeskSync(
     };
   }, []);
 
-  return { members, latest, stale, refresh: () => refreshNow.current?.() };
+  const refresh = () => refreshNow.current?.();
+
+  async function schedule(...args: Parameters<typeof votes.schedule>) {
+    const saved = await votes.schedule(...args);
+    // 另一位家人可能先完成创建，冲突后也要同步记事。
+    refreshNow.current?.(true);
+    return saved;
+  }
+
+  return { members, latest, stale, votes: { ...votes, schedule }, refresh };
 }

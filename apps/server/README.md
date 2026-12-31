@@ -28,7 +28,7 @@
 
 ### 家庭接口
 
-沿用上面的本机开关和 Bearer 凭据。登录后可[创建和查询家庭、管理成员和邀请、接受邀请或主动退出](../../docs/product/family-http.zh-CN.md)。
+沿用上面的本机开关和 Bearer 凭据。登录后可[创建和查询家庭、管理成员和邀请、参与日期投票、接受邀请或主动退出](../../docs/product/family-http.zh-CN.md)。
 
 ### 本机记事模型
 
@@ -43,7 +43,7 @@
 - `src/database/` 提供 Drizzle 实例，管理 pg 连接池的启动检查和关闭。
 - `src/common/` 存放跨模块通用逻辑，例如 `filters/` 下的全局 HTTP 异常过滤器。
 - `src/modules/` 按功能组织模块，例如 `health/` 包含健康检查模块、控制器和单元测试。
-- `src/modules/families/` 按 `core`、`members`、`invitations`、`tasks`、`drafts`、`notes` 聚合控制器与服务。`families-http.module.ts` 注册家庭路由，`families.module.ts` 提供内部能力。`persistence` 中的 `FamilyUnitOfWork` 让事务内的仓储使用同一连接。
+- `src/modules/families/` 按 `core`、`members`、`invitations`、`tasks`、`drafts`、`notes`、`polls` 聚合控制器与服务。`families-http.module.ts` 注册家庭路由，`families.module.ts` 提供内部能力。`persistence` 中的 `FamilyUnitOfWork` 让事务内的仓储使用同一连接。
 - `src/modules/auth/` 的 `EmailLoginService` 接受服务端密钥和投递函数，测试为每个用例创建独立收件箱。`signIn({ email, code })` 在同一事务内消费验证码、创建或复用启用账号并签发会话，提交后只返回 `{ token, expiresAt }`。账号或会话写入失败会回滚，输错验证码仍记次数。本机登录使用隔离收件箱，未连接真实邮件服务。发码写入后才投递，投递异常会向上传递，60 秒重发限制仍然生效。
 - `src/modules/sessions/` 为内部登录流程签发和恢复会话。恢复只返回用户 ID 和到期时间，家庭访问仍由家庭服务逐次判断。
 - 单元测试与对应源码放在一起，端到端测试放在 `test/`。

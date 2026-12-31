@@ -1,9 +1,8 @@
 import { z } from 'zod';
-import { shiftDay } from '@dayweave/contracts/days';
+import { calendarDate as taskDate, shiftDay } from '@dayweave/contracts/days';
 import { memberIdSchema } from '@dayweave/contracts/identifiers';
 import { shortText, validName } from '@dayweave/contracts/text';
 
-const taskDate = z.iso.date().refine((day) => !day.startsWith('0000'));
 export const generateTaskDraftRequestSchema = z.strictObject({
   text: validName.regex(/^[\s\S]{1,500}$/u),
   today: taskDate,
