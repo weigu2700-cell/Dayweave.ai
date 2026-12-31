@@ -26,17 +26,13 @@ export class ApiError extends Error {
 }
 
 export function request<T>(path: string, options: Options & { schema: ZodType<T> }): Promise<T>;
-export function request(path: string, options: Options): Promise<unknown>;
-export function request(path: string, method?: Method, body?: unknown, token?: string): Promise<unknown>;
+export function request(path: string, options?: Options): Promise<unknown>;
 
 export async function request(
   path: string,
-  options: Method | (Options & { schema?: ZodType }) = "GET",
-  legacyBody?: unknown,
-  legacyToken?: string,
+  options: Options & { schema?: ZodType } = {},
 ): Promise<unknown> {
-  const { token, body, method = "GET", signal, timeoutMs = 15000, schema } =
-    typeof options === "string" ? { method: options, body: legacyBody, token: legacyToken } : options;
+  const { token, body, method = "GET", signal, timeoutMs = 15000, schema } = options;
   const headers = new Headers();
 
   if (token) {
