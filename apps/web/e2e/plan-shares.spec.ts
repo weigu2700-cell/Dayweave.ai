@@ -61,8 +61,11 @@ test("写入成功后读取失败保留本人结果，写后读取期间重新�
   const started = Promise.withResolvers<void>();
   let fail = false;
   let hold = false;
+  let reads = 0;
 
   await page.route("**/api/plan-shares", async (route) => {
+    reads++;
+
     if (fail) {
       return route.abort();
     }
@@ -112,6 +115,8 @@ test("写入成功后读取失败保留本人结果，写后读取期间重新�
     });
 
     await expect(page.getByText(/暂时无法核对分享/)).toBeVisible();
+    const before = reads;
+    await page.clock.fastForward(30_000);
 
     await page.evaluate(() => {
       Reflect.deleteProperty(document, "hidden");
@@ -119,6 +124,8 @@ test("写入成功后读取失败保留本人结果，写后读取期间重新�
     });
 
     await expect(page.getByText("还没有收到分享")).toBeVisible();
+    // 隐藏期间不轮询，回到前台只补一次读取。
+    expect(reads).toBe(before + 1);
   } finally {
     gate.resolve();
   }

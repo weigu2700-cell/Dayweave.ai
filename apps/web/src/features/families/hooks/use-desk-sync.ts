@@ -45,6 +45,11 @@ export function useDeskSync(
         throw new ApiError(404);
       }
 
+      // 轮值和交接需要及时反映离组成员，不等待便签或记事读取完成。
+      if (!signal.aborted && isLatest()) {
+        setMembers(list);
+      }
+
       return list;
     }
 
@@ -64,7 +69,6 @@ export function useDeskSync(
       return;
     }
 
-    setMembers(people);
     setLatest(note?.note);
 
     if (items && tasks && !busy && idle()) {
@@ -73,7 +77,7 @@ export function useDeskSync(
     }
   });
 
-  usePageActivity(() => refreshNow.current?.());
+  usePageActivity(() => refreshNow.current?.(), { visibleIntervalMs: 30_000 });
 
   useEffect(() => {
     const lifetime = new AbortController();
@@ -99,14 +103,12 @@ export function useDeskSync(
 
     void syncPolls(signal);
     refreshNow.current = refreshDesk;
-    const timer = window.setInterval(refresh, 30_000);
     window.addEventListener("offline", () => setStale(true), { signal });
     window.addEventListener("online", refresh, { signal });
 
     return () => {
       refreshNow.current = null;
       lifetime.abort();
-      clearInterval(timer);
     };
   }, []);
 
