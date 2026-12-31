@@ -42,7 +42,7 @@ In this simulated draft, DayWeave has turned “tomorrow” into a date and pick
 
 **The task only appears on the family dashboard when you confirm.** For an existing task, you can also preview a new time or a different person before saving the change.
 
-**Personal space** is available after signing in locally, even without a family. Only you can see your plans. Add a title and optional date and time, check off a plan or reopen it. Joining or leaving a family never changes who can see it. Sharing is not available yet. Edit a title or schedule, clear the date and time, or move a plan to Trash. Only you can restore it for 30 days. Restoring keeps its completion status.
+**Personal space** is available after signing in locally, even without a family. Plans are private by default. Add a title and optional date and time, check off a plan or reopen it. Choose one family member at a time and preview what they will see. Share just a busy time or selected details. Updates sync automatically. Stop sharing at any time. Edit a title or schedule, clear the date and time, or move a plan to Trash. Only you can restore it for 30 days. Restoring keeps its completion status.
 
 **Who can see my tasks?** Everyone in the family can read saved family tasks and the shared note, regardless of the assignee. The signed-in dashboard checks for updates every 30 seconds while visible and when you return. Offline data may be stale. The dashboard clears family content when it detects that access has ended.
 
@@ -56,7 +56,7 @@ Choose **Rotate assignees** to take turns in the order you select. If someone le
 
 In a weekly task, change or clear the time for this and following occurrences or the entire series. Review each date before saving. Edited occurrences start unchecked. You can undo the last edit on this page. Before saving, each selected occurrence shows the assignee’s other unfinished tasks at the new time. You can still save.
 
-In task details, add, remove or reorder up to 20 items, preview the changes and undo the last edit. If a save is unconfirmed, retry the unchanged draft on the same page without creating a duplicate. Apply migrations through 0020, update Web and Server together and reload open tabs.
+In task details, add, remove or reorder up to 20 items, preview the changes and undo the last edit. If a save is unconfirmed, retry the unchanged draft on the same page without creating a duplicate. Apply migrations through 0021, update Web and Server together and reload open tabs.
 
 Direct assignment takes effect immediately. For a handoff, the current assignee remains responsible until the recipient accepts that occurrence. The family desk flags unfinished tasks assigned to the same person at the same date and minute. You can check other commitments before requesting or accepting a handoff. When creating a task, check other unfinished tasks assigned to the same person at the same minute. Weekly previews follow the rotation order. You can still save.
 

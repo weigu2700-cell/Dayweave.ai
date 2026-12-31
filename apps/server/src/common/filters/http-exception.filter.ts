@@ -1,3 +1,4 @@
+import { BusinessConflictException } from '../errors/business-conflict.exception.js';
 import { STATUS_CODES } from 'node:http';
 import {
   type ArgumentsHost,
@@ -39,6 +40,10 @@ export class HttpExceptionFilter implements ExceptionFilter<unknown> {
       'Content-Type',
       'application/problem+json',
     );
-    this.adapter.reply(response, httpProblem(status), status);
+    const problem = httpProblem(status);
+    const body = exception instanceof BusinessConflictException
+      ? { ...problem, code: exception.code }
+      : problem;
+    this.adapter.reply(response, body, status);
   }
 }

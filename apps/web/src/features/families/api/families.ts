@@ -14,9 +14,7 @@ export async function overview(token: string, selected?: string, withMembers = f
     throw new ApiError(404);
   }
 
-  const list = familySummarySchema
-    .array()
-    .parse(await request("families", "GET", undefined, token));
+  const list = await request("families", { token, schema: familySummarySchema.array() });
   const id = route.data ?? list[0]?.familyId;
 
   if (id && !list.some((family) => family.familyId === id)) {
@@ -27,8 +25,7 @@ export async function overview(token: string, selected?: string, withMembers = f
     return { list, current: null, members: [] };
   }
 
-  const data = await request(`families/${id}`, "GET", undefined, token);
-  const current = familySummarySchema.parse(data);
+  const current = await request(`families/${id}`, { token, schema: familySummarySchema });
 
   if (current.familyId !== id) {
     throw new Error("家庭信息不一致");
@@ -51,6 +48,11 @@ export async function createFamily(token: string, form: FormData) {
     throw new ApiError(400);
   }
 
-  const data = await request("families", "POST", body.data, token);
-  return createFamilyResponseSchema.parse(data).familyId;
+  const created = await request("families", {
+    token,
+    method: "POST",
+    body: body.data,
+    schema: createFamilyResponseSchema,
+  });
+  return created.familyId;
 }
