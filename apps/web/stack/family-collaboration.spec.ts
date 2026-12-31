@@ -17,7 +17,7 @@ test("撤销后原邀请码无法加入，刷新后仍无家庭", async ({ page:
     await joinHome(guest, code);
     await expect(guest.getByText("邀请已失效，请索取新邀请码。")).toBeVisible();
     await guest.reload();
-    await expect(heading(guest, "还没有家庭")).toBeVisible();
+    await expect(heading(guest, "个人空间")).toBeVisible();
   } finally {
     await guest.close();
   }

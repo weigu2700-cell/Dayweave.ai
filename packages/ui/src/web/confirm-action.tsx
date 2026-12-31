@@ -4,6 +4,7 @@ import { AlertDialog } from "@base-ui/react/alert-dialog";
 
 type ConfirmActionProps = {
   destructive?: boolean;
+  icon?: React.ReactNode;
   label: string;
   title: string;
   description: string;
@@ -12,13 +13,16 @@ type ConfirmActionProps = {
   onConfirm: () => void;
 };
 
-export function ConfirmAction({ destructive = true, label, title, description, cancelLabel, confirmLabel, onConfirm }: ConfirmActionProps) {
+export function ConfirmAction({ icon, destructive = true, label, title, description, cancelLabel, confirmLabel, onConfirm }: ConfirmActionProps) {
   return (
     <AlertDialog.Root>
-      <AlertDialog.Trigger aria-description={title} className={destructive
+      <AlertDialog.Trigger aria-description={title} aria-label={icon ? label : undefined}
+        title={icon ? label : undefined} className={icon
+        ? "grid size-9 min-h-9 place-items-center bg-transparent p-0 text-slate-500 enabled:hover:bg-rose-50 enabled:hover:text-danger"
+        : destructive
         ? "min-h-9 rounded-lg bg-transparent px-2 text-danger enabled:hover:bg-rose-50"
         : "min-h-9 shrink-0 rounded-lg bg-blue-50 px-3 text-[13px] text-blue-700 outline-blue-500 enabled:hover:bg-blue-100 enabled:active:bg-blue-200"}>
-        {label}
+        {icon ?? label}
       </AlertDialog.Trigger>
       <AlertDialog.Portal>
         <AlertDialog.Backdrop forceRender className="fixed inset-0 z-40 bg-slate-900/20 backdrop-blur-[3px] motion-safe:transition-opacity data-starting-style:opacity-0 data-ending-style:opacity-0" />

@@ -67,7 +67,7 @@ test("成员加入后可协作编辑便签，退出后所有者列表同步更�
     await expect(button(member, "移除")).toHaveCount(0);
     await button(member, "退出家庭").click();
     await button(member, "确认退出").click();
-    await expect(heading(member, "还没有家庭")).toBeVisible();
+    await expect(heading(member, "个人空间")).toBeVisible();
     await owner.reload();
     await expect(owner.getByText("小雨（我）")).toBeVisible();
     await expect(owner.getByText("小满", { exact: true })).toHaveCount(0);
@@ -78,6 +78,7 @@ test("成员加入后可协作编辑便签，退出后所有者列表同步更�
 
 test("家庭记事的钟点在刷新后保留，清除日期也会清除时间", async ({ page }) => {
   await login(page, "clock@example.test");
+  await button(page, "家庭").click();
   await page.getByLabel("家庭名称").fill("周末小屋");
   await page.getByLabel("我的称呼").fill("小满");
   await button(page, "创建家庭").click();
@@ -128,6 +129,7 @@ test("家庭记事的钟点在刷新后保留，清除日期也会清除时间",
 
 test("分配给无账号家人后可按成员筛选、转交自己和取消分配", async ({ page }) => {
   await login(page, "assignee@example.test");
+  await button(page, "家庭").click();
   await page.getByLabel("家庭名称").fill("花园小屋");
   await page.getByLabel("我的称呼").fill("小雨");
   await button(page, "创建家庭").click();
@@ -164,6 +166,7 @@ test("分配给无账号家人后可按成员筛选、转交自己和取消分�
 
 test("增删草稿子项，独立勾选，预览和撤销已完成记事的修改", async ({ page }) => {
   await login(page, "steps@example.test");
+  await button(page, "家庭").click();
   await page.getByLabel("家庭名称").fill("小屋");
   await page.getByLabel("我的称呼").fill("小雨");
   await button(page, "创建家庭").click();

@@ -1,7 +1,7 @@
-import { useText } from "@/lib/i18n/language";
+import { OpeningWorkspace, useText } from "@/lib/i18n/language";
 import type { FamilyMemberSummary, FamilySummary } from "@dayweave/contracts";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { redirect, useParams } from "next/navigation";
 import { routes } from "@/config/routes";
 import { useRequiredSession } from "@/features/auth/session/session-provider";
 import { useWorkspace } from "../hooks/use-workspace";
@@ -29,7 +29,8 @@ export function Workspace({ withMembers = false, children, desk }: WorkspaceProp
   const { t } = useText();
   const params = useParams<{ familyId?: string }>();
   const familyId = params.familyId?.toLowerCase();
-  const { token, onExpired } = useRequiredSession();
+  const session = useRequiredSession();
+  const { token, onExpired } = session;
   const workspace = useWorkspace(token, onExpired, familyId, withMembers);
   const { data, current, busy, error, run, refresh } = workspace;
   const label = createFamilyLabel(data?.list ?? [], t("number"));
@@ -54,6 +55,14 @@ export function Workspace({ withMembers = false, children, desk }: WorkspaceProp
       {error} {familyId && <Link className="underline" href={routes.families}>{t("backFamilies")}</Link>}
     </p>
   );
+
+  if (desk && !data && !error) {
+    return <OpeningWorkspace />;
+  }
+
+  if (desk && data && !data.list.length) {
+    redirect(routes.personal);
+  }
 
   if (desk && panel) {
     return <>{notice}{panel}</>;

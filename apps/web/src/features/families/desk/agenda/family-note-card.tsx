@@ -7,7 +7,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { SyncNote } from "../../api/note";
 import { Avatar } from "../shared/avatar";
 import type { Person } from "../types";
-import styles from "./day-rail.module.css";
+import styles from "@/components/desk/day-rail.module.css";
 
 type NoteProps = {
   people: Person[];

@@ -1,23 +1,29 @@
 import { useRef, useState, type FormEvent, type RefObject } from "react";
-import { Check, Plus } from "lucide-react";
+import { Check, Clock3, Plus } from "lucide-react";
 import { createPersonalPlan, type NewPersonalPlan, type PersonalPlan } from "@dayweave/contracts/personal-plans";
 import { useText } from "@/lib/i18n/language";
 import { addPlan, changePlan } from "./api";
 import { fields, labels, recipientLabel } from "./share-labels";
+import type { Selection } from "./plan-views";
 import type { usePlans } from "./use-plans";
 
 type Props = {
   state: ReturnType<typeof usePlans>;
   editing?: PersonalPlan;
+  selection?: Selection;
+  selected?: string;
+  showOpen?: () => void;
   titleRef?: RefObject<HTMLInputElement | null>;
   close?: () => void;
 };
 
-export function PlanForm({ state, editing, titleRef, close }: Props) {
+export function PlanForm({ state, editing, titleRef, close, selection, selected, showOpen }: Props) {
   const { t } = useText();
   const { plans, token, busy, save } = state;
   const [title, setTitle] = useState(editing?.title ?? "");
-  const [date, setDate] = useState(editing?.date ?? "");
+  // 空表单跟随“今天”，开始输入后固定日期。空字符串表示主动清除日期。
+  const [draftDate, setDate] = useState(editing?.date ?? undefined);
+  const date = draftDate ?? selected ?? "";
   const [time, setTime] = useState(editing?.time ?? "");
   const [version, setVersion] = useState(editing?.version);
   const [invalid, setInvalid] = useState(false);
@@ -31,6 +37,16 @@ export function PlanForm({ state, editing, titleRef, close }: Props) {
   const changed = !!editing && latest?.version !== version;
   const unchanged = latest && latest.title === title.trim() && latest.date === (date || null)
     && latest.time === (time || null);
+
+  const [previous, setPrevious] = useState(selection);
+
+  if (previous !== selection) {
+    setPrevious(selection);
+
+    if (selected) {
+      setDate(title || time ? selected : undefined);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -64,14 +80,19 @@ export function PlanForm({ state, editing, titleRef, close }: Props) {
     if (await save(() => addPlan(token, draft.data), true)) {
       setAttempt(undefined);
       setTitle("");
-      setDate("");
+      setDate(undefined);
+
+      if (!selected || date !== selected) {
+        showOpen?.();
+      }
+
       setTime("");
       requestAnimationFrame(() => input.current?.focus());
     }
   }
 
   return (
-    <form className={editing ? "mt-5" : "panel"} onSubmit={submit} autoComplete="off">
+    <form className={editing ? "mt-5" : "plan-composer"} onSubmit={submit} autoComplete="off">
       {state.available && latest && latest.grants.length > 0 && (
         <aside className="mb-4 rounded-xl bg-mint p-4 text-sm text-pine">
           <strong>{t("sharedEditNotice")}</strong>
@@ -86,9 +107,12 @@ export function PlanForm({ state, editing, titleRef, close }: Props) {
       )}
       <fieldset disabled={disabled} className="grid min-w-0 gap-4 sm:grid-cols-2">
         <input ref={titleRef ?? input} required aria-label={t("title")} placeholder={t("planPlaceholder")}
-          className="mt-0 border-0 border-b border-line px-1 text-lg sm:col-span-2"
-          value={title} onChange={(e) => setTitle(e.target.value)} />
-        <label className="min-w-0">{t("scheduleDate")}
+          className="mt-0 border-0 border-b border-line px-1 text-base sm:col-span-2"
+          value={title} onChange={(e) => {
+            setDate(date);
+            setTitle(e.target.value);
+          }} />
+        <label className="min-w-0"><span>{t("scheduleDate")}</span>
           <input type="date" value={date} onChange={(e) => {
             setDate(e.target.value);
 
@@ -97,8 +121,12 @@ export function PlanForm({ state, editing, titleRef, close }: Props) {
             }
           }} />
         </label>
-        <label className="min-w-0">{t("scheduleTime")}
-          <input type="time" disabled={!date} value={time} onChange={(e) => setTime(e.target.value)} />
+        <label className="min-w-0"><span>{t("scheduleTime")}</span>
+          {!editing && !date && <Clock3 aria-hidden size={15} className="absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400" />}
+          <input type="time" disabled={!date} value={time} onChange={(e) => {
+            setDate(date);
+            setTime(e.target.value);
+          }} />
         </label>
         {invalid && <p role="alert" className="sm:col-span-2">{t("invalidPlan")}</p>}
         {changed && (

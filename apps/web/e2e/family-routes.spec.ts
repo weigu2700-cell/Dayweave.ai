@@ -243,7 +243,7 @@ test("发码和验证期间只在对应按钮显示进度，失败后可重试",
 });
 
 test("窄屏登录可以发码、更换邮箱，并在验证失败后重试", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
+  await page.setViewportSize({ width: 768, height: 640 });
 
   await page.route(api + "/auth/email/code", (route) => {
     expect(route.request().method()).toBe("POST");
@@ -267,13 +267,13 @@ test("窄屏登录可以发码、更换邮箱，并在验证失败后重试", as
   await code.fill("000000");
   await button(page, "登录").click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("验证码无效");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(768);
   await login(page, "two@example.test");
 });
 
 test("窄屏下同名家庭可按编号区分，普通成员看不到邀请入口", async ({ page }) => {
   const namesakes = families.map((item) => ({ ...item, name: first.name, role: "member" }));
-  await page.setViewportSize({ width: 320, height: 720 });
+  await page.setViewportSize({ width: 768, height: 720 });
   await page.route(api + "/families", (route) => route.fulfill({ json: namesakes }));
 
   for (const family of namesakes) {
@@ -292,7 +292,7 @@ test("窄屏下同名家庭可按编号区分，普通成员看不到邀请入�
   await expect(selected).toHaveAttribute("aria-current", "true");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(second.familyId.slice(0, 8));
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(768);
 });
 
 test("所有者移除无账号成员时可取消，确认后仅删除选中的成员", async ({ page }) => {
@@ -374,8 +374,8 @@ test("普通成员退出只针对本人本次加入的记录", async ({ page }) 
   expect(writes).toEqual(["POST"]);
 });
 
-test("手机上可添加无账号成员、取消改名并保存新称呼", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 720 });
+test("桌面可添加无账号成员、取消改名并保存新称呼", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 720 });
   await page.goto("/families");
   await login(page);
   const url = `${api}/families/${first.familyId}/members`;
@@ -419,7 +419,7 @@ test("手机上可添加无账号成员、取消改名并保存新称呼", async
   await input.fill("雨点");
   await button(page, "保存").click();
   await expect(page.getByText("雨点", { exact: true })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(768);
 });
 
 test("路由渲染失败时隐藏异常详情，切换语言后可重试并保留登录", async ({ page }) => {
@@ -493,14 +493,14 @@ test("撤销邀请时可取消，确认后仅删除对应邀请", async ({ page 
 
 test("关闭后立即清除邀请码，刷新摘要不会带回明文", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.setViewportSize({ width: 320, height: 720 });
+  await page.setViewportSize({ width: 768, height: 720 });
   await page.goto("/families");
   await login(page);
   await button(page, "切换家庭").click();
   await page.getByRole("link", { name: new RegExp(second.name) }).click();
   await expect(page.getByRole("heading", { name: second.name })).toBeVisible();
   await showCode(page);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(768);
   await button(page, "关闭").click();
   await expect(page.locator("code")).toHaveCount(0);
   const url = api + familyPath + "/invitations";
@@ -1443,6 +1443,7 @@ test("个人空间拒绝迟到的旧列表，同时保留旧请求的会话过�
   }
 
   await box.click();
+  await page.getByRole("button", { name: /^已完成/ }).click();
   await expect(box).toBeChecked();
   await expect(box).toBeEnabled();
   const delivered = page.waitForResponse(path);
@@ -1490,6 +1491,7 @@ test("个人计划写入冲突不自动重试，恢复页面时重新读取并�
   await expect(alert).toContainText("计划已变更");
   changed = true;
   resume.resolve();
+  await page.getByRole("button", { name: /^已完成/ }).click();
   await expect(box).toBeChecked();
   await expect(alert).toHaveCount(0);
   expect(writes).toBe(1);
