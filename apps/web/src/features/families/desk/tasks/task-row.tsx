@@ -1,4 +1,5 @@
 import { useId } from "react";
+import type { TaskOverlapIndex } from "@dayweave/contracts/task-overlap";
 import { useText } from "@/lib/i18n/language";
 import { Tick } from "@dayweave/ui/web/tick";
 import { ArrowRightLeft, Repeat2, TriangleAlert } from "lucide-react";
@@ -7,6 +8,7 @@ import type { Item } from "../types";
 import styles from "./task-tiles.module.css";
 
 type RowProps = {
+  overlaps: TaskOverlapIndex;
   item: Item;
   busy: boolean;
   overdueOn?: string;
@@ -15,9 +17,11 @@ type RowProps = {
   step: (task: Item, stepId: string, done: boolean) => void;
 };
 
-export function TaskRow({ item, overdueOn, busy, change, inspect, step }: RowProps) {
+export function TaskRow({ item, overlaps, overdueOn, busy, change, inspect, step }: RowProps) {
   const description = useId();
   const { t, locale } = useText();
+  const count = overlaps.count(item);
+  const notice = count ? t("sameTime", { count }) : item.conflict;
   const originalDate = (overdueOn || item.weekly) && item.date
     ? new Date(item.date).toLocaleDateString(locale, {
         timeZone: "UTC", month: "short", day: "numeric",
@@ -49,7 +53,7 @@ export function TaskRow({ item, overdueOn, busy, change, inspect, step }: RowPro
           className={`${styles.schedule} min-h-8 shrink-0 gap-2 px-1 text-xs text-[#555f71] tabular-nums`}
           aria-label={t("edit", { title: item.title })}
           onClick={() => inspect(item)}
-          aria-describedby={description}
+          aria-describedby={notice && !item.completed ? `${description} ${description}-notice` : description}
         >
           {item.weekly && (
             <span className="flex items-center gap-1 text-xs" title={occurrence}>
@@ -83,10 +87,10 @@ export function TaskRow({ item, overdueOn, busy, change, inspect, step }: RowPro
           <span className="truncate">{t("awaitingReply", { name: item.recipient?.name ?? t("staleMember") })}</span>
         </div>
       )}
-      {item.conflict && !item.completed && (
-        <div className="ml-6 flex items-center gap-1 pb-1.5 text-xs text-[#985a32]">
+      {notice && !item.completed && (
+        <div id={`${description}-notice`} className="ml-6 flex items-center gap-1 pb-1.5 text-xs text-[#985a32]">
           <TriangleAlert size={14} aria-hidden />
-          {item.conflict}
+          {notice}
         </div>
       )}
       {!!item.steps?.length && (

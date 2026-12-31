@@ -1,15 +1,18 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "@base-ui/react/button";
 import { Collapsible } from "@base-ui/react/collapsible";
 import type { TaskHandoff } from "@dayweave/contracts";
 import { memberIdSchema } from "@dayweave/contracts/identifiers";
 import { control } from "@dayweave/ui/web/task-fields";
 import { ArrowRightLeft, ChevronDown, Clock3 } from "lucide-react";
+import type { TaskOverlapIndex } from "@dayweave/contracts/task-overlap";
 import { useText } from "@/lib/i18n/language";
 import type { Item, Person } from "../types";
+import { OverlapNotice } from "./overlap-notice";
 import motion from "../shared/motion.module.css";
 
 type Props = {
+  overlaps: TaskOverlapIndex;
   item: Item;
   people: Person[];
   dirty: boolean;
@@ -20,8 +23,9 @@ const action = "min-h-8 shrink-0 rounded-lg px-3 text-[13px] font-medium";
 const primary = `${action} bg-[#3970f5] text-white enabled:hover:bg-[#2e61df]`;
 const secondary = `${action} bg-transparent text-slate-600 enabled:hover:bg-white`;
 
-export function HandoffPanel({ item, people, dirty, send }: Props) {
+export function HandoffPanel({ item, overlaps, people, dirty, send }: Props) {
   const { t } = useText();
+  const noticeId = useId();
   const [target, setTarget] = useState("");
   const { assigneeId, handoffTo, version } = item;
   const me = people[0]?.id;
@@ -29,6 +33,7 @@ export function HandoffPanel({ item, people, dirty, send }: Props) {
   const from = people.find((person) => person.id === assigneeId)?.name ?? t("staleMember");
 
   if (handoffTo) {
+    const otherTasks = me === handoffTo && !dirty ? overlaps.others(item, handoffTo) : [];
     const to = people.find((person) => person.id === handoffTo)?.name ?? t("staleMember");
 
     return (
@@ -45,11 +50,13 @@ export function HandoffPanel({ item, people, dirty, send }: Props) {
             <Button disabled={dirty} className={secondary} onClick={() => send({ action: "reject", version })}>
               {t("handoffReject")}
             </Button>
-            <Button disabled={dirty} className={primary} onClick={() => send({ action: "accept", version })}>
+            <Button disabled={dirty} className={primary} aria-describedby={otherTasks.length ? noticeId : undefined}
+              onClick={() => send({ action: "accept", version })}>
               {t("handoffAccept")}
             </Button>
           </>}
         </div>
+        <OverlapNotice id={noticeId} tasks={otherTasks} self />
         {dirty && <span className="text-xs text-amber-800">{t("handoffEnds")}</span>}
       </div>
     );
@@ -61,7 +68,9 @@ export function HandoffPanel({ item, people, dirty, send }: Props) {
     return null;
   }
 
-  const recipientId = memberIdSchema.safeParse(candidates.find((person) => person.id === target)?.id).data;
+  const candidate = candidates.find((person) => person.id === target);
+  const recipientId = memberIdSchema.safeParse(candidate?.id).data;
+  const otherTasks = recipientId ? overlaps.others(item, recipientId) : [];
 
   return (
     <Collapsible.Root className="-my-1">
@@ -69,7 +78,7 @@ export function HandoffPanel({ item, people, dirty, send }: Props) {
         <ArrowRightLeft size={14} aria-hidden />{t("handoffRequest")}
         <ChevronDown size={14} aria-hidden className="group-aria-expanded:rotate-180" />
       </Collapsible.Trigger>
-      <Collapsible.Panel className={motion.reveal}>
+      <Collapsible.Panel className={`${motion.reveal} grid gap-2`}>
         <div className="mt-1 flex items-center gap-2 rounded-xl bg-blue-50 p-2">
           <span className="mx-1 flex-1 text-xs text-slate-600">{t("handoffUntil")}</span>
           <select aria-label={t("handoffRecipient")} className={`${control} flex-[0_1_11rem] cursor-pointer truncate`}
@@ -79,11 +88,12 @@ export function HandoffPanel({ item, people, dirty, send }: Props) {
               <option key={id} value={id}>{name === t("handoffChoose") ? t("memberName", { name }) : name}</option>
             ))}
           </select>
-          <Button className={primary} disabled={!recipientId}
+          <Button className={primary} disabled={!recipientId} aria-describedby={otherTasks.length ? noticeId : undefined}
             onClick={() => recipientId && send({ action: "request", version, recipientId })}>
             {t("handoffSend")}
           </Button>
         </div>
+        <OverlapNotice id={noticeId} tasks={otherTasks} name={candidate?.name} />
       </Collapsible.Panel>
     </Collapsible.Root>
   );

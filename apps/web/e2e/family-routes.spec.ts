@@ -596,6 +596,47 @@ test("键盘切换生活空间，可收起卡片再切回今天", async ({ page 
   await expect(page.getByRole("heading", { name: "今天" })).toBeVisible();
 });
 
+test("按分类筛选仍提示其他分类的同刻安排，切换语言后完成即可解除", async ({ page }) => {
+  const url = api + "/families/" + first.familyId + "/tasks";
+  const slot = { date: "2027-01-12", time: "16:30", assigneeId: first.memberId, version: 1, completed: false };
+  const shopping = { ...slot, taskId: randomUUID(), category: "采购", title: "取生日蛋糕" };
+  const pickup = { ...slot, taskId: randomUUID(), category: "孩子", title: "接小星放学" };
+  const done = { ...slot, taskId: randomUUID(), category: "家务", title: "给花浇水", completed: true };
+  await page.route(url, (route) => route.fulfill({ json: [shopping, pickup, done] }));
+
+  await page.route(url + "/" + shopping.taskId, (route) => {
+    expect(route.request().postDataJSON()).toEqual({ completed: true });
+    shopping.completed = true;
+    return route.fulfill({ json: shopping });
+  });
+
+  await page.goto("/families");
+  await login(page);
+  await button(page, "家庭采购 1").click();
+  await expect(button(page, "编辑记事：接小星放学")).toHaveCount(0);
+  await expect(page.getByText("同一时间另有 1 项", { exact: true })).toBeVisible();
+  await button(page, "编辑记事：取生日蛋糕").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText(pickup.title);
+  await expect(dialog).not.toContainText(done.title);
+  const time = dialog.getByLabel("安排时间");
+  await time.fill("16:31");
+  await expect(dialog).not.toContainText(pickup.title);
+  await time.fill("16:30");
+  await expect(dialog).toContainText(pickup.title);
+  await page.keyboard.press("Escape");
+  await page.getByRole("combobox", { name: "语言" }).selectOption("en");
+  const warning = page.getByText("1 other task at this time", { exact: true });
+  await expect(warning).toBeVisible();
+  const checkbox = page.getByRole("checkbox", { name: shopping.title });
+  await checkbox.click();
+  await expect(checkbox).toBeChecked();
+  await expect(warning).toHaveCount(0);
+  await button(page, "All tasks").click();
+  await expect(button(page, "Edit task: 接小星放学")).toBeVisible();
+  await expect(warning).toHaveCount(0);
+});
+
 test("改期冲突保留编辑内容，转交也必须使用原版本", async ({ page }) => {
   const url = api + "/families/" + first.familyId + "/tasks";
   const task = { title: "买燕麦", taskId: randomUUID(), category: "采购", date: null, completed: false, version: 7 };

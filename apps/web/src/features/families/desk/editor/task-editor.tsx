@@ -1,5 +1,6 @@
 import { stepLabels, taskLabels } from "../shared/labels";
 import type { Message } from "@/lib/i18n/messages";
+import type { TaskOverlapIndex } from "@dayweave/contracts/task-overlap";
 import { useText } from "@/lib/i18n/language";
 import { editableTask, maxTaskSteps, taskEditSchema, type TaskEdit, type TaskHandoff } from "@dayweave/contracts";
 import { isOverdue, shiftDay } from "@dayweave/contracts/days";
@@ -11,6 +12,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { ArrowRight, CalendarDays, NotebookPen, Pencil, X } from "lucide-react";
 import { type RefObject, useRef, useState } from "react";
 import { WeeklyTime, type Retime } from "./weekly-time";
+import { OverlapNotice } from "./overlap-notice";
 import { HandoffPanel } from "./handoff-panel";
 import { stepChanges } from "./step-changes";
 import { AdjustmentBar } from "./adjustment-bar";
@@ -72,8 +74,9 @@ function QuickDates({ today, date, choose }: {
   );
 }
 
-export function TaskEditor({ items, retime, handoff, scope, onScope, move, changed, open, item, today, finalFocus, people, busy, save, suggest, close, locate }: {
+export function TaskEditor({ items, overlaps, retime, handoff, scope, onScope, move, changed, open, item, today, finalFocus, people, busy, save, suggest, close, locate }: {
   today: string;
+  overlaps: TaskOverlapIndex;
   items: Item[];
   retime?: Retime;
   handoff?: (item: Item, change: TaskHandoff) => Promise<Message | "">;
@@ -100,6 +103,7 @@ export function TaskEditor({ items, retime, handoff, scope, onScope, move, chang
   const parsed = taskEditSchema.safeParse(draft);
   const preview = changes(item, parsed.data ?? draft, people, t);
 
+  const current = !changed && items.find((task) => task.taskId === item.taskId && !task.completed);
   const batch = scope === "following" || scope === "series";
   const timeChanged = draft.time !== (item.time ?? null);
   const timeOnly = parsed.success && preview.length === (timeChanged ? 1 : 0);
@@ -177,8 +181,12 @@ export function TaskEditor({ items, retime, handoff, scope, onScope, move, chang
               });
             }}
           />
-          {handoff && !changed && items.some((task) => task.taskId === item.taskId && !task.completed) && (
-            <HandoffPanel item={item} people={people} dirty={!parsed.success || !!preview.length}
+          {current && (
+            <OverlapNotice tasks={overlaps.others({ ...current, date: draft.date, time: draft.time }, draft.assigneeId)}
+              name={people.find((person) => person.id === draft.assigneeId)?.name} />
+          )}
+          {handoff && current && (
+            <HandoffPanel item={current} overlaps={overlaps} people={people} dirty={!parsed.success || !!preview.length}
               send={async (change) => {
                 const failure = await handoff(item, change);
 
