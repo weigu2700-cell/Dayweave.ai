@@ -67,6 +67,7 @@ export function TrashPopup({ trash, busy, people }: Props) {
               ? people.find((person) => person.id === task.assigneeId)?.name ?? t("staleMember")
               : t("unassigned");
             const date = new Date(task.expiresAt).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
+            const occurrence = task.weekly && t("occurrence", task.weekly);
 
             return (
               <div key={task.taskId + task.version} className="flex items-center justify-between gap-4 px-6 py-4 motion-safe:transition-colors hover:bg-slate-50 focus-within:bg-slate-50">
@@ -74,12 +75,16 @@ export function TrashPopup({ trash, busy, people }: Props) {
                   <strong className="text-[15px] font-semibold text-slate-900">{task.title}</strong>
                   <p className="flex items-center gap-1.5">
                     <CalendarDays size={14} className="shrink-0" />{task.date ?? t("later")} {task.time}
+                    {occurrence && <span className="text-blue-700">{occurrence}</span>}
                     <UserRound size={14} className="ml-2 shrink-0" />{name}
                   </p>
                   <time className="flex items-center gap-1.5 text-xs text-slate-500" dateTime={task.expiresAt}><Clock3 size={14} />{t("expires", { date })}</time>
                 </div>
                 <ConfirmAction destructive={false} label={t("restoreTask")} title={t("restoreTaskTitle", { title: task.title })}
-                  description={t("restoreImpact", { name })} cancelLabel={t("cancel")} confirmLabel={t("confirmRestore")}
+                  description={occurrence
+                    ? [occurrence, task.date ?? t("later"), t("restoreImpact", { name })].join(" · ")
+                    : t("restoreImpact", { name })}
+                  cancelLabel={t("cancel")} confirmLabel={t("confirmRestore")}
                   onConfirm={() => restore(task)} />
               </div>
             );

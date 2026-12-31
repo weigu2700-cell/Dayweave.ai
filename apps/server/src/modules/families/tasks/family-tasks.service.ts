@@ -42,7 +42,7 @@ export class FamilyTasksService {
   }
 
   async create(userId: UserId, family: string, draft: CreateTaskRequest) {
-    let task: FamilyTask | undefined;
+    let task: FamilyTask | FamilyTask[] | undefined;
 
     try {
       task = await this.members.withTargetMember(userId, family, draft.assigneeId, (tx, id) =>

@@ -99,8 +99,8 @@ export interface FamilyTasksRepository {
     change: TaskTrashChange,
   ): Promise<FamilyTask | 'conflict' | undefined>;
   list(familyId: FamilyId): Promise<FamilyTask[]>;
-  create(familyId: FamilyId, draft: CreateTaskRequest, user: UserId): Promise<FamilyTask | undefined>;
-  replay(familyId: FamilyId, draft: CreateTaskRequest, user: UserId): Promise<FamilyTask | undefined>;
+  create(familyId: FamilyId, draft: CreateTaskRequest, user: UserId): Promise<FamilyTask | FamilyTask[] | undefined>;
+  replay(familyId: FamilyId, draft: CreateTaskRequest, user: UserId): Promise<FamilyTask | FamilyTask[] | undefined>;
   setStep(
     familyId: FamilyId,
     taskId: string,

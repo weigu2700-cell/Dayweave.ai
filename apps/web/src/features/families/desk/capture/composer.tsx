@@ -3,7 +3,7 @@ import type { Message } from "@/lib/i18n/messages";
 import { useText } from "@/lib/i18n/language";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { Button } from "@base-ui/react/button";
-import { maxTaskSteps, createTaskSchema, taskDraftKey, type CreateTask } from "@dayweave/contracts";
+import { maxTaskSteps, createTaskSchema, taskDraftKey, weeklyDates, type CreateTask } from "@dayweave/contracts";
 import { AgentIcon } from "@dayweave/ui/web/agent-icon";
 import { StepEditor } from "@dayweave/ui/web/step-editor";
 import { TaskFields } from "@dayweave/ui/web/task-fields";
@@ -11,6 +11,7 @@ import { CalendarDays, Check, LoaderCircle, Plus, RotateCw, Undo2 } from "lucide
 import { type SetStateAction, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Category, Person } from "../types";
 import { isGenerateKey } from "../shared/generate-key";
+import { WeeklyField } from "./weekly-field";
 import styles from "./composer.module.css";
 import motion from "../shared/motion.module.css";
 
@@ -114,13 +115,22 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
     }
   }, [seed]);
 
+  const times = draft.weeklyCount;
+  const dates = times ? weeklyDates(draft.date, times) : [];
   const parsed = createTaskSchema.safeParse(draft);
   const retry = attempt && parsed.success && attempt.key === taskDraftKey(parsed.data);
   const feedback = error || (retry && attempt.message);
   const label = attempt ? (retry ? "retrySave" : "saveNewTask") : (undo ? "confirmAdd" : "addTask");
+  const saveLabel = times ? t(attempt ? "weeklyAttempt" : "weeklyAdd", { action: t(label), times }) : t(label);
+  const ready = !!undo || !!attempt || !!times;
   const SaveIcon = retry ? RotateCw : undo ? Check : Plus;
 
   async function submit() {
+    if (times && !dates.length) {
+      setExpanded(true);
+      return;
+    }
+
     if (!parsed.success) {
       const [field, index] = parsed.error.issues[0].path;
       setExpanded(true);
@@ -168,6 +178,10 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
       <Collapsible.Panel data-panel className={motion.reveal} inert={!expanded}>
         <div className={`${styles.options} grid min-w-0 gap-2 px-1.5`}>
           <TaskFields labels={taskLabels(t)} value={draft} assignees={assignees} onChange={changeFields} />
+          {assignees && (
+            <WeeklyField draft={draft} dates={dates} assignees={assignees}
+              change={(weeklyCount) => changeFields({ weeklyCount })} />
+          )}
           <StepEditor labels={stepLabels(t, maxTaskSteps)} limit={maxTaskSteps} busy={busy}
             steps={draft.steps?.map((title) => ({ title })) ?? []}
             change={(steps) => changeFields({ steps: steps.length ? steps.map((step) => step.title) : undefined })} />
@@ -186,12 +200,12 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
             <Undo2 size={15} />{t("undoDraft")}
           </button>
         )}
-        <Button className="ml-auto aria-disabled:cursor-wait aria-disabled:opacity-60" data-primary={!!undo || !!attempt}
+        <Button className="ml-auto aria-disabled:cursor-wait aria-disabled:opacity-60" data-primary={ready}
           aria-busy={saving} focusableWhenDisabled={saving} disabled={busy || pending} onClick={submit}>
           {saving ? <LoaderCircle size={15} className="motion-safe:animate-spin" /> : <SaveIcon size={15} />}
-          {t(label)}
+          {saveLabel}
         </Button>
-        <Button aria-label={t("generate")} aria-keyshortcuts="Enter" title={t("generateHint")} data-primary={!undo && !attempt} disabled={busy || pending} onClick={() => suggest(draft)}>
+        <Button aria-label={t("generate")} aria-keyshortcuts="Enter" title={t("generateHint")} data-primary={!ready} disabled={busy || pending} onClick={() => suggest(draft)}>
           {pending ? <LoaderCircle size={15} className="motion-safe:animate-spin" /> : <AgentIcon />}
           {pending ? t("generating") : t("generate")}
         </Button>

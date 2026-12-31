@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { shiftDay } from '@dayweave/contracts/days';
 import { memberIdSchema } from '@dayweave/contracts/identifiers';
 import { shortText, validName } from '@dayweave/contracts/text';
 
@@ -59,17 +60,43 @@ export const taskChangeSchema = z.union([
   taskScheduleSchema.safeExtend({ version: taskVersion }),
 ]);
 export type TaskChange = z.infer<typeof taskChangeSchema>;
+export const maxWeeklyCount = 12;
+const weeklyCount = z.int().min(2).max(maxWeeklyCount);
+
+export function weeklyDates(date: string | null, count: number): string[] {
+  if (!date || !weeklyCount.safeParse(count).success || !taskDate.safeParse(date).success) {
+    return [];
+  }
+
+  const dates = [date];
+
+  for (let i = 1; i < count; i++) {
+    const next = shiftDay(date, i * 7);
+
+    if (!next) {
+      return [];
+    }
+
+    dates.push(next);
+  }
+
+  return dates;
+}
+
 export const createTaskSchema = taskFields.safeExtend({
   steps: z.array(shortText).max(maxTaskSteps).optional(),
-});
+  weeklyCount: weeklyCount.optional(),
+}).refine((draft) => !draft.weeklyCount || weeklyDates(draft.date, draft.weeklyCount).length > 0);
 export const createTaskRequestSchema = createTaskSchema.safeExtend({
   submissionId: z.uuid().toLowerCase().optional(),
-});
+}).refine((draft) => !draft.weeklyCount || !!draft.submissionId);
 export type CreateTaskRequest = z.infer<typeof createTaskRequestSchema>;
 
 // 同一草稿的显式空值和省略字段等价，子项顺序有意义。
-export function taskDraftKey({ title, category, date, time, assigneeId, steps }: CreateTask) {
-  return JSON.stringify([title, category, date, time ?? null, assigneeId ?? null, steps ?? []]);
+export function taskDraftKey({ title, category, date, time, assigneeId, steps, weeklyCount }: CreateTask) {
+  const fields = [title, category, date, time ?? null, assigneeId ?? null, steps ?? []];
+  // 保留历史单次提交的摘要，避免升级后重试报冲突。
+  return JSON.stringify(weeklyCount ? [...fields, weeklyCount] : fields);
 }
 
 // 生成结果和正式记事分开校验，模型不能指定成员 ID 或完成状态。
@@ -78,7 +105,14 @@ export const generatedTaskDraftSchema = taskDraftSchema
   .refine(validSchedule);
 export type GeneratedTaskDraft = z.infer<typeof generatedTaskDraftSchema>;
 
+const weeklyOccurrence = z.strictObject({
+  seriesId: z.uuid(),
+  index: z.int().positive(),
+  count: weeklyCount,
+}).refine((part) => part.index <= part.count);
+
 export const familyTaskSchema = taskFields.safeExtend({
+  weekly: weeklyOccurrence.nullish(),
   version: taskVersion,
   taskId: z.uuid(),
   steps: z.array(taskStepSchema).max(maxTaskSteps).optional(),
@@ -104,6 +138,7 @@ export const taskTrashChangeSchema = z.strictObject({
 export type TaskTrashChange = z.infer<typeof taskTrashChangeSchema>;
 
 export const trashedTaskSchema = z.strictObject({
+  weekly: familyTaskSchema.shape.weekly,
   taskId: familyTaskSchema.shape.taskId,
   version: taskVersion,
   title: shortText,

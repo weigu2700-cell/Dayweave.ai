@@ -106,6 +106,13 @@
       "when": 1798697851791,
       "tag": "0014_task_submission",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798700349771,
+      "tag": "0015_task_weekly",
+      "breakpoints": true
     }
   ]
 }

@@ -125,6 +125,11 @@ export function TaskEditor({ move, changed, open, item, today, finalFocus, peopl
       <header className="flex items-center justify-between px-6 pt-4">
         <Dialog.Title className="flex items-center gap-2 text-sm font-medium text-slate-600">
           <NotebookPen size={16} aria-hidden />{t("details")}
+          {item.weekly && (
+            <span className="rounded-md bg-blue-50 px-2 py-1 text-xs text-blue-700">
+              {t("occurrence", item.weekly)} · {t("onlyThis")}
+            </span>
+          )}
         </Dialog.Title>
         <Dialog.Close aria-label={t("close")}
           className="-mr-2 grid size-8 min-h-0 place-items-center rounded-lg bg-transparent p-0 text-slate-500 enabled:hover:bg-slate-100"><X size={18} /></Dialog.Close>
@@ -183,7 +188,10 @@ export function TaskEditor({ move, changed, open, item, today, finalFocus, peopl
         {move && (
           <fieldset disabled={busy || changed}>
             <ConfirmAction label={t("deleteTask")} title={t("deleteTaskTitle", { title: item.title })}
-              description={t("deleteTaskImpact")} cancelLabel={t("cancel")} confirmLabel={t("confirmDeleteTask")}
+              description={item.weekly
+                ? t("deleteOccurrence", { ...item.weekly, date: item.date ?? t("unscheduled") })
+                : t("deleteTaskImpact")}
+              cancelLabel={t("cancel")} confirmLabel={t("confirmDeleteTask")}
               onConfirm={async () => setError(await move(item, true))} />
           </fieldset>
         )}
