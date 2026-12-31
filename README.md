@@ -7,7 +7,7 @@
 <h1 align="center">Your own routines, your family’s plans</h1>
 
 <p align="center">
-  Plan the day, share errands and turn a note into a checklist with your family.<br>
+  Keep personal plans private and take turns with family tasks.<br>
   <strong>Local desktop demo · No account needed · Simulated AI</strong>
 </p>
 
@@ -17,16 +17,29 @@
 
 ![Family dashboard with task cards, assignees, checklists, a daily summary, a calendar and a shared note](docs/assets/family-desk.en.png)
 
-_English web preview with sample data. The scheduling conflict is an example built into the demo._
+_Local demo with sample data._
+
+## Try DayWeave
+
+1. [Install the dependencies](docs/development.md#run-locally).
+2. Run `bun run demo` from the repository root and open the [local demo](http://127.0.0.1:4317/).
+3. Claim the parcel or check off milk on the shopping list. Refresh to reset.
+
+<details>
+<summary>Sign in to try personal plans and family collaboration</summary>
+
+Stop the demo with Ctrl+C first. The full preview runs on your computer and sends sign-in codes to a local test inbox.
+
+1. Follow the [local setup guide](docs/development.md#run-locally) and sign in with a test email address.
+2. Add a private plan, or create a family and invite someone with a code.
+
+The web app supports English and Simplified Chinese. Tasks and notes stay in their original language.
+
+</details>
 
 ## The family dashboard
 
-School pickup is at 4:30, dinner still needs a few ingredients and there’s a package by the door. A glance at Today tells you that Lin is handling pickup and Chen is getting groceries. Nobody’s claimed the package, so you take it on your way home.
-
-- **Plan ahead.** Check today’s progress or look at the next seven days.
-- **Share the work.** Select a family member to see their tasks and hand off an errand.
-- **Shop together.** Check off groceries one by one as they go into the basket.
-- **Keep a family note.** Turn ideas into a task draft without losing the original note.
+**Who’s on pickup at 4:30?** Lin has it covered. Chen is shopping for dinner. You can pick up the parcel on your way home.
 
 <p align="center">
   <img src="docs/assets/shopping.en.png" width="350" alt="Dinner shopping with Chen. One of four items is in the basket.">
@@ -36,54 +49,84 @@ School pickup is at 4:30, dinner still needs a few ingredients and there’s a p
 
 > Buy milk and bread tomorrow
 
-In this simulated draft, DayWeave has turned “tomorrow” into a date and picked the shopping category. You can still choose a time or give milk and bread their own checkboxes.
+Select **AI draft** to check the date and category. Your family sees the task only after you select **Confirm**.
 
 ![Task draft with a date and shopping category filled in, plus controls to add items, discard the draft or confirm](docs/assets/task-draft.en.png)
-
-**The task only appears on the family dashboard when you confirm.** For an existing task, you can also preview a new time or a different person before saving the change.
-
-**Personal space** is available after signing in locally, even without a family. Plans are private by default. Add a title and optional date and time, check off a plan or reopen it. Choose one family member at a time and preview what they will see. Share just a busy time or selected details. Updates sync automatically. Stop sharing at any time. Edit a title or schedule, clear the date and time, or move a plan to Trash. Only you can restore it for 30 days. Restoring keeps its completion status. The personal workspace opens on Today. Reschedule plans, mark them done or undo the latest quick action.
-
-**Personal goals** are private. In the Web workspace, enter a name, estimated duration and optional deadline. Track total minutes, correct earlier entries or log time beyond the estimate.
-
-**Who can see my tasks?** Everyone in the family can read saved family tasks and the shared note, regardless of the assignee. The signed-in dashboard checks for updates every 30 seconds while visible and when you return. Offline data may be stale. The dashboard clears family content when it detects that access has ended.
-
-**Deleted a task by mistake?** Open Trash in the sidebar. Only members with accounts who belonged to the family at deletion and stayed in it can view and restore that task for 30 days. Restoring makes it visible to everyone currently in the family, including new members.
-
-**Overdue** groups unfinished tasks dated before today by category, using your device’s local date. Select a task’s date to preview a new date, confirm the change or undo your last edit.
-
-For a dated family task, preview 2–12 weekly occurrences before adding them. Each has its own checklist. Editing, completing or removing one leaves the rest unchanged.
-
-Choose **Rotate assignees** to take turns in the order you select. If someone leaves, their tasks become unassigned and everyone else keeps their turns.
-
-In a weekly task, change or clear the time for this and following occurrences or the entire series. Review each date before saving. Edited occurrences start unchecked. You can undo the last edit on this page. Before saving, each selected occurrence shows the assignee’s other unfinished tasks at the new time. You can still save.
-
-In task details, add, remove or reorder up to 20 items, preview the changes and undo the last edit. If a save is unconfirmed, retry the unchanged draft on the same page without creating a duplicate. Apply migrations through 0022, update Web and Server together and reload open tabs.
-
-Direct assignment takes effect immediately. For a handoff, the current assignee remains responsible until the recipient accepts that occurrence. The family desk flags unfinished tasks assigned to the same person at the same date and minute. You can check other commitments before requesting or accepting a handoff. When creating a task, check other unfinished tasks assigned to the same person at the same minute. Weekly previews follow the rotation order. You can still save.
-
-In Family polls, propose 2–6 dates, vote for one and change your vote until the creator or family owner closes the poll. Members see totals and their own choice. After voting closes, the creator or family owner can turn a winning date into one shared outing. Choose among tied dates before confirming.
 
 <details>
 <summary>What does the AI see? Can I use DayWeave without it?</summary>
 
 You can add, edit and check off tasks by hand. AI drafts require a separately configured local model. For a new draft, the model receives the text you submit, the local date and instructions for creating the draft. DayWeave doesn’t attach your family name, member list or other tasks. The screenshot uses a simulated response.
 
+For now, use Chinese with the local model.
+
 </details>
 
-## Try DayWeave
+## Common questions
 
-**Choose your language.** The web app follows your browser. Use the language menu to switch to English or Simplified Chinese. The demo and the regular app remember your choice separately in this browser. Family notes and tasks stay in their original language. For real AI drafts, use Chinese for now.
+<details>
+<summary>What stays private?</summary>
 
-**Try the demo without an account.** After [installing dependencies](docs/development.md#run-locally), run `bun run demo` from the repository root and open [the local demo](http://127.0.0.1:4317/). It uses sample data and simulated AI. Refresh to reset. Stop it with Ctrl+C before starting the regular web app.
+- **Personal plans** are private by default. Start in Today without creating a family. Add, reschedule, complete or reopen a plan.
+- **Preview before sharing.** Give each person read-only access to a busy time or selected details. Changes sync automatically. Stop sharing at any time.
+- **Undo** the last quick action. Only you can restore a deleted plan within 30 days, with its completion status intact.
+- **Personal goals** are private. In the Web workspace, enter a name, estimated duration and optional deadline. Track total minutes, correct earlier entries or log time beyond the estimate.
 
-**The web app is currently a local preview for desktop browsers.** Sign-in codes go to a test inbox on your computer. The mobile app has a welcome screen only.
+</details>
 
-1. Follow the [local setup guide](docs/development.md#run-locally) and sign in with a test email address.
-2. Create a family and choose the name your family calls you. Start on your own or share an invitation code.
-3. Add “Weekend picnic” and list the blanket, sandwiches and kite. Check off what’s already packed and hand the remaining prep to someone else.
+<details>
+<summary>Who sees family tasks and when do changes appear?</summary>
+
+Everyone in the family can read saved family tasks and the shared note, regardless of the assignee.
+
+The signed-in dashboard checks for updates every 30 seconds while visible and when you return. Offline data may be stale. The dashboard clears family content when it detects that access has ended.
+
+</details>
+
+<details>
+<summary>How do I hand off tasks and check for conflicts?</summary>
+
+**Assign directly** for an immediate change. **Request a handoff** to keep the current person responsible until the recipient accepts that occurrence.
+
+**Overlap alerts** flag unfinished tasks assigned to the same person at the same date and minute. Check before creating a task or requesting or accepting a handoff. Weekly alerts follow each turn and don’t block saving.
+
+</details>
+
+<details>
+<summary>How do we take turns with weekly chores?</summary>
+
+- For a dated family task, preview 2–12 weekly occurrences before adding them. Each has its own checklist. Editing, completing or removing one leaves the rest unchanged.
+- Choose **Rotate assignees** to take turns in the order you select. If someone leaves, their tasks become unassigned and everyone else keeps their turns.
+- In a weekly task, change or clear the time for this and following occurrences or the entire series. Review each date before saving. Edited occurrences start unchecked. You can undo the last edit on this page. Before saving, each selected occurrence shows the assignee’s other unfinished tasks at the new time. You can still save.
+
+</details>
+
+<details>
+<summary>How do we vote on a date for an outing?</summary>
+
+In Family polls, propose 2–6 dates, vote for one and change your vote until the creator or family owner closes the poll. Members see totals and their own choice.
+
+After voting closes, the creator or family owner can turn a winning date into one shared outing. Choose among tied dates before confirming.
+
+</details>
+
+<details>
+<summary>How do I reschedule, edit a checklist or restore a task?</summary>
+
+**Overdue** groups unfinished tasks dated before today by category, using your device’s local date. Select a task’s date to preview a new date, confirm the change or undo your last edit.
+
+In task details, add, remove or reorder up to 20 items, preview the changes and undo the last edit. If a save is unconfirmed, retry the unchanged draft on the same page without creating a duplicate.
+
+**Deleted a task by mistake?** Open Trash in the sidebar. Only members with accounts who belonged to the family at deletion and stayed in it can view and restore that task for 30 days. Restoring makes it visible to everyone currently in the family, including new members.
+
+</details>
 
 ## Product vision
+
+Family finances, shared goals and habit tracking are planned features.
+
+<details>
+<summary>Planning a family trip to Yunnan, from saving up to staying active</summary>
 
 **The following examples describe planned features. They aren’t available yet.** Imagine you’ve got eight months to plan a summer trip to Yunnan with your parents. Where do you start?
 
@@ -117,5 +160,7 @@ We want DayWeave to flag the pickup that needs cover and suggest someone based o
 - **Ease up for a week.** Aim for two walks this week and return to three next week.
 
 Review the changes and choose which ones to confirm. In this scenario, a family member could accept pickup on their phone while you review the week on your computer.
+
+</details>
 
 Read the [full product vision](docs/product/product-overview.zh-CN.md) and [roadmap](docs/product/development-plan.zh-CN.md) in Chinese.
