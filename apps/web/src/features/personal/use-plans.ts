@@ -21,6 +21,7 @@ export function usePlans() {
       if (!signal?.aborted && id === generation.current) {
         setPlans(items);
         setError(undefined);
+        return true;
       }
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) {
@@ -50,23 +51,40 @@ export function usePlans() {
     return () => controller.abort();
   }, []);
 
-  async function save(send: () => Promise<PersonalPlan>) {
+  async function save(send: () => Promise<PersonalPlan>, creating = false) {
+    if (busy) {
+      return false;
+    }
+
+    setError(undefined);
     setBusy(true);
     generation.current++;
 
     try {
       const saved = await send();
       generation.current++;
-      setPlans((current = []) => current.some((plan) => plan.planId === saved.planId)
-        ? current.map((plan) => plan.planId === saved.planId ? saved : plan)
-        : [saved, ...current]);
+
+      setPlans((current = []) => {
+        if (saved.trashedAt) {
+          return current.filter((plan) => plan.planId !== saved.planId);
+        }
+
+        return current.some((plan) => plan.planId === saved.planId)
+          ? current.map((plan) => plan.planId === saved.planId ? saved : plan)
+          : [saved, ...current];
+      });
+
       setError(undefined);
       return true;
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) {
         onExpired();
+      } else if (cause instanceof ApiError && [404, 409].includes(cause.status)) {
+        if (await refresh()) {
+          setError(creating ? "planConflict" : "planChanged");
+        }
       } else {
-        setError(cause instanceof ApiError && cause.status === 409 ? "planConflict" : "unconfirmed");
+        setError("unconfirmed");
       }
 
       return false;
@@ -75,5 +93,5 @@ export function usePlans() {
     }
   }
 
-  return { plans, error, busy, token, save, refresh };
+  return { plans, error, busy, token, save, refresh, onExpired, clearError: () => setError(undefined) };
 }

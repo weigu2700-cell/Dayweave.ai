@@ -141,6 +141,13 @@
       "when": 1798711106417,
       "tag": "0019_personal_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798713561803,
+      "tag": "0020_personal_plan_lifecycle",
+      "breakpoints": true
     }
   ]
 }
