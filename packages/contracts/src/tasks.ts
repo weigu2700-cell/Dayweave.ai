@@ -80,3 +80,19 @@ export function editableTask(task: FamilyTask): TaskEdit {
     stepTitles: steps?.map((step) => step.title) ?? [],
   };
 }
+
+export const taskTrashChangeSchema = z.strictObject({
+  trashed: z.boolean(),
+  version: taskVersion,
+});
+export type TaskTrashChange = z.infer<typeof taskTrashChangeSchema>;
+
+export const trashedTaskSchema = z.strictObject({
+  taskId: familyTaskSchema.shape.taskId,
+  version: taskVersion,
+  title: shortText,
+  ...schedule,
+  assigneeId: taskAssignmentSchema.shape.assigneeId,
+  expiresAt: z.iso.datetime(),
+}).refine(validSchedule);
+export type TrashedTask = z.infer<typeof trashedTaskSchema>;

@@ -148,6 +148,8 @@ export const familyTasks = pgTable(
     assigneeId: uuid('assignee_id').$type<MemberId>(),
     category: text().$type<TaskDraft['category']>().notNull(),
     steps: jsonb().$type<TaskStep[]>().notNull().default([]),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    trashMembers: uuid('trash_members').array(),
     completed: boolean().default(false).notNull(),
     version: integer().notNull().default(1),
     createdAt: recordedAt('created_at'),
@@ -166,6 +168,10 @@ export const familyTasks = pgTable(
     check(
       'task_step_count',
       sql`jsonb_typeof(${t.steps}) = 'array' AND jsonb_array_length(${t.steps}) <= 20`,
+    ),
+    check(
+      'task_trash_state',
+      sql`(${t.deletedAt} IS NULL) = (${t.trashMembers} IS NULL)`,
     ),
     check('task_version', sql`${t.version} > 0`),
     check('task_title_not_blank', sql`${t.title} ~ '[^[:space:]]'`),

@@ -4,7 +4,7 @@ import { WeaveMark } from "@dayweave/ui/web/brand";
 import { CategoryIcon } from "@dayweave/ui/web/category-icon";
 import {
   CalendarDays, CalendarRange, CircleCheck, Clock3,
-  MessagesSquare, MonitorPlay, Search,
+  MessagesSquare, MonitorPlay, Search, Trash2,
   SquareCheck, UserRound, UsersRound, type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -110,6 +110,11 @@ export function Navigation(props: NavigationProps) {
         </div>
         <footer className="mt-[7px] flex flex-col border-t border-[#e9eaee] pt-[9px]">
           {entry("done", <CircleCheck size={18} />, t("done"), 0)}
+          {!demo && (
+            <button className={styles.entry} onClick={() => action("trash")}>
+              <Trash2 size={18} />{t("trash")}
+            </button>
+          )}
         </footer>
       </aside>
     </>

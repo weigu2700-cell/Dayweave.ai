@@ -132,7 +132,16 @@ export function useTaskBoard(
 
   async function update(request: () => Promise<FamilyTask>) {
     await run(async () => {
-      replaceTask(await request());
+      try {
+        replaceTask(await request());
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 404)) {
+          throw error;
+        }
+
+        // 另一位家人可能刚删除了这条记事。仍有权限时只刷新列表。
+        setTasks(await api.list());
+      }
     });
   }
 
@@ -142,6 +151,34 @@ export function useTaskBoard(
 
   function step(task: FamilyTask, index: number, done: boolean) {
     return update(() => api.setStep(task.taskId, index, done));
+  }
+
+  async function move(task: Pick<FamilyTask, "taskId" | "version">, trashed: boolean) {
+    let failure: Message | "" = "unconfirmed";
+
+    await run(async () => {
+      try {
+        const saved = await api.move(task.taskId, task.version, trashed);
+
+        setTasks((items) => {
+          const rest = items?.filter((item) => item.taskId !== saved.taskId) ?? [];
+          return trashed ? rest : [saved, ...rest];
+        });
+
+        setUndo((previous) => previous?.task.taskId === saved.taskId ? undefined : previous);
+        failure = "";
+      } catch (error) {
+        if (!(error instanceof ApiError && [404, 409].includes(error.status))) {
+          throw error;
+        }
+
+        // 记事失效与整个家庭失权都可能返回 404，重新核对访问权。
+        setTasks(await api.list());
+        failure = "trashChanged";
+      }
+    });
+
+    return failure;
   }
 
   async function revert() {
@@ -156,7 +193,7 @@ export function useTaskBoard(
     stale: sync.stale,
     failed,
     load,
-    actions: { note, save, generate, suggest, edit, change, step },
-    undo: undo && { title: undo.task.title, error: undoError, revert, dismiss: () => setUndo(undefined) },
+    actions: { note, save, generate, suggest, edit, change, step, trash: { list: api.trash, move, deny, members } },
+    undo: undo && tasks?.some((task) => task.taskId === undo.task.taskId) && { title: undo.task.title, error: undoError, revert, dismiss: () => setUndo(undefined) },
   };
 }

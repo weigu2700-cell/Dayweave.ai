@@ -7,7 +7,8 @@ import { Dialog } from "@base-ui/react/dialog";
 import { ArrowRight, CalendarDays, NotebookPen, Pencil, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { AdjustmentBar } from "./adjustment-bar";
-import type { Item, Person, SuggestEdit } from "../types";
+import { ConfirmAction } from "@dayweave/ui/web/confirm-action";
+import type { Item, Person, SuggestEdit, TaskTrash } from "../types";
 import styles from "./task-editor.module.css";
 import motion from "../shared/motion.module.css";
 
@@ -44,8 +45,9 @@ function changes(before: TaskEdit, next: TaskEdit, people: Person[], t: ReturnTy
   return rows;
 }
 
-export function TaskEditor({ changed, open, item, people, busy, save, suggest, close, locate }: {
+export function TaskEditor({ move, changed, open, item, people, busy, save, suggest, close, locate }: {
   changed: boolean;
+  move?: TaskTrash["move"];
   open: boolean;
   item: Item;
   people: Person[];
@@ -142,6 +144,13 @@ export function TaskEditor({ changed, open, item, people, busy, save, suggest, c
           <CalendarDays size={15} aria-hidden />
           {item.date ? t("originalDate") : t("unscheduled")}
         </button>
+        {move && (
+          <fieldset disabled={busy || changed}>
+            <ConfirmAction label={t("deleteTask")} title={t("deleteTaskTitle", { title: item.title })}
+              description={t("deleteTaskImpact")} cancelLabel={t("cancel")} confirmLabel={t("confirmDeleteTask")}
+              onConfirm={async () => setError(await move(item, true))} />
+          </fieldset>
+        )}
         <Dialog.Close className={`${secondary} px-4 text-slate-600`} disabled={busy}>{t("cancel")}</Dialog.Close>
         <button
           className={`${action} bg-[#3970f5] px-4 text-white shadow-sm enabled:hover:bg-[#2e61df] disabled:opacity-45`}
