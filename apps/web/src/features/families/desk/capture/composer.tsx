@@ -4,9 +4,10 @@ import { useText } from "@/lib/i18n/language";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { Button } from "@base-ui/react/button";
 import { maxTaskSteps, createTaskSchema, type CreateTask } from "@dayweave/contracts";
+import { AgentIcon } from "@dayweave/ui/web/agent-icon";
 import { StepEditor } from "@dayweave/ui/web/step-editor";
 import { TaskFields } from "@dayweave/ui/web/task-fields";
-import { CalendarDays, Check, LoaderCircle, Plus, Sparkles, Undo2 } from "lucide-react";
+import { CalendarDays, Check, LoaderCircle, Plus, Undo2 } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Category, Person } from "../types";
 import { isGenerateKey } from "../shared/generate-key";
@@ -173,7 +174,7 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
           {undo ? <Check size={15} /> : <Plus size={15} />}{undo ? t("confirmAdd") : t("addTask")}
         </Button>
         <Button aria-label={t("generate")} aria-keyshortcuts="Enter" title={t("generateHint")} data-primary={!undo} disabled={busy || pending} onClick={() => suggest(draft)}>
-          {pending ? <LoaderCircle size={15} className="motion-safe:animate-spin" /> : <Sparkles size={15} />}
+          {pending ? <LoaderCircle size={15} className="motion-safe:animate-spin" /> : <AgentIcon />}
           {pending ? t("generating") : t("generate")}
         </Button>
       </div>

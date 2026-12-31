@@ -1,7 +1,8 @@
 import type { Message } from "@/lib/i18n/messages";
 import { useText } from "@/lib/i18n/language";
 import type { TaskEdit } from "@dayweave/contracts";
-import { LoaderCircle, Sparkles, Undo2 } from "lucide-react";
+import { AgentIcon } from "@dayweave/ui/web/agent-icon";
+import { LoaderCircle, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { isGenerateKey } from "../shared/generate-key";
 import type { SuggestEdit } from "../types";
@@ -60,7 +61,7 @@ export function AdjustmentBar({ draft, change, suggest }: {
   return (
     <>
       <div className="flex items-center gap-1.5 rounded-xl border border-[#dce2ee] bg-white p-1.5 pl-3 focus-within:border-blue-400" aria-busy={pending}>
-        <Sparkles className="shrink-0 text-[#4779ee]" size={16} aria-hidden />
+        <AgentIcon className="shrink-0 text-[#4779ee]" />
         <input className="m-0 h-8 min-w-0 flex-1 border-0 bg-transparent p-0 text-sm outline-none placeholder:text-slate-500"
           aria-label={t("instruction")} placeholder={t("instructionHint")} value={text}
           onChange={(event) => setText(event.target.value)}
