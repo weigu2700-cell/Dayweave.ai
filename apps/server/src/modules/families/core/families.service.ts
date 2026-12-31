@@ -9,11 +9,11 @@ import {
   type FamilySummary,
 } from '@dayweave/contracts';
 import {
-  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { parseRequest } from '../../../common/parse-request.js';
 import { FamilyUnitOfWork } from '../persistence/family-unit-of-work.js';
 
 @Injectable()
@@ -25,13 +25,9 @@ export class FamiliesService {
   }
 
   async getFamily(userId: UserId, familyId: unknown): Promise<FamilySummary> {
-    const parsed = familyIdSchema.safeParse(familyId);
+    const parsed = parseRequest(familyIdSchema, familyId);
 
-    if (!parsed.success) {
-      throw new BadRequestException();
-    }
-
-    const [family] = await this.queryFamilies(userId, parsed.data);
+    const [family] = await this.queryFamilies(userId, parsed);
 
     if (!family) {
       throw new NotFoundException();
@@ -60,13 +56,7 @@ export class FamiliesService {
     userId: UserId,
     input: unknown,
   ): Promise<CreateFamilyResponse> {
-    const parsed = createFamilyRequestSchema.safeParse(input);
-
-    if (!parsed.success) {
-      throw new BadRequestException();
-    }
-
-    const { name, displayName } = parsed.data;
+    const { name, displayName } = parseRequest(createFamilyRequestSchema, input);
 
     return this.unitOfWork.transaction(async (tx) => {
       const creator = await tx.users.findActiveForShare(userId);

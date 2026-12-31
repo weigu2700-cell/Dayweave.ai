@@ -10,12 +10,12 @@ import {
   type FamilyInvitationSummary,
 } from '@dayweave/contracts';
 import {
-  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { parseRequest } from '../../../common/parse-request.js';
 import { FamilyUnitOfWork } from '../persistence/family-unit-of-work.js';
 import { FamilyMembersService } from '../members/family-members.service.js';
 
@@ -52,13 +52,7 @@ export class FamilyInvitationsService {
     userId: UserId,
     input: unknown,
   ): Promise<AcceptFamilyInvitationResponse> {
-    const parsed = acceptFamilyInvitationRequestSchema.safeParse(input);
-
-    if (!parsed.success) {
-      throw new BadRequestException();
-    }
-
-    const { token, displayName } = parsed.data;
+    const { token, displayName } = parseRequest(acceptFamilyInvitationRequestSchema, input);
 
     return this.unitOfWork.transaction(async (tx) => {
       const user = await tx.users.findActiveForShare(userId);
@@ -108,14 +102,10 @@ export class FamilyInvitationsService {
     familyId: unknown,
     invitationId: unknown,
   ): Promise<void> {
-    const parsed = invitationIdSchema.safeParse(invitationId);
-
-    if (!parsed.success) {
-      throw new BadRequestException();
-    }
+    const parsed = parseRequest(invitationIdSchema, invitationId);
 
     await this.members.withOwner(userId, familyId, async (tx, id) => {
-      const revoked = await tx.invitations.revoke(id, parsed.data);
+      const revoked = await tx.invitations.revoke(id, parsed);
 
       if (!revoked) {
         throw new NotFoundException();

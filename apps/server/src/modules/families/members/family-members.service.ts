@@ -12,12 +12,12 @@ import {
   updateMemberDisplayNameRequestSchema,
 } from '@dayweave/contracts';
 import {
-  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { z } from 'zod';
+import { parseRequest } from '../../../common/parse-request.js';
 import {
   FamilyUnitOfWork,
   type FamilyTransaction,
@@ -40,14 +40,10 @@ export class FamilyMembersService {
     familyId: unknown,
     input: unknown,
   ): Promise<FamilyMemberSummary> {
-    const parsed = addUnlinkedMemberRequestSchema.safeParse(input);
-
-    if (!parsed.success) {
-      throw new BadRequestException();
-    }
+    const { displayName } = parseRequest(addUnlinkedMemberRequestSchema, input);
 
     return this.withOwner(userId, familyId, (tx, id) =>
-      tx.members.addUnlinkedMember(id, parsed.data.displayName),
+      tx.members.addUnlinkedMember(id, displayName),
     );
   }
 
@@ -79,11 +75,7 @@ export class FamilyMembersService {
       role: FamilyRole,
     ) => Promise<T>,
   ): Promise<T> {
-    const target = familyIdSchema.safeParse(familyId);
-
-    if (!target.success) {
-      throw new BadRequestException();
-    }
+    const target = parseRequest(familyIdSchema, familyId);
 
     return this.unitOfWork.transaction(async (tx) => {
       const actor = await tx.users.findActiveForShare(userId);
@@ -92,13 +84,13 @@ export class FamilyMembersService {
         throw new ForbiddenException();
       }
 
-      const member = await tx.members.findForShare(actor.id, target.data);
+      const member = await tx.members.findForShare(actor.id, target);
 
       if (!member) {
         throw new NotFoundException();
       }
 
-      return run(tx, target.data, member.memberId, member.role);
+      return run(tx, target, member.memberId, member.role);
     });
   }
 
@@ -120,16 +112,12 @@ export class FamilyMembersService {
       return this.withMember(userId, familyId, run);
     }
 
-    const parsed = memberParams.safeParse({ familyId, memberId });
-
-    if (!parsed.success) {
-      throw new BadRequestException();
-    }
+    const parsed = parseRequest(memberParams, { familyId, memberId });
 
     // 和离组、移除保持同一锁序，不能先锁操作者再单独锁负责人。
     return this.unitOfWork.transaction(async (tx) => {
-      const { actor, target } = await this.lockMembers(tx, userId, parsed.data, additionalIds);
-      return run(tx, parsed.data.familyId, actor.memberId, actor.role, target);
+      const { actor, target } = await this.lockMembers(tx, userId, parsed, additionalIds);
+      return run(tx, parsed.familyId, actor.memberId, actor.role, target);
     });
   }
 
@@ -139,20 +127,16 @@ export class FamilyMembersService {
     memberId: unknown,
     input: unknown,
   ): Promise<FamilyMemberSummary> {
-    const parsed = updateParams.safeParse({ familyId, memberId, input });
-
-    if (!parsed.success) {
-      throw new BadRequestException();
-    }
+    const parsed = parseRequest(updateParams, { familyId, memberId, input });
 
     const {
       familyId: family,
       memberId: id,
       input: { displayName },
-    } = parsed.data;
+    } = parsed;
 
     return this.unitOfWork.transaction(async (tx) => {
-      const { actor, target } = await this.lockMembers(tx, userId, parsed.data);
+      const { actor, target } = await this.lockMembers(tx, userId, parsed);
       const self = actor.memberId === target.memberId;
 
       if (!self && (actor.role !== 'owner' || target.hasAccount)) {
@@ -172,20 +156,16 @@ export class FamilyMembersService {
     familyId: unknown,
     memberId: unknown,
   ): Promise<void> {
-    const parsed = memberParams.safeParse({ familyId, memberId });
-
-    if (!parsed.success) {
-      throw new BadRequestException();
-    }
+    const parsed = parseRequest(memberParams, { familyId, memberId });
 
     await this.unitOfWork.transaction(async (tx) => {
-      const { actor, target } = await this.lockMembers(tx, userId, parsed.data);
+      const { actor, target } = await this.lockMembers(tx, userId, parsed);
 
       if (actor.role !== 'owner' || target.role !== 'member') {
         throw new ForbiddenException();
       }
 
-      await tx.members.markRemoved(parsed.data.familyId, target.memberId);
+      await tx.members.markRemoved(parsed.familyId, target.memberId);
     });
   }
 
@@ -194,14 +174,10 @@ export class FamilyMembersService {
     familyId: unknown,
     memberId: unknown,
   ): Promise<void> {
-    const parsed = memberParams.safeParse({ familyId, memberId });
-
-    if (!parsed.success) {
-      throw new BadRequestException();
-    }
+    const parsed = parseRequest(memberParams, { familyId, memberId });
 
     await this.unitOfWork.transaction(async (tx) => {
-      const { actor, target } = await this.lockMembers(tx, userId, parsed.data);
+      const { actor, target } = await this.lockMembers(tx, userId, parsed);
 
       // 退出只针对本人这一次加入的关系，旧请求不能影响重新加入后的成员。
       if (actor.memberId !== target.memberId) {
@@ -212,7 +188,7 @@ export class FamilyMembersService {
         throw new ForbiddenException();
       }
 
-      await tx.members.markRemoved(parsed.data.familyId, actor.memberId);
+      await tx.members.markRemoved(parsed.familyId, actor.memberId);
     });
   }
 
@@ -246,15 +222,11 @@ export class FamilyMembersService {
     userId: UserId,
     familyId: unknown,
   ): Promise<FamilyMemberSummary[]> {
-    const parsed = familyIdSchema.safeParse(familyId);
-
-    if (!parsed.success) {
-      throw new BadRequestException();
-    }
+    const parsed = parseRequest(familyIdSchema, familyId);
 
     const members = await this.unitOfWork.members.listForActiveUser(
       userId,
-      parsed.data,
+      parsed,
     );
 
     if (members === null) {
