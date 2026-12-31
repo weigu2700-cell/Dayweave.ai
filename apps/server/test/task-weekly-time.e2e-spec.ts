@@ -102,3 +102,21 @@ it('rechecks completion after a lock wait even when the edit version has not cha
 
     expect((await owner('GET', tasks)).json()).toEqual([first, second, { ...third, completed: true }]);
   }));
+
+it('validates every occurrence before changing weekly intervals together', () =>
+  withFamilyHttp(async ({ owner }) => {
+    const { familyId } = createFamilyResponseSchema.parse((await owner('POST', '/api/families', home)).json());
+    const tasks = `/api/families/${familyId}/tasks`;
+    const url = tasks + '/weekly-time';
+    const response = await owner('POST', tasks, { ...series(), endTime: '17:30' });
+    const rows = familyTaskSchema.array().length(3).parse(response.json());
+    expect(rows.map((task) => task.endTime)).toEqual(['17:30', '17:30', '17:30']);
+    const batch = rows.map(({ taskId, version }) => ({ taskId, version, time: '17:00' }));
+    const [a, b, c] = batch;
+    assert(a && b && c);
+    expect((await owner('PATCH', url, [a, { ...b, time: null }])).statusCode).toBe(409);
+    expect((await owner('GET', tasks)).json()).toEqual(rows);
+    const changed = await owner('PATCH', url, [a, { ...b, endTime: null }, { ...c, endTime: '18:00' }]);
+    const saved = familyTaskSchema.array().parse(changed.json());
+    expect(saved.map((task) => task.endTime)).toEqual(['17:30', undefined, '18:00']);
+  }));
