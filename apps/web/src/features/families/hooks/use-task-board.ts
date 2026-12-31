@@ -7,6 +7,7 @@ import {
   type FamilyTask,
   type TaskAdjustment,
   type TaskEdit,
+  type TaskHandoff,
   type WeeklyTimeChange,
 } from "@dayweave/contracts";
 import { matchTransfer, prepareDraftInput } from "@dayweave/contracts/draft-assignee";
@@ -235,6 +236,30 @@ export function useTaskBoard(
     return failure;
   }
 
+  async function handoff(task: FamilyTask, change: TaskHandoff) {
+    let failure: Message | "" = "editFailed";
+
+    await run(async () => {
+      try {
+        const saved = await api.handoff(task.taskId, change);
+        replaceTask(saved);
+        setUndo((previous) => previous && undoIds(previous).includes(saved.taskId) ? undefined : previous);
+        failure = "";
+      } catch (error) {
+        if (!(error instanceof ApiError && [403, 404, 409].includes(error.status))) {
+          throw error;
+        }
+
+        // 目标成员离组与当前账号失权要分开处理。
+        setTasks(await api.list());
+        sync.refresh();
+        failure = error.status === 409 ? "taskChanged" : "handoffUnavailable";
+      }
+    });
+
+    return failure;
+  }
+
   async function revert() {
     if (undo) {
       setUndoError("weekly" in undo ? await applyTimes(undo.weekly) : await edit(undo.task, undo.previous, true));
@@ -248,7 +273,7 @@ export function useTaskBoard(
     stale: sync.stale,
     failed,
     load,
-    actions: { note, save, generate, suggest, edit, retime, change, step, trash: { list: api.trash, move, deny, members } },
+    actions: { note, save, generate, suggest, edit, retime, handoff, change, step, trash: { list: api.trash, move, deny, members } },
     undo: visibleUndo && {
       label: "weekly" in visibleUndo ? visibleUndo.weekly.length : visibleUndo.task.title,
       error: undoError, revert, dismiss: () => setUndo(undefined),

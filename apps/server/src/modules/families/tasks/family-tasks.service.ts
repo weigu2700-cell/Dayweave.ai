@@ -1,8 +1,9 @@
-import type { CreateTaskRequest, FamilyTask, TaskTrashChange, WeeklyTimeChange } from '@dayweave/contracts';
+import type { CreateTaskRequest, FamilyTask, TaskHandoff, TaskTrashChange, WeeklyTimeChange } from '@dayweave/contracts';
 import type { UserId } from '@dayweave/contracts/identifiers';
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -65,6 +66,47 @@ export class FamilyTasksService {
     }
 
     return task;
+  }
+
+  handoff(userId: UserId, family: string, taskId: string, change: TaskHandoff) {
+    const targets = change.action === 'request' ? [change.recipientId] : [];
+
+    return this.members.withTargetMembers(userId, family, targets, async (tx, id, actor, recipient) => {
+      const task = await tx.tasks.lockForHandoff(id, taskId);
+
+      if (!task) {
+        throw new NotFoundException();
+      }
+
+      // 每次交接都推进版本，旧页面不能回应同一人重新发出的请求。
+      if (task.version !== change.version || task.completed) {
+        throw new ConflictException();
+      }
+
+      if (change.action === 'request') {
+        if (task.assigneeId !== actor || !recipient?.hasAccount || recipient.memberId === actor) {
+          throw new ForbiddenException();
+        }
+
+        if (task.handoffTo) {
+          throw new ConflictException();
+        }
+
+        return tx.tasks.setHandoff(id, taskId, recipient.memberId);
+      }
+
+      if (!task.handoffTo) {
+        throw new ConflictException();
+      }
+
+      const allowed = change.action === 'withdraw' ? task.assigneeId : task.handoffTo;
+
+      if (actor !== allowed) {
+        throw new ForbiddenException();
+      }
+
+      return tx.tasks.setHandoff(id, taskId, null, change.action === 'accept' ? actor : undefined);
+    });
   }
 
   setWeeklyTime(userId: UserId, family: string, changes: WeeklyTimeChange) {

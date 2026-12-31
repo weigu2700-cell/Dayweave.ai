@@ -9,7 +9,7 @@ export function viewName(key: string) {
   return views.find((view) => view === key);
 }
 
-export function deskView(items: Item[], today: string, selected: string, query: string) {
+export function deskView(items: Item[], today: string, selected: string, query: string, viewer?: string) {
   const last = shiftDay(today, 6) ?? "9999-12-31";
   const category = taskDraftSchema.shape.category.safeParse(selected).data;
   const active = items.filter((item) => !item.completed);
@@ -20,13 +20,19 @@ export function deskView(items: Item[], today: string, selected: string, query: 
     week: (item) => !!item.date && item.date >= today && item.date <= last,
     unscheduled: (item) => !item.date,
     all: () => true,
-    review: (item) => !!item.conflict || !item.person,
+    review: (item) => viewer
+      ? !!item.handoffTo && (item.assigneeId === viewer || item.handoffTo === viewer)
+      : !!item.conflict || !item.person,
     done: (item) => item.completed,
   };
   const counts: Record<string, number> = {};
 
   for (const [name, matches] of Object.entries(filters)) {
     counts[name] = active.filter(matches).length;
+  }
+
+  if (viewer) {
+    counts.review = active.filter((item) => item.handoffTo === viewer).length;
   }
 
   for (const key of taskDraftSchema.shape.category.options) {

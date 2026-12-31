@@ -1,6 +1,6 @@
 import { taskAdjustmentRequestSchema, taskAdjustmentSchema, taskTrashChangeSchema, trashedTaskSchema } from "@dayweave/contracts";
 import { familyTaskSchema, generatedTaskDraftSchema, generateTaskDraftRequestSchema, type CreateTaskRequest, type TaskChange } from "@dayweave/contracts";
-import { weeklyTimeSchema, type WeeklyTimeChange } from "@dayweave/contracts";
+import { taskHandoffSchema, type TaskHandoff, weeklyTimeSchema, type WeeklyTimeChange } from "@dayweave/contracts";
 import type { FamilyId } from "@dayweave/contracts/identifiers";
 import { ApiError, request } from "@/lib/http/client";
 
@@ -63,6 +63,12 @@ export function taskApi(token: string, familyId: FamilyId) {
       }
 
       return tasks;
+    },
+
+    async handoff(taskId: string, change: TaskHandoff) {
+      const body = taskHandoffSchema.parse(change);
+      const data = await request(path + "/" + taskId + "/handoff", "PATCH", body, token);
+      return familyTaskSchema.parse(data);
     },
 
     async retime(changes: WeeklyTimeChange) {

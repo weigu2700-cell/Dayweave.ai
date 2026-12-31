@@ -106,12 +106,12 @@ export class FamilyMembersService {
     userId: UserId,
     familyId: unknown,
     memberIds: MemberId[],
-    run: (tx: FamilyTransaction, familyId: FamilyId) => Promise<T>,
+    run: (tx: FamilyTransaction, id: FamilyId, actor: MemberId, target?: FamilyMemberSummary) => Promise<T>,
   ): Promise<T> {
     const [memberId, ...additionalIds] = memberIds;
 
     if (!memberId) {
-      return this.withMember(userId, familyId, run);
+      return this.withMember(userId, familyId, (tx, id, actor) => run(tx, id, actor));
     }
 
     const parsed = memberParams.safeParse({ familyId, memberId });
@@ -122,8 +122,8 @@ export class FamilyMembersService {
 
     // 和离组、移除保持同一锁序，不能先锁操作者再单独锁负责人。
     return this.unitOfWork.transaction(async (tx) => {
-      await this.lockMembers(tx, userId, parsed.data, additionalIds);
-      return run(tx, parsed.data.familyId);
+      const { actor, target } = await this.lockMembers(tx, userId, parsed.data, additionalIds);
+      return run(tx, parsed.data.familyId, actor.memberId, target);
     });
   }
 

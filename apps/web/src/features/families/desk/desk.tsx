@@ -12,6 +12,7 @@ import { DayRail } from "./agenda/day-rail";
 import { Navigation } from "./navigation/navigation";
 import { TaskEditor, type EditTask } from "./editor/task-editor";
 import { SpaceMenu } from "./navigation/space-menu";
+import { HandoffList } from "./tasks/handoff-list";
 import { TaskTiles } from "./tasks/task-tiles";
 import { TrashPopup } from "./tasks/trash-popup";
 import type { Category, Item, Person, TaskTrash } from "./types";
@@ -27,6 +28,7 @@ type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
   people: Person[];
   today: string;
   edit?: EditTask;
+  handoff?: ComponentProps<typeof TaskEditor>["handoff"];
   retime?: ComponentProps<typeof TaskEditor>["retime"];
   trash?: TaskTrash;
   suggest?: ComponentProps<typeof TaskEditor>["suggest"];
@@ -38,7 +40,7 @@ type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
   logout?: () => void;
 };
 
-export function Desk({ note, trash, stale, title, items, today, people, busy, generate, save, change, step, edit, retime, suggest, undo, updateDemo, controls, logout }: Props) {
+export function Desk({ note, trash, stale, title, items, today, people, busy, generate, save, change, step, edit, retime, handoff, suggest, undo, updateDemo, controls, logout }: Props) {
   const { t, locale } = useText();
   const names = categoryLabels(t);
   const demo = !!updateDemo;
@@ -49,7 +51,8 @@ export function Desk({ note, trash, stale, title, items, today, people, busy, ge
   const [seed, setSeed] = useState<Seed>();
   const [detail, setDetail] = useState<Item>();
   const [panel, setPanel] = useState("");
-  const { counts, visible, done, category } = deskView(items, today, selected, query);
+  const { counts, visible, done, category } = deskView(items, today, selected, query, demo ? undefined : people[0]?.id);
+  const reviewing = !demo && selected === "review";
   const date = /^\d{4}-/.test(selected) ? selected : today;
   const day = new Date(date + "T12:00:00");
   const person = people.find((p) => p.id === selected);
@@ -70,6 +73,10 @@ export function Desk({ note, trash, stale, title, items, today, people, busy, ge
   }
 
   function add(group: Category = category ?? "其他", text = "") {
+    if (reviewing) {
+      choose("today");
+    }
+
     setSeed({ text, category: group, date: selected === "unscheduled" ? null : date });
   }
 
@@ -125,7 +132,7 @@ export function Desk({ note, trash, stale, title, items, today, people, busy, ge
     }
   }, [busy, overdue, visible]);
 
-  const leftOverdue = overdue && detail && isOverdue(detail, today)
+  const leftView = detail && (reviewing || (overdue && isOverdue(detail, today)))
     && !visible.some((task) => task.taskId === detail.taskId);
   const progress = visible.length ? done / visible.length : 0;
 
@@ -138,7 +145,7 @@ export function Desk({ note, trash, stale, title, items, today, people, busy, ge
         <div className={styles.page}>
           <div className="mb-[17px] flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <h2 ref={headingRef} tabIndex={-1} className="truncate font-display text-[33px] leading-[41px] font-bold">{heading}</h2>
-            {overdue ? (
+            {reviewing ? null : overdue ? (
               <span role="status" className="text-sm text-slate-500 tabular-nums">
                 {visible.length > 0 && t("overdueCount", { count: visible.length })}
               </span>
@@ -156,8 +163,10 @@ export function Desk({ note, trash, stale, title, items, today, people, busy, ge
           </div>
           {selected === "search" && <input autoFocus aria-label={t("searchTasks")} className="mb-3" value={query} onChange={(e) => setView({ selected, query: e.target.value })} />}
           {stale && <p role="status" className="mb-2 text-sm text-amber-800">{t("deskStale")}</p>}
-          <Composer assignees={edit && people} seed={seed} busy={busy} generate={generate} save={confirm} />
-          <div className={styles.tools}>
+          <div hidden={reviewing}>
+            <Composer assignees={edit && people} seed={seed} busy={busy} generate={generate} save={confirm} />
+          </div>
+          <div className={styles.tools} hidden={reviewing}>
             <SpaceMenu category={category} choose={choose} />
             {!demo && <span className="text-xs text-slate-500">{t("familyShared")}</span>}
             <div className={styles.switcher}>
@@ -165,12 +174,14 @@ export function Desk({ note, trash, stale, title, items, today, people, busy, ge
               <button title={t("list")} aria-label={t("list")} aria-pressed={list} onClick={() => setList(true)}><List size={16} /></button>
             </div>
           </div>
-          <TaskTiles overdueOn={overdue ? today : undefined} key={selected} items={visible} busy={busy}
+          {reviewing ? (
+            <HandoffList items={visible} viewer={people[0].id} busy={busy} inspect={inspect} />
+          ) : <TaskTiles overdueOn={overdue ? today : undefined} key={selected} items={visible} busy={busy}
             category={category} list={list} add={add} inspect={inspect} step={step}
             change={(item, done) => {
               completing.current = overdue && done ? item.taskId : null;
               change(item, done);
-            }} />
+            }} />}
         </div>
       </div>
       <DayRail busy={busy} note={note} people={people} items={items} today={today} date={date} demo={demo} select={choose}
@@ -184,7 +195,7 @@ export function Desk({ note, trash, stale, title, items, today, people, busy, ge
           ) : detail && edit ? (
             <TaskEditor today={today} move={trash?.move}
               items={items} retime={retime} scope={panel} onScope={setPanel}
-              finalFocus={leftOverdue ? headingRef : undefined}
+              handoff={handoff} finalFocus={leftView ? headingRef : undefined}
               changed={items.some((task) => task.taskId === detail.taskId && task.version !== detail.version)}
               open={!!panel} key={detail.taskId} item={detail} busy={busy} people={people} save={edit}
               suggest={suggest} close={() => setPanel("")} locate={() => choose(detail.date ?? "unscheduled")} />

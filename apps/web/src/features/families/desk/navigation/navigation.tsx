@@ -91,7 +91,7 @@ export function Navigation(props: NavigationProps) {
             {entry("today", <CalendarRange size={18} />, t("today"))}
             {entry("overdue", <CalendarClock size={18} />, t("overdue"))}
             {entry("week", <CalendarDays size={18} />, t("week"))}
-            {demo && entry("review", <MessagesSquare size={18} color="#b77b41" />, t("review"))}
+            {entry("review", <MessagesSquare size={18} color="#b77b41" />, t("review"))}
             {entry("unscheduled", <Clock3 size={18} />, t("unscheduled"))}
           </nav>
           <section className={styles.group}>

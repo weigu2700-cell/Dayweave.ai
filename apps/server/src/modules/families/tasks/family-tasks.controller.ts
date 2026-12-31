@@ -1,6 +1,7 @@
 import {
   createTaskRequestSchema,
   taskAssignmentSchema,
+  taskHandoffSchema,
   taskTrashChangeSchema,
   taskChangeSchema,
   weeklyTimeSchema,
@@ -110,6 +111,21 @@ export class FamilyTasksController {
       taskId,
       taskChangeSchema.safeParse(req.body).data,
     );
+  }
+
+  @Patch(':taskId/handoff')
+  handoff(
+    @Req() req: AuthenticatedRequest,
+    @Param('familyId') family: string,
+    @Param('taskId') taskId: string,
+  ) {
+    const change = taskHandoffSchema.safeParse(req.body);
+
+    if (!change.success || !z.uuid().safeParse(taskId).success) {
+      throw new BadRequestException();
+    }
+
+    return this.tasks.handoff(req.session.userId, family, taskId, change.data);
   }
 
   @Patch(':taskId/assignee')

@@ -127,7 +127,10 @@ export class DrizzleMembersRepository {
       .where(currentMember(familyId, memberId));
 
     // 与批量改时保持相同的记事锁序，避免同时解除多次轮值时相互等待。
-    const assigned = and(eq(familyTasks.familyId, familyId), eq(familyTasks.assigneeId, memberId));
+    const assigned = and(
+      eq(familyTasks.familyId, familyId),
+      or(eq(familyTasks.assigneeId, memberId), eq(familyTasks.handoffTo, memberId)),
+    );
     await this.db
       .select({ id: familyTasks.taskId })
       .from(familyTasks)
@@ -137,7 +140,13 @@ export class DrizzleMembersRepository {
 
     await this.db
       .update(familyTasks)
-      .set({ assigneeId: null, removedSteps: [], version: sql`${familyTasks.version} + 1` })
+      .set({
+        // 仅接收人离组时，原负责人仍然负责。
+        assigneeId: sql`nullif(${familyTasks.assigneeId}, ${memberId})`,
+        handoffTo: null,
+        removedSteps: [],
+        version: sql`${familyTasks.version} + 1`,
+      })
       .where(assigned);
   }
 

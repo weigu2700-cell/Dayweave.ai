@@ -92,6 +92,13 @@ export interface FamilyInvitationsRepository {
 export type TaskChange = TaskPatch | TaskAssignment;
 
 export interface FamilyTasksRepository {
+  lockForHandoff(familyId: FamilyId, taskId: string): Promise<FamilyTask | undefined>;
+  setHandoff(
+    familyId: FamilyId,
+    taskId: string,
+    handoffTo: MemberId | null,
+    assigneeId?: MemberId,
+  ): Promise<FamilyTask>;
   trash(familyId: FamilyId, memberId: MemberId): Promise<TrashedTask[]>;
   move(
     familyId: FamilyId,

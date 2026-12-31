@@ -1,5 +1,5 @@
 import type { FamilyMemberSummary, FamilyNote, FamilySummary, FamilyTask } from "@dayweave/contracts";
-import { useEffect, useEffectEvent, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { ApiError } from "@/lib/http/client";
 import { memberApi } from "../../members/api/members";
 import { noteApi } from "../api/note";
@@ -17,6 +17,7 @@ export function useDeskSync(
   const [latest, setLatest] = useState<FamilyNote>();
   const [stale, setStale] = useState(false);
 
+  const refreshNow = useRef<(() => void) | null>(null);
   const idle = useEffectEvent(() => !busy);
 
   const sync = useEffectEvent(async (signal: AbortSignal, isLatest: () => boolean) => {
@@ -80,6 +81,7 @@ export function useDeskSync(
       }
     }
 
+    refreshNow.current = refresh;
     const timer = window.setInterval(refresh, 30_000);
     window.addEventListener("focus", refresh, { signal });
     window.addEventListener("offline", () => setStale(true), { signal });
@@ -87,10 +89,11 @@ export function useDeskSync(
     document.addEventListener("visibilitychange", refresh, { signal });
 
     return () => {
+      refreshNow.current = null;
       lifetime.abort();
       clearInterval(timer);
     };
   }, []);
 
-  return { members, latest, stale };
+  return { members, latest, stale, refresh: () => refreshNow.current?.() };
 }

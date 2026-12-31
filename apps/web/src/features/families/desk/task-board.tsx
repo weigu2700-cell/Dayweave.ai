@@ -23,12 +23,13 @@ export function TaskBoard({ family, token, members: initialMembers, run, busy, t
   }
 
   const label = createMemberLabel(members);
-  const people = members.map((member) => ({ id: member.memberId, name: label(member) }));
+  const people = members.map((member) => ({ id: member.memberId, name: label(member), hasAccount: member.hasAccount }));
   people.sort((a, b) => Number(b.id === family.memberId) - Number(a.id === family.memberId));
 
   const byId = new Map(people.map((p) => [p.id, p]));
   const items = tasks?.map((task) => ({
     ...task,
+    recipient: task.handoffTo ? byId.get(task.handoffTo) : undefined,
     person: task.assigneeId ? byId.get(task.assigneeId) ?? { id: task.assigneeId, name: t("staleMember") } : undefined,
   }));
 
