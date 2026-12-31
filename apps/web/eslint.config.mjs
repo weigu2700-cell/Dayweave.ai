@@ -17,8 +17,12 @@ const domains = {
   ],
 };
 
-const desk = "src/features/families/desk";
-const deskSections = ["navigation", "capture", "tasks", "editor", "agenda", "polls"];
+const taskBoard = "src/features/families/components/TaskBoard";
+const desk = `${taskBoard}/Desk`;
+const deskSections = [
+  "Composer", "TaskTiles", "TaskEditor", "DayRail", "PollBoard",
+  "Navigation.tsx", "DeskHeader.tsx", "SpaceMenu.tsx", "HandoffList.tsx", "TrashPopup.tsx",
+];
 
 const familyHooks = "src/features/families/hooks";
 const zones = [
@@ -29,7 +33,7 @@ const zones = [
   },
   {
     target: familyHooks,
-    from: [desk, "src/features/families/workspace", "src/features/families/pages"],
+    from: [taskBoard, "src/features/families/workspace", "src/features/families/pages"],
   },
   { target: [`${desk}/shared`, `${desk}/types.ts`], from: desk, except: ["shared", "types.ts"] },
   ...deskSections.map((name) => ({

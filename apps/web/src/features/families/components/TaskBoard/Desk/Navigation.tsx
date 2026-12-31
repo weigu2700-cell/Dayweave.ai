@@ -2,7 +2,7 @@ import { ViewEntry } from "@/components/desk/view-entry";
 import Link from "next/link";
 import { routes } from "@/config/routes";
 import { useText } from "@/lib/i18n/language";
-import { categoryLabels } from "../shared/labels";
+import { categoryLabels } from "./shared/labels";
 import { Dock, SpaceTabs } from "@/components/desk/dock";
 import { CategoryIcon } from "@dayweave/ui/web/category-icon";
 import {
@@ -10,8 +10,8 @@ import {
   MessagesSquare, Trash2, UserRound, UsersRound,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { Avatar } from "../shared/avatar";
-import type { Category, Person } from "../types";
+import { Avatar } from "./shared/Avatar";
+import type { Category, Person } from "./types";
 import styles from "@/components/desk/navigation.module.css";
 
 type NavigationProps = {

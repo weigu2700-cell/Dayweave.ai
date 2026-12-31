@@ -4,9 +4,9 @@ import { formatCalendarDay } from "@/lib/i18n/calendar-day";
 import { useText } from "@/lib/i18n/language";
 import { Tick } from "@dayweave/ui/web/tick";
 import { ArrowRightLeft, Repeat2, TriangleAlert } from "lucide-react";
-import { TaskOwner } from "../shared/avatar";
+import { TaskOwner } from "../shared/Avatar";
 import type { Item } from "../types";
-import styles from "./task-tiles.module.css";
+import styles from "./index.module.css";
 
 type RowProps = {
   overlaps: TaskOverlapIndex;

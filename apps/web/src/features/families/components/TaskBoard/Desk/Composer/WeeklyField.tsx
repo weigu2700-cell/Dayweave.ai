@@ -1,5 +1,5 @@
 import type { TaskOverlapIndex } from "@dayweave/contracts/task-overlap";
-import { OverlapNotice } from "../shared/overlap-notice";
+import { OverlapNotice } from "../shared/OverlapNotice";
 import { formatCalendarDay } from "@/lib/i18n/calendar-day";
 import { useText } from "@/lib/i18n/language";
 import type { MemberId } from "@dayweave/contracts/identifiers";
@@ -7,7 +7,7 @@ import { maxWeeklyCount, taskAssigneeAt, type CreateTask } from "@dayweave/contr
 import { control } from "@dayweave/ui/web/task-fields";
 import { ChevronDown, Repeat2 } from "lucide-react";
 import type { Person } from "../types";
-import { RotationPicker, type rotationIssue } from "./rotation-picker";
+import { RotationPicker, type rotationIssue } from "./RotationPicker";
 import motion from "../shared/motion.module.css";
 
 const counts = Array.from({ length: maxWeeklyCount - 1 }, (_, index) => index + 2);

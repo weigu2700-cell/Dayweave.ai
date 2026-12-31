@@ -54,9 +54,9 @@
 | `src/lib/i18n`                                     | 语言检测、浏览器偏好、双语词表和语言菜单。                                                                                                            |
 | `src/lib/http`、`src/config`                       | HTTP 传输、统一错误类型和路由地址，不依赖业务模块。                                                                                                   |
 
-家庭桌面由 `src/features/families/desk/desk.tsx` 组装。`navigation` 管导航和家庭切换，`capture` 管新建草稿，`tasks` 管卡片和清单，`editor` 管详情及调整建议，`agenda` 管日历和便签。各目录只使用自己的私有组件和样式，由 ESLint 检查目录间的导入。
+家庭桌面从 `src/features/families/components/TaskBoard/index.tsx` 进入，由 `Desk/index.tsx` 组装。`Navigation.tsx` 管导航，`Composer` 管新建草稿，`TaskTiles` 管卡片和清单，`TaskEditor` 管详情及调整建议，`DayRail` 管日历和便签，`PollBoard` 管投票。各目录只使用自己的私有组件和样式，由 ESLint 检查目录间的导入。
 
-简单布局和交互状态使用 Tailwind，复杂选择器随组件放在同目录的 CSS Module。桌面内复用的动效、头像适配和输入法判断放在 `desk/shared`，跨页面的表单控件及样式由 `packages/ui/src/web` 维护。
+简单布局和交互状态使用 Tailwind，复杂选择器随组件放在同目录的 CSS Module。桌面内复用的动效、头像适配和输入法判断放在 `Desk/shared`，跨页面的表单控件及样式由 `packages/ui/src/web` 维护。
 
 组件负责展示和交互，异步状态由对应功能的 Hook 管理。请求模块校验来自浏览器和服务端的数据。家庭页面通过明确的入口使用会话、成员和邀请能力，其他功能不反向引用家庭页面。新增业务模块时同步在 `eslint.config.mjs` 的 `domains` 声明依赖，并运行边界测试。确有跨域复用时再提取通用组件。
 

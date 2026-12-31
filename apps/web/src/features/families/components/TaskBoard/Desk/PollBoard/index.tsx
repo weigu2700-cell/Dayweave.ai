@@ -4,9 +4,9 @@ import type { CreatePoll, FamilyPoll, PollChange } from "@dayweave/contracts/pol
 import { Plus, X } from "lucide-react";
 import { useText } from "@/lib/i18n/language";
 import motion from "../shared/motion.module.css";
-import { PollCard } from "./poll-card";
-import { PollForm } from "./poll-form";
-import type { Scheduling } from "./poll-schedule";
+import { PollCard } from "./PollCard";
+import { PollForm } from "./PollForm";
+import type { Scheduling } from "./PollSchedulePanel";
 
 type Props = Scheduling & {
   polls: FamilyPoll[];

@@ -6,9 +6,9 @@ import { categoryLabels, shortCategoryLabels } from "../shared/labels";
 import { CategoryIcon } from "@dayweave/ui/web/category-icon";
 import { CalendarCheck, ChevronDown, Plus } from "lucide-react";
 import { useState } from "react";
-import { TaskRow } from "./task-row";
+import { TaskRow } from "./TaskRow";
 import type { Category, Item } from "../types";
-import styles from "./task-tiles.module.css";
+import styles from "./index.module.css";
 import motion from "../shared/motion.module.css";
 
 const themes = {

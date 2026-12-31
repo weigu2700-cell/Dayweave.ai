@@ -1,11 +1,11 @@
 import { useText } from "@/lib/i18n/language";
 import { Menu } from "@base-ui/react/menu";
 import { taskDraftSchema } from "@dayweave/contracts";
-import { categoryLabels } from "../shared/labels";
+import { categoryLabels } from "./shared/labels";
 import { CategoryIcon } from "@dayweave/ui/web/category-icon";
 import { Check, ChevronDown, Layers } from "lucide-react";
-import type { Category } from "../types";
-import motion from "../shared/motion.module.css";
+import type { Category } from "./types";
+import motion from "./shared/motion.module.css";
 
 export function SpaceMenu({ category, choose }: { category?: Category; choose: (key: Category) => void }) {
   const { t } = useText();
