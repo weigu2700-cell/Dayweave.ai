@@ -62,6 +62,16 @@ export type TaskChange = z.infer<typeof taskChangeSchema>;
 export const createTaskSchema = taskFields.safeExtend({
   steps: z.array(shortText).max(maxTaskSteps).optional(),
 });
+export const createTaskRequestSchema = createTaskSchema.safeExtend({
+  submissionId: z.uuid().toLowerCase().optional(),
+});
+export type CreateTaskRequest = z.infer<typeof createTaskRequestSchema>;
+
+// 同一草稿的显式空值和省略字段等价，子项顺序有意义。
+export function taskDraftKey({ title, category, date, time, assigneeId, steps }: CreateTask) {
+  return JSON.stringify([title, category, date, time ?? null, assigneeId ?? null, steps ?? []]);
+}
+
 // 生成结果和正式记事分开校验，模型不能指定成员 ID 或完成状态。
 export const generatedTaskDraftSchema = taskDraftSchema
   .extend({ time: schedule.time.optional(), steps: createTaskSchema.shape.steps })

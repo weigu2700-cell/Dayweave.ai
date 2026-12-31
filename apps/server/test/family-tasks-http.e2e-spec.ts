@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { createFamilyResponseSchema, familyTaskSchema } from '@dayweave/contracts';
 import { sql } from 'drizzle-orm';
 import { withMigrationDatabase } from '../src/database/migrate.js';
@@ -56,6 +57,7 @@ it('rejects forged or invalid fields and permits undated tasks', () =>
     expect((await app.inject({ method: 'GET', url })).statusCode).toBe(401);
 
     for (const fields of [
+      { submissionId: 'invalid' },
       { title: '  ' }, { title: '字'.repeat(101) }, { category: '未知' },
       { date: '2027-02-29' }, { date: '0000-01-01' }, { familyId }, { completed: true },
     ]) {
@@ -139,4 +141,62 @@ it('rejects a stale schedule after waiting for a concurrent edit to commit', () 
     });
 
     expect((await owner('GET', url)).json()).toEqual([{ ...task, ...change, version: 2 }]);
+  }));
+
+it('scopes retries to the account and rechecks membership even if the assignee left', () =>
+  withFamilyHttp(async ({ app, owner, ownerId, other, otherId }) => {
+    const { familyId } = createFamilyResponseSchema.parse((await owner('POST', '/api/families', home)).json());
+    const family = `/api/families/${familyId}`;
+    const url = family + '/tasks';
+    const invitations = app.get(FamilyInvitationsService);
+    const { token } = await invitations.createInvitation(ownerId, familyId);
+    const { memberId } = await invitations.acceptInvitation(otherId, { token, displayName: '小满' });
+    const input = { ...draft, submissionId: randomUUID(), assigneeId: memberId };
+    const task = familyTaskSchema.parse((await owner('POST', url, input)).json());
+    const second = familyTaskSchema.parse((await other('POST', url, input)).json());
+    expect(second.taskId).not.toBe(task.taskId);
+    expect((await other('POST', `${family}/members/${memberId}/leave`)).statusCode).toBe(204);
+    expect((await other('POST', url, input)).statusCode).toBe(404);
+    const replay = await owner('POST', url, input);
+    expect(replay.json()).toEqual({ ...task, version: 2, assigneeId: null });
+    expect((await owner('GET', url)).json()).toHaveLength(2);
+  }));
+
+it('waits for a concurrent create and replays only the same active submission', () =>
+  withFamilyHttp(async ({ owner, ownerId, db }) => {
+    const { familyId } = createFamilyResponseSchema.parse((await owner('POST', '/api/families', home)).json());
+    const url = `/api/families/${familyId}/tasks`;
+    const input = { title: '买早餐', category: '采购' as const, date: null, steps: ['牛奶'], submissionId: randomUUID() };
+    const { rows: [reader] } = await db.execute<{ name: string; pid: number }>(
+      sql`SELECT current_schema() AS name, pg_backend_pid() AS pid`,
+    );
+    assert(reader);
+
+    await withMigrationDatabase('test', async (writer) => {
+      const { pending, task } = await writer.transaction(async (tx) => {
+        await tx.execute(sql`SET LOCAL search_path TO ${sql.identifier(reader.name)}`);
+        const task = await new DrizzleTasksRepository(tx).create(familyId, input, ownerId);
+        assert(task);
+        const pending = Promise.resolve(owner('POST', url, input));
+
+        await vi.waitFor(async () => {
+          const blocked = await tx.execute(sql`SELECT 1
+            WHERE pg_backend_pid() = ANY(pg_blocking_pids(${reader.pid}))`);
+          expect(blocked.rowCount).toBe(1);
+        });
+
+        return { pending, task };
+      });
+
+      const replay = await pending;
+      expect(replay.statusCode).toBe(201);
+      expect(replay.json()).toEqual(task);
+      expect((await owner('GET', url)).json()).toEqual([task]);
+      expect((await owner('POST', url, { ...input, steps: [] })).statusCode).toBe(409);
+      const move = await owner('PATCH', `${url}/${task.taskId}/trash`, { version: 1, trashed: true });
+      expect(move.statusCode).toBe(200);
+      expect((await owner('POST', url, input)).statusCode).toBe(409);
+      expect((await owner('GET', url)).json()).toEqual([]);
+      expect((await owner('POST', url, { ...input, submissionId: randomUUID() })).statusCode).toBe(201);
+    });
   }));

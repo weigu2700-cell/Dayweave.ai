@@ -1,4 +1,4 @@
-import type { CreateTask, TaskTrashChange } from '@dayweave/contracts';
+import type { CreateTaskRequest, FamilyTask, TaskTrashChange } from '@dayweave/contracts';
 import type { UserId } from '@dayweave/contracts/identifiers';
 import {
   BadRequestException,
@@ -41,13 +41,29 @@ export class FamilyTasksService {
     });
   }
 
-  create(userId: UserId, family: string, draft: CreateTask) {
-    return this.members.withTargetMember(
-      userId,
-      family,
-      draft.assigneeId,
-      (tx, id) => tx.tasks.create(id, draft),
-    );
+  async create(userId: UserId, family: string, draft: CreateTaskRequest) {
+    let task: FamilyTask | undefined;
+
+    try {
+      task = await this.members.withTargetMember(userId, family, draft.assigneeId, (tx, id) =>
+        tx.tasks.create(id, draft, userId),
+      );
+    } catch (error) {
+      if (!(error instanceof NotFoundException) || !draft.submissionId || !draft.assigneeId) {
+        throw error;
+      }
+
+      // 原负责人可能已离组。重新核验当前成员，只读原提交，不能再创建。
+      task = await this.members.withMember(userId, family, (tx, id) =>
+        tx.tasks.replay(id, draft, userId),
+      );
+    }
+
+    if (!task) {
+      throw new ConflictException();
+    }
+
+    return task;
   }
 
   setStep(

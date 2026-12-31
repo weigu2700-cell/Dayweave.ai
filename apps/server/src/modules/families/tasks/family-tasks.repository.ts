@@ -1,7 +1,6 @@
-import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
-import type { CreateTask, TaskTrashChange } from '@dayweave/contracts';
-import type { FamilyId, MemberId } from '@dayweave/contracts/identifiers';
+import { createHash, randomUUID } from 'node:crypto';
+import { taskDraftKey, type CreateTaskRequest, type TaskTrashChange } from '@dayweave/contracts';
+import type { FamilyId, MemberId, UserId } from '@dayweave/contracts/identifiers';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { TaskChange } from '../persistence/family-unit-of-work.js';
@@ -19,6 +18,17 @@ const summary = {
   assigneeId: tasks.assigneeId,
   steps: tasks.steps,
 };
+
+function submission(family: FamilyId, user: UserId, draft: CreateTaskRequest) {
+  if (!draft.submissionId) {
+    return;
+  }
+
+  return {
+    submissionKey: createHash('sha256').update([family, user, draft.submissionId].join(':')).digest('hex'),
+    draftDigest: createHash('sha256').update(taskDraftKey(draft)).digest('hex'),
+  };
+}
 
 const expiresAt = sql`${tasks.deletedAt} + interval '720 hours'`;
 
@@ -92,13 +102,32 @@ export class DrizzleTasksRepository {
     return task;
   }
 
-  async create(familyId: FamilyId, { steps = [], ...draft }: CreateTask) {
-    const checklist = steps.map((title) => ({ stepId: randomUUID(), title, done: false }));
+  async create(familyId: FamilyId, input: CreateTaskRequest, user: UserId) {
+    const { steps = [], title, category, date, time, assigneeId } = input;
+    const checklist = steps.map((item) => ({ stepId: randomUUID(), title: item, done: false }));
     const [task] = await this.db
       .insert(tasks)
-      .values({ familyId, ...draft, steps: checklist })
+      .values({ familyId, title, category, date, time, assigneeId, steps: checklist, ...submission(familyId, user, input) })
+      .onConflictDoNothing({ target: tasks.submissionKey })
       .returning(summary);
-    assert(task, '记事写入未返回记录');
+
+    // 唯一键等待并发事务提交后，下一条语句才能看到对方的记录。
+    return task ?? this.replay(familyId, input, user);
+  }
+
+  async replay(familyId: FamilyId, input: CreateTaskRequest, user: UserId) {
+    const key = submission(familyId, user, input);
+
+    if (!key) {
+      return;
+    }
+
+    const [task] = await this.db.select(summary).from(tasks).where(and(
+      eq(tasks.familyId, familyId),
+      eq(tasks.submissionKey, key.submissionKey),
+      eq(tasks.draftDigest, key.draftDigest),
+      isNull(tasks.deletedAt),
+    ));
     return task;
   }
 

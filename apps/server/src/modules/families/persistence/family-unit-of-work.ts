@@ -5,7 +5,7 @@ import type {
   FamilyNoteUpdate,
   FamilyRole,
   FamilyTask,
-  CreateTask,
+  CreateTaskRequest,
   TaskAssignment,
   TaskTrashChange,
   TrashedTask,
@@ -99,7 +99,8 @@ export interface FamilyTasksRepository {
     change: TaskTrashChange,
   ): Promise<FamilyTask | 'conflict' | undefined>;
   list(familyId: FamilyId): Promise<FamilyTask[]>;
-  create(familyId: FamilyId, draft: CreateTask): Promise<FamilyTask>;
+  create(familyId: FamilyId, draft: CreateTaskRequest, user: UserId): Promise<FamilyTask | undefined>;
+  replay(familyId: FamilyId, draft: CreateTaskRequest, user: UserId): Promise<FamilyTask | undefined>;
   setStep(
     familyId: FamilyId,
     taskId: string,
