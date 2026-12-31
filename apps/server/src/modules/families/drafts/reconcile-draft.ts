@@ -1,6 +1,52 @@
-import { generatedTaskDraftSchema, taskAdjustmentSchema, type GeneratedTaskDraft, type TaskAdjustment } from '@dayweave/contracts';
+import {
+  generatedTaskDraftSchema,
+  taskAdjustmentSchema,
+  taskDraftSchema,
+  type GeneratedTaskDraft,
+  type TaskAdjustment,
+} from '@dayweave/contracts';
 import { splitAdjustment } from '@dayweave/contracts/draft-assignee';
 import { shiftDay } from '@dayweave/contracts/days';
+
+// 只在首个日期之后检查备选日期。到 3 号楼、2 号航站楼等属于地点。
+function hasAnotherDate(rest: string) {
+  const monthDay = /\d{1,2}月\d{1,2}[日号]/u;
+  const dayOnly = /(?:或者?|还是|至|到|、|[-~—～])\s*\d{1,2}(?:日|号(?!楼|航站楼|线|门|口|站))/u;
+  return monthDay.test(rest) || dayOnly.test(rest);
+}
+
+function resolveMonthDay(text: string, today: string, suggestion: string | null, explicit: RegExpExecArray) {
+  const [, year, monthWithYear, monthOnly, day, marker] = explicit;
+  const month = monthWithYear ?? monthOnly;
+
+  if (!month || !day) {
+    return null;
+  }
+
+  const monthDay = month.padStart(2, '0') + '-' + day.padStart(2, '0');
+  const rest = text.slice(explicit.index + explicit[0].length);
+
+  if (hasAnotherDate(rest) || /农历|阴历/u.test(text)) {
+    return null;
+  }
+
+  if (year) {
+    return year + '-' + monthDay;
+  }
+
+  const prefix = text.slice(0, explicit.index);
+
+  // “1 月 2 日”可独立推算年份，“明年 1 月 2 日”仍需保留原文的年份限定。
+  if (marker && !/年\s*$/u.test(prefix)) {
+    const localYear = Number(today.slice(0, 4));
+    const targetYear = monthDay < today.slice(5) ? localYear + 1 : localYear;
+    const candidate = String(targetYear).padStart(4, '0') + '-' + monthDay;
+    return taskDraftSchema.shape.date.safeParse(candidate).data ?? null;
+  }
+
+  const candidate = suggestion && suggestion.slice(0, 4) + '-' + monthDay;
+  return candidate && candidate >= today ? candidate : null;
+}
 
 // 本机小模型可能把“后天”算错，或把“周末”擅自定成周日。
 function resolveDate(text: string, today: string, suggestion: string | null) {
@@ -26,18 +72,10 @@ function resolveDate(text: string, today: string, suggestion: string | null) {
     return shiftDay(today, week === '下' ? delta + 7 : delta);
   }
 
-  const explicit = /(?:(\d{4})[-年/](\d{1,2})[-月/]|(\d{1,2})月)(\d{1,2})/u.exec(text);
-  const month = explicit?.[2] ?? explicit?.[3];
+  const explicit = /(?<!\d)(?:(\d{4})[-年/](\d{1,2})[-月/]|(\d{1,2})月)(\d{1,2})([日号]?)/u.exec(text);
 
-  if (month && explicit?.[4]) {
-    const day = month.padStart(2, '0') + '-' + explicit[4].padStart(2, '0');
-    const year = explicit[1] ?? suggestion?.slice(0, 4);
-
-    if (!year || (!explicit[1] && year + '-' + day < today)) {
-      return null;
-    }
-
-    return year + '-' + day;
+  if (explicit) {
+    return resolveMonthDay(text, today, suggestion, explicit);
   }
 
   if (/周末|星期末|礼拜末/u.test(text)) {
@@ -93,7 +131,7 @@ export function reconcileDraft(text: string, today: string, draft: GeneratedTask
   const clock = time === null && draft.time === undefined ? undefined : time;
 
   // 标题省掉目的地时，优先保留原文的地点和动作。
-  const trip = /[去到在]([^去到在，。；\n]{1,20}?)(?=买|接|取|还|办|野餐|复诊|散步)/u.exec(text);
+  const trip = /[去到在]([^去到在，。；\n]{1,20}?)(?=买|接|取|还|寄|办|野餐|复诊|散步)/u.exec(text);
   const title = trip?.[1] && !draft.title.includes(trip[1]) && !/[点时]/u.test(trip[1])
     ? trip[0] + draft.title
     : draft.title;
