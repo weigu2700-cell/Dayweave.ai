@@ -248,5 +248,10 @@
   "memberName": "Member “{{name}}”",
   "addItem": "Add item",
   "limit": "Limit of {{limit}} items reached",
+  "moveItemUp": "Move item {{index}} up",
+  "moveItemDown": "Move item {{index}} down",
+  "itemAdded": "Added",
+  "itemRemoved": "Removed",
+  "itemOrder": "Order",
   "removeItem": "Remove item {{index}}"
 }

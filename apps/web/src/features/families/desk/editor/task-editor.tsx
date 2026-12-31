@@ -1,11 +1,14 @@
-import { taskLabels } from "../shared/labels";
+import { stepLabels, taskLabels } from "../shared/labels";
 import type { Message } from "@/lib/i18n/messages";
 import { useText } from "@/lib/i18n/language";
-import { editableTask, taskEditSchema, type TaskEdit } from "@dayweave/contracts";
-import { TaskFields, TaskInput } from "@dayweave/ui/web/task-fields";
+import { editableTask, maxTaskSteps, taskEditSchema, type TaskEdit } from "@dayweave/contracts";
+import { StepEditor } from "@dayweave/ui/web/step-editor";
+import { TaskFields } from "@dayweave/ui/web/task-fields";
+import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { Dialog } from "@base-ui/react/dialog";
 import { ArrowRight, CalendarDays, NotebookPen, Pencil, X } from "lucide-react";
 import { useRef, useState } from "react";
+import { stepChanges } from "./step-changes";
 import { AdjustmentBar } from "./adjustment-bar";
 import { ConfirmAction } from "@dayweave/ui/web/confirm-action";
 import type { Item, Person, SuggestEdit, TaskTrash } from "../types";
@@ -36,16 +39,13 @@ function changes(item: Item, next: TaskEdit, people: Person[], t: ReturnType<typ
     [labels.category, labels.categories[before.category], labels.categories[next.category]],
     [labels.date, before.date, next.date],
     [labels.time, before.time, next.time],
-    ...(item.steps ?? []).map(({ title, stepId }, index) => [
-      t("item", { index: index + 1 }), title, next.stepTitles[index], stepId,
-    ]),
   ].filter(([, from, to]) => from !== to);
 
   if (before.assigneeId !== next.assigneeId) {
     rows.push([labels.assignee, name(before.assigneeId), name(next.assigneeId)]);
   }
 
-  return rows;
+  return [...rows, ...stepChanges(item.steps ?? [], next.steps, t)];
 }
 
 export function TaskEditor({ move, changed, open, item, people, busy, save, suggest, close, locate }: {
@@ -62,15 +62,24 @@ export function TaskEditor({ move, changed, open, item, people, busy, save, sugg
 }) {
   const { t } = useText();
   const [draft, setDraft] = useState(() => editableTask(item));
-  const [error, setError] = useState<Message | "">("");
+  const [error, setError] = useState<Message | "" | number>("");
   const warning = changed ? "taskChanged" : error;
+  const [animateSteps] = useAutoAnimate<HTMLDivElement>({ duration: 170, animations: { remove: false } });
   const form = useRef<HTMLFieldSetElement>(null);
   const parsed = taskEditSchema.safeParse(draft);
   const preview = changes(item, parsed.data ?? draft, people, t);
 
   async function submit() {
     if (!parsed.success) {
-      setError("invalidEdit");
+      const [field, index] = parsed.error.issues[0].path;
+
+      if (field === "steps" && typeof index === "number") {
+        form.current?.querySelector<HTMLInputElement>(`[data-step="${index}"]`)?.focus();
+        setError(index + 1);
+      } else {
+        setError("invalidEdit");
+      }
+
       return;
     }
 
@@ -116,13 +125,11 @@ export function TaskEditor({ move, changed, open, item, people, busy, save, sugg
             }}
           />
           {suggest && <AdjustmentBar draft={draft} change={setDraft} suggest={suggest} />}
-          {draft.stepTitles.map((title, index) => (
-            <label key={item.steps?.[index].stepId} className="flex items-center gap-3 text-[13px] [&+label]:-mt-2">
-              <span className="w-14 shrink-0 text-slate-500">{t("item", { index: index + 1 })}</span>
-              <TaskInput value={title}
-                onChange={(event) => setDraft({ ...draft, stepTitles: draft.stepTitles.with(index, event.target.value) })} />
-            </label>
-          ))}
+          <StepEditor sortable listRef={animateSteps} labels={stepLabels(t, maxTaskSteps)} limit={maxTaskSteps} busy={busy}
+            invalidItem={typeof error === "number" ? error : undefined} steps={draft.steps} change={(steps) => {
+              setError("");
+              setDraft({ ...draft, steps });
+            }} />
           {!!preview.length && (
             <section aria-label={t("changes")} className={`${motion.preview} grid gap-2 border-t border-slate-100 pt-4 text-[13px] tabular-nums`}>
               <h3 className="mb-1 flex items-center gap-2 font-semibold">
@@ -140,7 +147,7 @@ export function TaskEditor({ move, changed, open, item, people, busy, save, sugg
           )}
         </fieldset>
       </div>
-      {warning && <p role="alert" className="px-6 pb-2">{t(warning)}</p>}
+      {warning && <p role="alert" className="px-6 pb-2">{typeof warning === "number" ? t("stepError", { index: warning }) : t(warning)}</p>}
       <footer className="flex items-center gap-2 border-t border-slate-100 px-6 py-4 max-[560px]:flex-wrap max-[560px]:px-4">
         <button className={`${secondary} mr-auto -ml-2 px-2 text-slate-500 tabular-nums`} onClick={locate} title={item.date ?? t("unscheduled")}>
           <CalendarDays size={15} aria-hidden />

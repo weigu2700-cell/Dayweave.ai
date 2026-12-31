@@ -248,5 +248,10 @@
   "memberName": "家人「{{name}}」",
   "addItem": "添加子项",
   "limit": "已达 {{limit}} 项",
+  "moveItemUp": "上移子项 {{index}}",
+  "moveItemDown": "下移子项 {{index}}",
+  "itemAdded": "新增",
+  "itemRemoved": "移除",
+  "itemOrder": "排序",
   "removeItem": "移除子项 {{index}}"
 }

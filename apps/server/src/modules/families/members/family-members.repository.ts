@@ -128,7 +128,7 @@ export class DrizzleMembersRepository {
 
     await this.db
       .update(familyTasks)
-      .set({ assigneeId: null, version: sql`${familyTasks.version} + 1` })
+      .set({ assigneeId: null, removedSteps: [], version: sql`${familyTasks.version} + 1` })
       .where(
         and(
           eq(familyTasks.familyId, familyId),

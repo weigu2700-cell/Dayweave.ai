@@ -612,7 +612,7 @@ test("改期冲突保留编辑内容，转交也必须使用原版本", async ({
   await expect(dialog.getByLabel("负责人", { exact: true })).toHaveValue(latest.assigneeId);
   expect(writes).toEqual([{
     version: 7, date: "2027-01-12", time: "16:30", assigneeId: first.memberId,
-    title: task.title, category: task.category, stepTitles: [],
+    title: task.title, category: task.category, steps: [], removedSteps: [],
   }]);
 });
 
@@ -669,6 +669,12 @@ test("长清单滚动时可直接取消编辑，不改变原记事", async ({ pa
   await open.click();
   const dialog = page.getByRole("dialog", { name: "记事详情" });
   const last = dialog.getByLabel("子项 20", { exact: true });
+  await expect(button(page, "下移子项 20")).toBeDisabled();
+  await last.fill("");
+  await button(page, "确认修改").click();
+  await expect(last).toBeFocused();
+  await expect(last).toHaveAttribute("aria-invalid", "true");
+  await expect(dialog.getByRole("alert")).toContainText("子项 20");
   await last.fill("物品".repeat(50));
   await expect(button(page, "确认修改")).toBeInViewport({ ratio: 1 });
   await expect(button(page, "关闭")).toBeInViewport({ ratio: 1 });
