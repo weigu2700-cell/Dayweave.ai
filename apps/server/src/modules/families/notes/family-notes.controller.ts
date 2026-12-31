@@ -1,17 +1,9 @@
-import { familyNoteUpdateSchema } from '@dayweave/contracts';
-import {
-  BadRequestException,
-  Controller,
-  Get,
-  Param,
-  Patch,
-  Req,
-  UseGuards,
-} from '@nestjs/common';
-import {
-  type AuthenticatedRequest,
-  SessionGuard,
-} from '../../auth/session.guard.js';
+import { familyNoteUpdateSchema, type FamilyNoteUpdate } from '@dayweave/contracts';
+import type { UserId } from '@dayweave/contracts/identifiers';
+import { Body, Controller, Get, Param, Patch, UseGuards } from '@nestjs/common';
+import { ZodValidationPipe } from '../../../common/pipes/zod-validation.pipe.js';
+import { CurrentUserId } from '../../auth/current-user-id.decorator.js';
+import { SessionGuard } from '../../auth/session.guard.js';
 import { FamilyNotesService } from './family-notes.service.js';
 
 @Controller('families/:familyId/note')
@@ -20,18 +12,16 @@ export class FamilyNotesController {
   constructor(private readonly notes: FamilyNotesService) {}
 
   @Get()
-  read(@Req() req: AuthenticatedRequest, @Param('familyId') family: string) {
-    return this.notes.read(req.session.userId, family);
+  read(@CurrentUserId() userId: UserId, @Param('familyId') family: string) {
+    return this.notes.read(userId, family);
   }
 
   @Patch()
-  save(@Req() req: AuthenticatedRequest, @Param('familyId') family: string) {
-    const update = familyNoteUpdateSchema.safeParse(req.body);
-
-    if (!update.success) {
-      throw new BadRequestException();
-    }
-
-    return this.notes.save(req.session.userId, family, update.data);
+  save(
+    @CurrentUserId() userId: UserId,
+    @Param('familyId') family: string,
+    @Body(new ZodValidationPipe(familyNoteUpdateSchema)) update: FamilyNoteUpdate,
+  ) {
+    return this.notes.save(userId, family, update);
   }
 }

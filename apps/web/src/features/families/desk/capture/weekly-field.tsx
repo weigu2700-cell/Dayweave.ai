@@ -1,5 +1,6 @@
 import type { TaskOverlapIndex } from "@dayweave/contracts/task-overlap";
 import { OverlapNotice } from "../shared/overlap-notice";
+import { formatCalendarDay } from "@/lib/i18n/calendar-day";
 import { useText } from "@/lib/i18n/language";
 import type { MemberId } from "@dayweave/contracts/identifiers";
 import { maxWeeklyCount, taskAssigneeAt, type CreateTask } from "@dayweave/contracts";
@@ -74,11 +75,8 @@ function WeeklyPreview({ draft, dates, assignees }: Pick<WeeklyProps, "draft" | 
     return name && reserved.includes(name) ? t("memberName", { name }) : name ?? t(id ? "staleMember" : "unassigned");
   }
 
-  const weekday = new Date(dates[0]).toLocaleDateString(locale, { timeZone: "UTC", weekday: "long" });
-  const formatter = new Intl.DateTimeFormat(locale, {
-    timeZone: "UTC", month: "short", day: "numeric",
-    year: dates.some((date) => date.slice(0, 4) !== dates[0].slice(0, 4)) ? "numeric" : undefined,
-  });
+  const weekday = formatCalendarDay(dates[0], locale, "weekday");
+  const spansYears = dates.some((date) => date.slice(0, 4) !== dates[0].slice(0, 4));
 
   return (
     <div role="status" className="contents">
@@ -88,7 +86,7 @@ function WeeklyPreview({ draft, dates, assignees }: Pick<WeeklyProps, "draft" | 
       <div className={`${motion.preview} order-2 flex w-full flex-wrap gap-1 text-xs tabular-nums text-blue-800`}>
         {dates.map((date, index) => (
           <time key={date} dateTime={date} className="max-w-full rounded-md bg-blue-50 px-2 py-1 wrap-anywhere">
-            {formatter.format(new Date(date))}
+            {formatCalendarDay(date, locale, spansYears ? "fullDate" : "monthDay")}
             {draft.rotation && <span className="ml-1.5 font-medium">{owner(index)}</span>}
           </time>
         ))}
