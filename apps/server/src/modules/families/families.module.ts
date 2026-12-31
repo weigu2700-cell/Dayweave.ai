@@ -6,6 +6,7 @@ import { FamiliesService } from './core/families.service.js';
 import { FamilyInvitationsService } from './invitations/family-invitations.service.js';
 import { FamilyMembersService } from './members/family-members.service.js';
 import { FamilyNotesService } from './notes/family-notes.service.js';
+import { FamilyPollsService } from './polls/family-polls.service.js';
 import { FamilyTasksService } from './tasks/family-tasks.service.js';
 
 @Module({
@@ -15,6 +16,7 @@ import { FamilyTasksService } from './tasks/family-tasks.service.js';
     FamilyMembersService,
     FamilyInvitationsService,
     FamilyNotesService,
+    FamilyPollsService,
     FamilyTasksService,
   ],
   providers: [
@@ -23,6 +25,7 @@ import { FamilyTasksService } from './tasks/family-tasks.service.js';
     FamilyInvitationsService,
     FamilyMembersService,
     FamilyNotesService,
+    FamilyPollsService,
     FamilyTasksService,
   ],
 })

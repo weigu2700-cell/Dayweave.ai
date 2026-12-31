@@ -273,7 +273,7 @@ export function useTaskBoard(
     stale: sync.stale,
     failed,
     load,
-    actions: { note, save, generate, suggest, edit, retime, handoff, change, step, trash: { list: api.trash, move, deny, members } },
+    actions: { votes: sync.votes, note, save, generate, suggest, edit, retime, handoff, change, step, trash: { list: api.trash, move, deny, members } },
     undo: visibleUndo && {
       label: "weekly" in visibleUndo ? visibleUndo.weekly.length : visibleUndo.task.title,
       error: undoError, revert, dismiss: () => setUndo(undefined),
