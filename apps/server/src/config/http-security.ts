@@ -16,11 +16,11 @@ function privateMethods(path: string) {
     return ['GET', 'HEAD'];
   }
 
-  if (/^\/api\/personal-plans\/[^/]+$/.test(path)) {
+  if (/^\/api\/personal-(?:plans|goals)\/[^/]+$/.test(path)) {
     return ['PATCH'];
   }
 
-  if (path === '/api/families' || path === '/api/personal-plans') {
+  if (path === '/api/families' || path === '/api/personal-plans' || path === '/api/personal-goals') {
     return ['GET', 'HEAD', 'POST'];
   }
 
