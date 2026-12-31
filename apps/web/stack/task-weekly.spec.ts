@@ -124,8 +124,24 @@ test("家人轮值按预览顺序保存，离组只解除本人的分配", async
     await button(member, "退出家庭").click();
     await button(member, "确认退出").click();
     await expect(member.getByRole("heading", { name: "个人空间" })).toBeVisible();
-    await owner.evaluate(() => window.dispatchEvent(new Event("focus")));
-    await expect(order).toContainText("先重试");
+    // 便签仍在加载时，最新成员名单也必须能阻止误改轮值。
+    const note = Promise.withResolvers<void>();
+
+    await owner.route("**/note", async (route) => {
+      await note.promise;
+      await route.fallback();
+    });
+
+    try {
+      const reading = owner.waitForRequest("**/note");
+      await owner.bringToFront();
+      await owner.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await reading;
+      await expect(order).toContainText("先重试");
+    } finally {
+      note.resolve();
+    }
+
     await retry.click();
     await expect(owner.getByLabel("记事标题")).toHaveValue("");
     await button(owner, "全部安排").click();

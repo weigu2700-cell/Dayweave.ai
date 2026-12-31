@@ -45,6 +45,11 @@ export function useDeskSync(
         throw new ApiError(404);
       }
 
+      // 轮值和交接需要及时反映离组成员，不等待便签或记事读取完成。
+      if (!signal.aborted && isLatest()) {
+        setMembers(list);
+      }
+
       return list;
     }
 
@@ -64,7 +69,6 @@ export function useDeskSync(
       return;
     }
 
-    setMembers(people);
     setLatest(note?.note);
 
     if (items && tasks && !busy && idle()) {
