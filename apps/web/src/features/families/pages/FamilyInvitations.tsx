@@ -2,7 +2,7 @@
 
 import { useText } from "@/lib/i18n/language";
 import { Invitations } from "@/features/invitations/components/invitations";
-import { Workspace } from "../workspace/workspace";
+import { Workspace } from "../components/Workspace";
 
 export function FamilyInvitations() {
   const { t } = useText();

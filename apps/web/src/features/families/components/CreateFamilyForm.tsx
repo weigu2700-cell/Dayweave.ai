@@ -1,7 +1,7 @@
 import { FormSection } from "@/components/form-section";
 import { useText } from "@/lib/i18n/language";
-import { createFamily } from "../../api/families";
-import type { useWorkspace } from "../../hooks/use-workspace";
+import { createFamily } from "../api/families";
+import type { useWorkspace } from "../hooks/useWorkspace";
 
 type CreateFamilyProps = Pick<ReturnType<typeof useWorkspace>, "run" | "refresh"> & {
   token: string;

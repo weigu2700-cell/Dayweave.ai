@@ -5,7 +5,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { TaskInput } from "@dayweave/ui/web/schedule-fields";
 import { Tick } from "@dayweave/ui/web/tick";
 import { ArrowRight, RotateCw } from "lucide-react";
-import type { useTaskBoard } from "../../../../hooks/use-task-board";
+import type { useTaskBoard } from "../../../../hooks/useTaskBoard";
 import { taskOverlapIndex } from "@dayweave/contracts/task-overlap";
 import { OverlapNotice } from "../shared/OverlapNotice";
 import type { Item } from "../types";

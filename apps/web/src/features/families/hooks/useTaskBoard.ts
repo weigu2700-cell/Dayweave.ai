@@ -13,12 +13,12 @@ import {
 } from "@dayweave/contracts";
 import { matchTransfer, prepareDraftInput } from "@dayweave/contracts/draft-assignee";
 import { localDay } from "@dayweave/contracts/days";
-import { useDeskSync } from "./use-desk-sync";
+import { useDeskSync } from "./useDeskSync";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ApiError } from "@/lib/http/client";
 import { noteApi } from "../api/note";
 import { taskApi } from "../api/tasks";
-import type { useWorkspace } from "./use-workspace";
+import type { useWorkspace } from "./useWorkspace";
 
 export type TaskSuggestion = TaskAdjustment & { assigneeId: TaskEdit["assigneeId"] | undefined };
 

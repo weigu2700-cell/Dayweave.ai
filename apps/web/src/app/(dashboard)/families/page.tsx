@@ -1,4 +1,4 @@
-import { FamilyOverview } from "@/features/families/pages/family-overview";
+import { FamilyOverview } from "@/features/families";
 
 export default function FamilyOverviewPage() {
   return <FamilyOverview />;

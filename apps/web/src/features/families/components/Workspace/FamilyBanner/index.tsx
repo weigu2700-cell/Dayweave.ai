@@ -1,6 +1,6 @@
 import { useText } from "@/lib/i18n/language";
 import type { FamilySummary } from "@dayweave/contracts";
-import styles from "./family-banner.module.css";
+import styles from "./index.module.css";
 
 export function FamilyBanner({ family, title }: { family: FamilySummary | null; title: string }) {
   const { t } = useText();

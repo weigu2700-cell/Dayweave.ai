@@ -4,11 +4,11 @@ import Link from "next/link";
 import { redirect, useParams } from "next/navigation";
 import { routes } from "@/config/routes";
 import { useRequiredSession } from "@/features/auth/session/session-provider";
-import { useWorkspace } from "../hooks/use-workspace";
-import { FamilyMenu } from "../navigation/family-menu";
-import { WorkspaceControls } from "./controls/workspace-controls";
-import { FamilyBanner } from "./family-banner";
-import { createFamilyLabel } from "./labels";
+import { useWorkspace } from "../../hooks/useWorkspace";
+import { FamilyMenu } from "../FamilyMenu";
+import { WorkspaceControls } from "./WorkspaceControls";
+import { FamilyBanner } from "./FamilyBanner";
+import { createFamilyLabel } from "../../utils/familyLabels";
 
 export type FamilyPanel = {
   busy: boolean;
