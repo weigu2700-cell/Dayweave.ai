@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { SessionsModule } from '../sessions/sessions.module.js';
+import { FamilyChanges } from './core/family-changes.js';
 import { FamiliesController } from './core/families.controller.js';
 import { FamiliesModule } from './families.module.js';
 import {
@@ -26,6 +27,6 @@ import { TaskDraftsService } from './drafts/task-drafts.service.js';
     FamilyInvitationsController,
     AcceptInvitationController,
   ],
-  providers: [TaskDraftsService],
+  providers: [TaskDraftsService, FamilyChanges],
 })
 export class FamiliesHttpModule {}

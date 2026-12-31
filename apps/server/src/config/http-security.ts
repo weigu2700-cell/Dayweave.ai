@@ -56,7 +56,7 @@ function privateMethods(path: string) {
     return ['GET', 'HEAD', 'PATCH'];
   }
 
-  if (/^\/api\/families\/[^/]+\/tasks\/trash$/.test(path)) {
+  if (/^\/api\/families\/[^/]+\/(?:tasks\/trash|changes)$/.test(path)) {
     return ['GET', 'HEAD'];
   }
 

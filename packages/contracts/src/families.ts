@@ -6,6 +6,9 @@ import {
 } from '@dayweave/contracts/identifiers';
 import { shortText, validName } from '@dayweave/contracts/text';
 
+export const familyRevisionSchema = z.uuid();
+export const familyChangeSchema = z.strictObject({ revision: familyRevisionSchema });
+
 const memberDisplayName = validName.regex(/^[\s\S]{1,50}$/u);
 
 const token = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
