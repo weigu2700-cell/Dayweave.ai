@@ -54,9 +54,9 @@ Choose **Rotate assignees** to take turns in the order you select. If someone le
 
 In a weekly task, change or clear the time for this and following occurrences or the entire series. Review each date before saving. Edited occurrences start unchecked. You can undo the last edit on this page.
 
-In task details, add, remove or reorder up to 20 items, preview the changes and undo the last edit. If a save is unconfirmed, retry the unchanged draft on the same page without creating a duplicate. Apply migrations through 0017, update Web and Server together and reload open tabs.
+In task details, add, remove or reorder up to 20 items, preview the changes and undo the last edit. If a save is unconfirmed, retry the unchanged draft on the same page without creating a duplicate. Apply migrations through 0018, update Web and Server together and reload open tabs.
 
-Direct assignment takes effect immediately. For a handoff, the current assignee remains responsible until the recipient accepts that occurrence. The family desk flags unfinished tasks assigned to the same person at the same date and minute. You can check other commitments before requesting or accepting a handoff.
+Direct assignment takes effect immediately. For a handoff, the current assignee remains responsible until the recipient accepts that occurrence. The family desk flags unfinished tasks assigned to the same person at the same date and minute. You can check other commitments before requesting or accepting a handoff. When creating a task, check other unfinished tasks assigned to the same person at the same minute. Weekly previews follow the rotation order. You can still save.
 
 In Family polls, propose 2–6 dates, vote for one and change your vote until the creator or family owner closes the poll. Members see totals and their own choice. After voting closes, the creator or family owner can turn a winning date into one shared outing. Choose among tied dates before confirming.
 

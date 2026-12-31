@@ -134,3 +134,49 @@ test("家人轮值按预览顺序保存，离组只解除本人的分配", async
     await member.close();
   }
 });
+
+test("新建时跨分类预览同刻安排，轮值换序实时更新且仍可保存", async ({ page }) => {
+  await login(page, "preview-weekly@example.test");
+  await createHome(page);
+  await button(page, "切换家庭").click();
+  await page.getByRole("link", { name: "家庭成员" }).click();
+  await button(page, "添加成员").click();
+  await page.getByPlaceholder("家庭称呼", { exact: true }).fill("小满");
+  await button(page, "添加成员").click();
+  await expect(page.getByText("小满", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "家庭概览" }).click();
+  await expect(button(page, "添加记事")).toBeEnabled();
+  await button(page, "添加采购记事").click();
+  const time = page.getByLabel("安排时间");
+  const person = page.getByLabel("负责人", { exact: true });
+  const repeat = page.getByLabel("重复安排");
+  await page.getByLabel("记事标题").fill("取水果");
+  await time.fill("17:30");
+  await person.selectOption({ label: "小满" });
+  await repeat.selectOption("3");
+  await button(page, "添加 3 次").click();
+  await expect(button(page, "编辑记事：取水果")).toBeVisible();
+
+  await button(page, "添加孩子记事").click();
+  await page.getByLabel("记事标题").fill("接孩子");
+  await time.fill("17:30");
+  await person.selectOption({ label: "小满" });
+  const notices = page.getByRole("status").filter({ hasText: "取水果" });
+  await expect(notices).toHaveCount(1);
+  await time.fill("17:31");
+  await expect(notices).toHaveCount(0);
+  await time.fill("17:30");
+  await repeat.selectOption("3");
+  await expect(notices).toHaveCount(3);
+  await person.selectOption("rotation");
+  const order = page.getByRole("group", { name: "轮值顺序" });
+  // 从单人分配切换时，小满保留在首位，负责第一、三次。
+  const owner = order.getByRole("button", { name: "小雨", exact: true });
+  await owner.click();
+  await expect(notices).toHaveCount(2);
+  await owner.press("Alt+ArrowLeft");
+  await expect(notices).toHaveCount(1);
+  await button(page, "添加 3 次轮值").click();
+  await expect(button(page, "编辑记事：接孩子")).toBeVisible();
+  await expect(notices).toHaveCount(0);
+});

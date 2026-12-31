@@ -23,7 +23,7 @@ import { deskView, viewName } from "./view";
 import styles from "./desk.module.css";
 import motion from "./shared/motion.module.css";
 
-type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
+type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees" | "overlaps"> & {
   note?: SyncNote;
   votes?: ReturnType<typeof usePolls>;
   stale?: boolean;
@@ -170,7 +170,7 @@ export function Desk({ votes, note, trash, stale, title, items, today, people, b
           {selected === "search" && <input autoFocus aria-label={t("searchTasks")} className="mb-3" value={query} onChange={(e) => setView({ selected, query: e.target.value })} />}
           {stale && <p role="status" className="mb-2 text-sm text-amber-800">{t("deskStale")}</p>}
           <div hidden={reviewing}>
-            <Composer assignees={edit && people} seed={seed} busy={busy} generate={generate} save={confirm} />
+            <Composer overlaps={overlaps} assignees={edit && people} seed={seed} busy={busy} generate={generate} save={confirm} />
           </div>
           <div className={styles.tools} hidden={reviewing}>
             <SpaceMenu category={category} choose={choose} />

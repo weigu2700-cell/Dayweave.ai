@@ -1,3 +1,4 @@
+import type { TaskOverlapIndex } from "@dayweave/contracts/task-overlap";
 import { stepLabels, taskLabels } from "../shared/labels";
 import type { Message } from "@/lib/i18n/messages";
 import { useText } from "@/lib/i18n/language";
@@ -19,6 +20,7 @@ import motion from "../shared/motion.module.css";
 export type Seed = { text: string; category: Category; date: string | null };
 type ManualFields = Partial<Omit<CreateTask, "title">>;
 type ComposerProps = {
+  overlaps: TaskOverlapIndex;
   seed?: Seed;
   assignees?: Person[];
   busy: boolean;
@@ -28,7 +30,7 @@ type ComposerProps = {
 
 const empty: CreateTask = { title: "", category: "其他", date: null };
 
-export function Composer({ seed, busy, generate, save, assignees }: ComposerProps) {
+export function Composer({ overlaps, seed, busy, generate, save, assignees }: ComposerProps) {
   const { t } = useText();
   const input = useRef<HTMLTextAreaElement>(null);
   const revision = useRef(0);
@@ -184,7 +186,7 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
           <TaskFields labels={taskLabels(t)} value={draft} assignees={assignees} onChange={changeFields}
             rotationLabel={times ? t("rotateFamily") : undefined} />
           {assignees && (
-            <WeeklyField draft={draft} dates={dates} assignees={assignees}
+            <WeeklyField overlaps={overlaps} draft={draft} dates={dates} assignees={assignees}
               issue={issue} changeRotation={(rotation) => changeFields({ rotation })}
               change={(weeklyCount) => changeFields({ weeklyCount, rotation: weeklyCount ? rotation : undefined })} />
           )}
