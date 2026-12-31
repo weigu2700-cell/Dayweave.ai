@@ -6,25 +6,25 @@ import { request } from "@/lib/http/client";
 
 const path = "personal-plans";
 
-export async function getPlans(token: string) {
-  return planSharing.parse(await request("plan-shares", "GET", undefined, token));
+export function getPlans(token: string) {
+  return request("plan-shares", { token, schema: planSharing });
 }
 
-export async function sharePlan(token: string, input: ShareChange) {
-  return personalPlan.parse(await request("plan-shares", "PATCH", input, token));
+export function sharePlan(token: string, input: ShareChange) {
+  return request("plan-shares", { token, method: "PATCH", body: input, schema: personalPlan });
 }
 
 export async function getTrash(token: string) {
   // 从请求开始计时，避免设备时钟偏差和慢响应延长显示期限。
   const start = performance.now();
-  const items = trashedPlan.array().parse(await request(path + "/trash", "GET", undefined, token));
+  const items = await request(path + "/trash", { token, schema: trashedPlan.array() });
   return items.map((item) => ({ ...item, deadline: start + item.remainingMs }));
 }
 
-export async function addPlan(token: string, draft: NewPersonalPlan) {
-  return personalPlan.parse(await request(path, "POST", draft, token));
+export function addPlan(token: string, draft: NewPersonalPlan) {
+  return request(path, { token, method: "POST", body: draft, schema: personalPlan });
 }
 
-export async function changePlan(token: string, id: string, change: ChangePersonalPlan) {
-  return personalPlan.parse(await request(path + "/" + id, "PATCH", change, token));
+export function changePlan(token: string, id: string, change: ChangePersonalPlan) {
+  return request(path + "/" + id, { token, method: "PATCH", body: change, schema: personalPlan });
 }

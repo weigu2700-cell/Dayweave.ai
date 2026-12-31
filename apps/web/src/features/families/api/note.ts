@@ -7,8 +7,12 @@ export function noteApi(token: string, familyId: FamilyId, denied?: (error: ApiE
 
   async function transfer(update?: FamilyNoteUpdate) {
     try {
-      const result = await request(path, update ? "PATCH" : "GET", update, token);
-      return familyNoteSchema.parse(result);
+      return await request(path, {
+        token,
+        method: update ? "PATCH" : "GET",
+        body: update,
+        schema: familyNoteSchema,
+      });
     } catch (error) {
       if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
         await denied?.(error);
