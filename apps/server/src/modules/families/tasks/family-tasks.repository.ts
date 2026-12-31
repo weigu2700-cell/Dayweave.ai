@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import type { CreateTask, TaskTrashChange } from '@dayweave/contracts';
 import type { FamilyId, MemberId } from '@dayweave/contracts/identifiers';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
@@ -90,7 +91,7 @@ export class DrizzleTasksRepository {
   }
 
   async create(familyId: FamilyId, { steps = [], ...draft }: CreateTask) {
-    const checklist = steps.map((title) => ({ title, done: false }));
+    const checklist = steps.map((title) => ({ stepId: randomUUID(), title, done: false }));
     const [task] = await this.db
       .insert(tasks)
       .values({ familyId, ...draft, steps: checklist })
@@ -99,22 +100,18 @@ export class DrizzleTasksRepository {
     return task;
   }
 
-  async setStep(familyId: FamilyId, taskId: string, index: number, done: boolean) {
-    // 子项顺序创建后固定，原子更新这一项，避免覆盖其他成员刚勾选的子项。
-    const [task] = await this.db
-      .update(tasks)
-      .set({
-        steps: sql`jsonb_set(${tasks.steps}, ARRAY[${index}::text, 'done'], to_jsonb(${done}::boolean), false)`,
-      })
-      .where(
-        and(
-          eq(tasks.familyId, familyId),
-          eq(tasks.taskId, taskId),
-          isNull(tasks.deletedAt),
-          sql`jsonb_array_length(${tasks.steps}) > ${index}`,
-        ),
-      )
-      .returning(summary);
+  async setStep(familyId: FamilyId, taskId: string, stepId: string, done: boolean) {
+    const target = and(eq(tasks.familyId, familyId), eq(tasks.taskId, taskId), isNull(tasks.deletedAt));
+    // 在成员事务内先取得行锁，再按标识匹配，等待期间即使发生换序也不会勾错。
+    const [current] = await this.db.select({ steps: tasks.steps }).from(tasks).where(target).for('update');
+    const step = current?.steps.find((item) => item.stepId === stepId);
+
+    if (!current || !step) {
+      return;
+    }
+
+    step.done = done;
+    const [task] = await this.db.update(tasks).set({ steps: current.steps }).where(target).returning(summary);
     return task;
   }
 
@@ -150,7 +147,7 @@ export class DrizzleTasksRepository {
         const steps = stepTitles.map((title, index) => {
           const step = current.steps[index];
           assert(step);
-          return { title, done: step.done };
+          return { ...step, title };
         });
 
         values = { ...fields, steps };

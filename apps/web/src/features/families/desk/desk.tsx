@@ -30,7 +30,7 @@ type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
   suggest?: ComponentProps<typeof TaskEditor>["suggest"];
   undo?: ReactNode;
   change: (item: Item, completed: boolean) => void;
-  step: (item: Item, index: number, done: boolean) => void;
+  step: (item: Item, stepId: string, done: boolean) => void;
   updateDemo?: (item: Item) => void;
   controls?: ReactNode;
   logout?: () => void;

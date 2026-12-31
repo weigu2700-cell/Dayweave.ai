@@ -22,7 +22,7 @@ type TileProps = {
   add: (category: Category) => void;
   change: (task: Item, done: boolean) => void;
   inspect: (task: Item) => void;
-  step: (task: Item, index: number, done: boolean) => void;
+  step: (task: Item, stepId: string, done: boolean) => void;
 };
 
 function TaskTile({ category, items, add, ...actions }: TileProps & { category: Category }) {

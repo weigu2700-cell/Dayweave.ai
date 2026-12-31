@@ -659,7 +659,7 @@ test("长清单滚动时可直接取消编辑，不改变原记事", async ({ pa
   await page.setViewportSize({ width: 1100, height: 600 });
   const methods: string[] = [];
   page.on("request", (request) => methods.push(request.method()));
-  const steps = Array.from({ length: 20 }, (_, index) => ({ title: "清单项" + index, done: false }));
+  const steps = Array.from({ length: 20 }, (_, index) => ({ stepId: randomUUID(), title: "清单项" + index, done: false }));
   const task = { title: "采购", taskId: randomUUID(), category: "采购", date: null, completed: false, version: 1, steps };
   await page.route(api + "/families/" + first.familyId + "/tasks", (route) => route.fulfill({ json: [task] }));
   await page.goto("/families");
@@ -890,7 +890,8 @@ test("从原文预选负责人和生成子项，可撤销，确认时保留手�
   const secondStep = page.getByLabel("子项 2", { exact: true });
   const draft = { title: "去超市采购", date: "2027-01-02", time: "16:00", category: "采购", steps: ["酸奶", "燕麦"] };
   const confirmed = { ...draft, assigneeId: first.memberId, steps: ["酸奶", "原味燕麦"] };
-  const steps = confirmed.steps.map((title) => ({ title, done: false }));
+  const steps = confirmed.steps.map((title) => ({ stepId: randomUUID(), title, done: false }));
+  const task = { ...confirmed, taskId: randomUUID(), version: 1, completed: false, steps };
   const writes: unknown[] = [];
 
   await page.route(path + "/task-drafts", (route) => {
@@ -904,7 +905,7 @@ test("从原文预选负责人和生成子项，可撤销，确认时保留手�
     }
 
     writes.push(route.request().postDataJSON());
-    return route.fulfill({ status: 201, json: { ...confirmed, taskId: randomUUID(), version: 1, completed: false, steps } });
+    return route.fulfill({ status: 201, json: task });
   });
 
   await page.goto("/families");
@@ -930,6 +931,17 @@ test("从原文预选负责人和生成子项，可撤销，确认时保留手�
   await button(page, "确认添加").click();
   await expect(title).toHaveValue("");
   expect(writes).toEqual([confirmed]);
+
+  await page.route(`${path}/tasks/${task.taskId}/steps/${steps[1].stepId}`, (route) => {
+    expect(route.request().method()).toBe("PATCH");
+    expect(route.request().postDataJSON()).toEqual({ done: true });
+    return route.fulfill({ json: { ...task, steps: [{ ...steps[1], done: true }, steps[0]] } });
+  });
+
+  const oats = page.getByRole("checkbox", { name: "原味燕麦" });
+  await oats.click();
+  await expect(oats).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "酸奶" })).not.toBeChecked();
 });
 
 test("读取失败先重试，跨日后新建使用本地今天", async ({ page }) => {

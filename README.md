@@ -46,6 +46,8 @@ In this simulated draft, DayWeave has turned “tomorrow” into a date and pick
 
 **Deleted a task by mistake?** Open Trash in the sidebar. Only members with accounts who belonged to the family at deletion and stayed in it can view and restore that task for 30 days. Restoring makes it visible to everyone currently in the family, including new members.
 
+Upgrade the server and Web together after migration 0012. Reload open tabs. Checklist changes now target stable item IDs and reject numeric positions.
+
 <details>
 <summary>What does the AI see? Can I use DayWeave without it?</summary>
 

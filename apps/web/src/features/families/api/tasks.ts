@@ -48,8 +48,8 @@ export function taskApi(token: string, familyId: FamilyId) {
       return familyTaskSchema.parse(await request(path, "POST", draft, token));
     },
 
-    async setStep(taskId: string, index: number, done: boolean) {
-      const data = await request(`${path}/${taskId}/steps/${index}`, "PATCH", { done }, token);
+    async setStep(taskId: string, stepId: string, done: boolean) {
+      const data = await request(`${path}/${taskId}/steps/${stepId}`, "PATCH", { done }, token);
       return familyTaskSchema.parse(data);
     },
 
