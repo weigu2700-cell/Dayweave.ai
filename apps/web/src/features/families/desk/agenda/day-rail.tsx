@@ -5,9 +5,10 @@ import { ChartNoAxesColumn } from "lucide-react";
 import type { SyncNote } from "../../api/note";
 import { FamilyNoteCard } from "./family-note-card";
 import { TaskOwner } from "../shared/avatar";
-import { Month } from "./month";
+import { Month } from "@/components/desk/month";
 import type { Item, Person } from "../types";
-import styles from "./day-rail.module.css";
+import motion from "../shared/motion.module.css";
+import styles from "@/components/desk/day-rail.module.css";
 
 type RailProps = {
   note?: SyncNote;
@@ -75,7 +76,7 @@ export function DayRail(props: RailProps) {
     <aside className="flex h-full min-w-0 flex-col border-l border-[#e9ebf0] bg-white">
       <div className={`${styles.scroll} flex-1 overflow-y-auto overscroll-contain px-[clamp(18px,1.65vw,32px)] pb-5`}>
         <Brief {...props} />
-        <Month key={props.date} {...props} />
+        <Month key={props.date} {...props} animation={motion.days} />
         <FamilyNoteCard {...props} />
         <Upcoming {...props} />
       </div>

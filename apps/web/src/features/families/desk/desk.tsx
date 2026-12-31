@@ -1,3 +1,4 @@
+import { Completion } from "@/components/completion";
 import { useText } from "@/lib/i18n/language";
 import { categoryLabels } from "./shared/labels";
 import { Dialog } from "@base-ui/react/dialog";
@@ -20,7 +21,7 @@ import { TaskTiles } from "./tasks/task-tiles";
 import { TrashPopup } from "./tasks/trash-popup";
 import type { Category, Item, Person, TaskTrash } from "./types";
 import { deskView, viewName } from "./view";
-import styles from "./desk.module.css";
+import styles from "@/components/desk/desk.module.css";
 import motion from "./shared/motion.module.css";
 
 type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees" | "overlaps"> & {
@@ -140,14 +141,12 @@ export function Desk({ votes, note, trash, stale, title, items, today, people, b
 
   const leftView = detail && (reviewing || (overdue && isOverdue(detail, today)))
     && !visible.some((task) => task.taskId === detail.taskId);
-  const progress = visible.length ? done / visible.length : 0;
 
   return (
     <div className={`${styles.desk} ${motion.surface}`} data-desk data-hidden={hidden}>
       <Navigation busy={busy} people={people} demo={demo} selected={selected} choose={choose} counts={counts} action={action} />
       <div className={styles.center}>
         <DeskHeader title={title} people={people} demo={demo} toggle={() => setHidden(!hidden)} action={action} />
-        <p className="hidden p-6 max-sm:block">{t("desktopOnly")}</p>
         <div className={styles.page}>
           <div className="mb-[17px] flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <h2 ref={headingRef} tabIndex={-1} className="truncate font-display text-[33px] leading-[41px] font-bold">{heading}</h2>
@@ -158,12 +157,7 @@ export function Desk({ votes, note, trash, stale, title, items, today, people, b
             ) : (
               <>
                 <span className="shrink-0 text-sm text-slate-500">{day.toLocaleDateString(locale, { month: "short", day: "numeric", weekday: "short" })}</span>
-                <span className="ml-auto flex shrink-0 items-center gap-2 self-center text-[13px] text-slate-500">
-                  <i className="size-4 rounded-full p-[3px]" style={{ background: `conic-gradient(#3970f5 ${progress}turn,#e6eaf0 0)` }}>
-                    <i className="block size-full rounded-full bg-white" />
-                  </i>
-                  {done} / {visible.length} {t("done")}
-                </span>
+                <Completion done={done} total={visible.length} />
               </>
             )}
           </div>

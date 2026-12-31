@@ -88,6 +88,7 @@ test("写入成功后读取失败保留本人结果，写后读取期间重新�
   fail = true;
   await checkbox.click();
   await expect(page.getByRole("alert").filter({ hasText: "保存成功" })).toBeVisible();
+  await page.getByRole("button", { name: /^已完成/ }).click();
   await expect(checkbox).toBeChecked();
   await expect(checkbox).toBeDisabled();
   await page.route("**/api/personal-plans", (route) => route.abort());
@@ -122,5 +123,92 @@ test("写入成功后读取失败保留本人结果，写后读取期间重新�
     gate.resolve();
   }
 
+  await page.getByRole("button", { name: /^全部未完成/ }).click();
   await expect(checkbox).not.toBeChecked();
+});
+
+test("窄屏只显示下载引导，桌面跨年选日与家庭弹窗保留个人草稿", async ({ page }) => {
+  await page.route("**/api/families", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/plan-shares", (route) => route.fulfill({ json: { plans: [], people: [], received: [] } }));
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.route("**/api/auth/session", (route) =>
+    route.fulfill({ json: { userId: randomUUID(), expiresAt: new Date("2028-01-01T00:30:00").toISOString() } }));
+  await page.clock.setSystemTime(new Date("2027-12-31T23:59:45"));
+  await page.goto("/families");
+  await expect(page.getByRole("heading", { name: "下载 DayWeave App" })).toBeVisible();
+  await expect(page.getByLabel("标题", { exact: true })).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const family = page.getByRole("textbox", { name: "家庭名称" });
+  const join = page.getByRole("button", { name: "加入家庭", exact: true });
+  const code = page.getByRole("textbox", { name: "邀请码" });
+
+  await expect(page).toHaveURL("/personal");
+  const title = page.getByLabel("标题", { exact: true });
+
+  await expect(page.locator("[aria-current=date]")).toContainText("31");
+  await page.getByRole("button", { name: "今天", exact: true }).click();
+  await expect(page.getByLabel("安排日期")).toHaveValue("2027-12-31");
+  await page.clock.fastForward(20000);
+  await expect(page.getByLabel("安排日期")).toHaveValue("2028-01-01");
+  await page.clock.setSystemTime(new Date("2027-12-31T23:59:45"));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.getByLabel("安排日期")).toHaveValue("2027-12-31");
+  await page.getByLabel("安排日期").fill("2028-05-12");
+  await page.clock.fastForward(20000);
+  await expect(page.locator("[aria-current=date]")).toContainText("1");
+  await expect(page.getByLabel("安排日期")).toHaveValue("2028-05-12");
+  await page.locator("[aria-current=date]").click();
+  await page.getByLabel("安排日期").fill("");
+  await page.locator("[aria-current=date]").click();
+  await expect(page.getByLabel("安排日期")).toHaveValue("2028-01-01");
+  await title.fill("散步");
+  await page.setViewportSize({ width: 767, height: 800 });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "下载 DayWeave App" })).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const dock = page.getByRole("navigation", { name: "常用工具" });
+
+  await expect(dock.getByRole("button", { name: "家庭" })).toHaveCount(0);
+  await page.locator("[data-sidebar]").getByRole("button", { name: "家庭", exact: true }).click();
+  await family.fill("小屋");
+  await join.click();
+  expect(await code.evaluate((field) => document.activeElement === field)).toBe(true);
+  await code.fill("private");
+  await page.getByRole("button", { name: "创建新家庭" }).click();
+  await expect(family).toBeFocused();
+  await expect(family).toHaveValue("小屋");
+  await join.click();
+  await expect(code).toHaveValue("");
+  await page.keyboard.press("Escape");
+  await expect(title).toHaveValue("散步");
+  await expect(page.getByRole("region", { name: "分享给我" })).toBeVisible();
+});
+
+test("逾期优先，七天筛选包含今天，缩窗按 Escape 不会丢失编辑草稿", async ({ page }) => {
+  const plans = ["下周", "今天要做", "逾期事项", "周末"].map((title, i) => ({
+    title, planId: randomUUID(), version: 1, grants: [], completed: false, trashedAt: null, time: null,
+    date: ["2028-01-07", "2027-12-31", "2027-12-30", "2028-01-06"][i],
+  }));
+
+  await page.clock.setSystemTime(new Date("2027-12-31T12:00:00"));
+  await page.route("**/api/auth/session", (route) =>
+    route.fulfill({ json: { userId: randomUUID(), expiresAt: new Date("2027-12-31T12:30:00").toISOString() } }));
+  await page.route("**/api/plan-shares", (route) => route.fulfill({ json: { plans, people: [], received: [] } }));
+  await page.goto("/personal");
+  await expect(page.getByRole("checkbox").first()).toHaveAccessibleName("逾期事项");
+  await page.getByRole("button", { name: /未来 7 天/ }).click();
+  await expect(page.getByRole("checkbox")).toHaveCount(2);
+  await page.getByRole("button", { name: "搜索", exact: true }).click();
+  await page.getByRole("searchbox").fill("周");
+  await expect(page.getByRole("checkbox")).toHaveCount(1);
+  await expect(page.getByRole("checkbox", { name: "周末" })).toBeVisible();
+  await page.getByRole("searchbox").press("Escape");
+  await page.getByRole("button", { name: "编辑计划：今天要做" }).click();
+  const draft = page.getByRole("dialog").getByLabel("标题", { exact: true });
+  await draft.fill("保留草稿");
+  await page.setViewportSize({ width: 767, height: 800 });
+  await expect(page.getByRole("heading", { name: "下载 DayWeave App" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(draft).toHaveValue("保留草稿");
 });

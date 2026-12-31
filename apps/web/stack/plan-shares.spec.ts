@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { button, createHome, invite, joinHome, login } from "./family-helpers";
 
-const mobile = { width: 360, height: 740 };
+
 const shares = "**/api/plan-shares";
 
 async function refocus(page: Page) {
@@ -13,7 +13,7 @@ async function refocus(page: Page) {
   expect((await read).status()).toBe(200);
 }
 
-test("手机分享只显示授权字段，原件改名随刷新同步，读取失败和撤销后不泄露", async ({ page: owner, browser }) => {
+test("个人分享只显示授权字段，原件改名随刷新同步，读取失败和撤销后不泄露", async ({ page: owner, browser }) => {
   await login(owner, "share-owner@example.test");
   await createHome(owner);
   const code = await invite(owner);
@@ -24,12 +24,10 @@ test("手机分享只显示授权字段，原件改名随刷新同步，读取�
     await login(member, "share-member@example.test");
     await joinHome(member, code);
     await expect(button(member, "添加记事")).toBeEnabled();
-    await member.setViewportSize(mobile);
     await member.goto("/personal");
     const inbox = member.getByRole("region", { name: "分享给我" });
     await expect(inbox).toContainText("还没有收到分享");
     await owner.bringToFront();
-    await owner.setViewportSize(mobile);
     await owner.goto("/personal");
     const title = "准备钢琴独奏";
     await owner.getByLabel("标题", { exact: true }).fill(title);

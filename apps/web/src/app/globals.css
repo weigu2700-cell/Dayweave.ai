@@ -1,7 +1,10 @@
 @import "tailwindcss";
 @source "../../../../packages/ui/src/web";
 
-@theme {
+@theme static {
+  --color-desk-blue: #3970f5;
+  --desk-grid: linear-gradient(white 120px, transparent 240px), radial-gradient(#8993a229 .73px, transparent .83px) 0 0 / 15px 15px #fcfcfd;
+
   --color-paper: #faf9f5;
   --color-ink: #173036;
   --color-muted: #586d69;
@@ -55,5 +58,66 @@
   details.panel[open] > summary::after { @apply -rotate-[135deg]; }
 }
 
-main:has([data-desk]) { padding: 0; width: 100%; max-width: none; }
-main:has([data-desk]) > header { display: none; }
+main:has([data-desk], [data-space]) { padding: 0; width: 100%; max-width: none; }
+main:has([data-desk], [data-space]) > header { display: none; }
+
+@layer components {
+  .desk-tool {
+    @apply grid size-10 min-h-0 shrink-0 place-items-center rounded-[9px] bg-transparent p-0 text-slate-500 hover:bg-slate-100 hover:text-pine;
+  }
+  :is([data-space], [data-space-dialog], .family-start) {
+    --color-pine: #295ccf;
+    --color-mint: #edf3ff;
+    --color-muted: #5d687c;
+    --color-line: #e8eaf0;
+    --color-ink: #272931;
+    color: var(--color-ink);
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  :is([data-space], [data-space-dialog]) input:not([type=checkbox], [type=radio]) {
+    @apply min-w-0 rounded-lg text-ink focus-visible:outline-offset-0;
+  }
+  :is([data-space], [data-space-dialog]) button { @apply rounded-lg; }
+  [data-space-dialog] { @apply rounded-2xl border-line p-6 shadow-[0_18px_72px_#192e5b24]; }
+  [data-space-dialog] h2 { @apply text-[17px] font-semibold; }
+  [data-space-dialog] header { @apply mb-3 border-b border-line pb-2; }
+
+  .desk-landscape { background: url("/desk/cover.webp") center 62% / cover; }
+  .family-start input { @apply mt-1.5 h-11 rounded-lg text-base placeholder:text-slate-500 focus:border-desk-blue; }
+  :is([data-space], [data-space-dialog], .family-start) button:enabled:hover { @apply bg-blue-100; }
+  :is([data-space], [data-space-dialog], .family-start) .primary { @apply bg-[#3267e3] enabled:hover:bg-[#2456ce]; }
+  .family-start form { @apply gap-4; }
+  .family-start .primary { @apply mt-1.5 min-h-11; }
+}
+
+.plan-composer {
+  container-type: inline-size;
+  @apply rounded-2xl border border-[#8190a8] bg-white p-3 shadow-[0_2px_6px_#17244b08,0_1px_2px_#17244b05];
+}
+.plan-composer:focus-within { @apply border-pine ring-3 ring-[#3970f510]; }
+.plan-composer fieldset { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+.plan-composer fieldset > input { @apply col-span-full h-10 border-none px-1.5 placeholder:text-slate-500; }
+.plan-composer label { position: relative; }
+.plan-composer label > span { @apply sr-only; }
+.plan-composer input:is([type=date], [type=time]) {
+  @apply mt-0 h-10 max-w-full border-[#8190a8] bg-slate-50/60 px-2 text-[13px] tabular-nums disabled:opacity-50;
+}
+.plan-composer fieldset > :is(div,p) { grid-column: 1 / -1; }
+.plan-composer fieldset button { @apply min-h-10 w-full px-3; }
+@container (width >= 445px) {
+  .plan-composer fieldset { grid-template-columns: 152px 126px minmax(0,1fr); }
+  .plan-composer fieldset > div { grid-column: 3; grid-row: 2; }
+  .plan-composer fieldset button { @apply min-h-9 w-auto text-[13px]; }
+  .plan-composer input:is([type=date], [type=time]) { @apply h-9; }
+}
+
+@media (768px <= width < 1040px) {
+  [data-space][data-hidden="false"] { --end: 270px; }
+  [data-space][data-hidden="false"] > aside:last-of-type { display: block; }
+}
+
+@container (width >= 590px) {
+  .plan-composer fieldset { grid-template-columns: minmax(0,1fr) 148px 116px auto; align-items: center; }
+  .plan-composer fieldset > input { grid-column: 1; }
+  .plan-composer fieldset > div { grid-column: 4; grid-row: 1; }
+}
