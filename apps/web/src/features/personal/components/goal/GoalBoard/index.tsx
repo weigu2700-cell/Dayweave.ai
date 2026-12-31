@@ -3,7 +3,7 @@ import { useState } from "react";
 import { formatCalendarDay } from "@/lib/i18n/calendarDay";
 import { useText } from "@/lib/i18n";
 import { GoalForm } from "./GoalForm";
-import type { GoalState } from "../../hooks/useGoals";
+import type { GoalState } from "../../../hooks/useGoals";
 import { GoalMeter } from "../GoalMeter";
 
 export function GoalBoard({ state, today, query }: { state: GoalState; today: string; query?: string }) {

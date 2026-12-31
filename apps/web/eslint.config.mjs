@@ -26,15 +26,21 @@ const deskSections = [
 
 const familyHooks = "src/features/families/hooks";
 const personal = "src/features/personal";
+const personalViews = `${personal}/components`;
 const zones = [
   { target: "src/app", from: personal, except: ["index.tsx"] },
   { target: `${personal}/api`, from: personal, except: ["api"] },
   { target: `${personal}/utils`, from: personal, except: ["utils"] },
   { target: `${personal}/hooks`, from: personal, except: ["api", "hooks", "utils"] },
-  { target: `${personal}/components`, from: `${personal}/index.tsx` },
-  ...["GoalBoard", "PlanList"].map((section) => ({
-    target: [`${personal}/index.tsx`, `${personal}/components/*.tsx`, `${personal}/components/!(${section})/**`],
-    from: `${personal}/components/${section}`,
+  { target: personalViews, from: `${personal}/index.tsx` },
+  ...["plan", "goal", "sharing"].map((group) => ({
+    target: `${personalViews}/${group}`,
+    from: personalViews,
+    except: group === "plan" ? ["plan", "goal/GoalMeter.tsx"] : [group],
+  })),
+  ...[["goal", "GoalBoard"], ["plan", "PlanList"]].map(([group, section]) => ({
+    target: [`${personal}/index.tsx`, `${personalViews}/${group}/!(${section})/**`, `${personalViews}/${group}/*.tsx`],
+    from: `${personalViews}/${group}/${section}`,
     except: ["index.tsx"],
   })),
   {

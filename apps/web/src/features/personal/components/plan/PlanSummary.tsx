@@ -3,8 +3,8 @@ import type { PersonalPlan } from "@dayweave/contracts/personal-plans";
 import { CalendarClock, Target } from "lucide-react";
 import { formatCalendarDay } from "@/lib/i18n/calendarDay";
 import { useText } from "@/lib/i18n";
-import { GoalMeter } from "./GoalMeter";
-import type { GoalState } from "../hooks/useGoals";
+import { GoalMeter } from "../goal/GoalMeter";
+import type { GoalState } from "../../hooks/useGoals";
 
 type Props = {
   upcoming: PersonalPlan[];
