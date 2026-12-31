@@ -122,7 +122,7 @@ test("家人轮值按预览顺序保存，离组只解除本人的分配", async
     await member.getByRole("link", { name: "家庭成员" }).click();
     await button(member, "退出家庭").click();
     await button(member, "确认退出").click();
-    await expect(member.getByRole("heading", { name: "还没有家庭" })).toBeVisible();
+    await expect(member.getByRole("heading", { name: "个人空间" })).toBeVisible();
     await owner.evaluate(() => window.dispatchEvent(new Event("focus")));
     await expect(order).toContainText("先重试");
     await retry.click();

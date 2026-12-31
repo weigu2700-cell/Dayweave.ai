@@ -34,11 +34,15 @@ export async function login(page: Page, email: string) {
   const code = await readFile(join(STACK_INBOX, email), "utf8");
   await page.getByLabel("邮箱验证码").fill(code);
   await button(page, "登录").click();
-  await expect(heading(page, "还没有家庭")).toBeVisible();
+  await expect(heading(page, "个人空间")).toBeVisible();
   return code;
 }
 
 export async function createHome(page: Page, name = "春日小屋") {
+  if (await heading(page, "个人空间").isVisible()) {
+    await button(page, "家庭").click();
+  }
+
   await page.getByLabel("家庭名称").fill(name);
   await page.getByLabel("我的称呼").fill("小雨");
   await button(page, "创建家庭").click();
@@ -54,6 +58,7 @@ export async function invite(owner: Page) {
 }
 
 export async function joinHome(member: Page, code: string) {
+  await button(member, "家庭").click();
   await member.getByText("加入家庭", { exact: true }).click();
   await member.getByLabel("邀请码").fill(code);
   await member.getByLabel("加入后的称呼").fill("小满");

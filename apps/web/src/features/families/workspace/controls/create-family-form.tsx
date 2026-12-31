@@ -1,3 +1,4 @@
+import { FormSection } from "@/components/form-section";
 import { useText } from "@/lib/i18n/language";
 import { createFamily } from "../../api/families";
 import type { useWorkspace } from "../../hooks/use-workspace";
@@ -10,8 +11,7 @@ type CreateFamilyProps = Pick<ReturnType<typeof useWorkspace>, "run" | "refresh"
 export function CreateFamilyForm({ token, empty, run, refresh }: CreateFamilyProps) {
   const { t } = useText();
   return (
-    <details className="panel" open={empty}>
-      <summary>{t("newFamily")}</summary>
+    <FormSection standalone={empty} title={t("newFamily")}>
       <form
         className="mt-4 grid gap-4"
         onSubmit={(event) => {
@@ -36,6 +36,6 @@ export function CreateFamilyForm({ token, empty, run, refresh }: CreateFamilyPro
         </label>
         <button className="primary">{t("createFamily")}</button>
       </form>
-    </details>
+    </FormSection>
   );
 }

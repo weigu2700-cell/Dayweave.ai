@@ -8,7 +8,7 @@
   }
   .desk button:enabled:hover { background-color: #1834560d; }
   .desk button:enabled:active { background-color: #18345617; }
-  .desk :focus-visible { outline-color: #3970f5; }
+  .desk :focus-visible { outline-color: var(--color-desk-blue); }
   .desk input:focus-visible { outline-offset: -2px; }
   .desk button:disabled { opacity: .55; }
 }
@@ -28,7 +28,7 @@
   flex: 1;
   overflow: auto;
   padding: clamp(18px, 3vh, 38px) var(--pad) 28px;
-  background: linear-gradient(white 120px, transparent 240px), radial-gradient(#8993a229 .73px, transparent .83px) 0 0 / 15px 15px #fcfcfd;
+  background: var(--desk-grid);
 }
 .tools { display: flex; height: 31px; align-items: center; gap: 12px; margin-bottom: 14px; font-size: 14px; }
 .tools button { gap: 6px; min-height: 30px; min-width: 30px; padding: 0 6px; }

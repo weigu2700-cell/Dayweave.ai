@@ -11,6 +11,8 @@
   scrollbar-width: thin;
 }
 .tabs { margin: 17px 4px 19px; }
+.tabs > * { flex: 1; justify-content: center; min-height: 32px; }
+.tabs > span { gap: 6px; border-radius: 8px; background: white; box-shadow: 0 1px 5px #24304413; font-size: 14px; }
 .tabs button { flex: 1; gap: 6px; min-height: 31px; font-size: 14px; color: #686d79; border-radius: 8px; }
 .tabs [aria-pressed="true"] { color: #252d41; background: white; box-shadow: 0 1px 5px #24304413; font-weight: 560; }
 .tabs:has(> span:only-child) { background: transparent; min-height: 37px; }
