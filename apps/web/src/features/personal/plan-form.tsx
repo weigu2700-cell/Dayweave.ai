@@ -3,6 +3,7 @@ import { Check, Plus } from "lucide-react";
 import { createPersonalPlan, type NewPersonalPlan, type PersonalPlan } from "@dayweave/contracts/personal-plans";
 import { useText } from "@/lib/i18n/language";
 import { addPlan, changePlan } from "./api";
+import { fields, labels, recipientLabel } from "./share-labels";
 import type { usePlans } from "./use-plans";
 
 type Props = {
@@ -26,6 +27,7 @@ export function PlanForm({ state, editing, titleRef, close }: Props) {
     && attempt.time === (time || null);
   // 读取最新内容只用于核对，用户明确确认后才允许按新版本提交原草稿。
   const latest = editing && plans?.find((plan) => plan.planId === editing.planId);
+  const disabled = busy || !plans || (!!editing && !state.available);
   const changed = !!editing && latest?.version !== version;
   const unchanged = latest && latest.title === title.trim() && latest.date === (date || null)
     && latest.time === (time || null);
@@ -33,7 +35,7 @@ export function PlanForm({ state, editing, titleRef, close }: Props) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (changed || unchanged || busy) {
+    if (changed || unchanged || disabled) {
       return;
     }
 
@@ -70,7 +72,19 @@ export function PlanForm({ state, editing, titleRef, close }: Props) {
 
   return (
     <form className={editing ? "mt-5" : "panel"} onSubmit={submit} autoComplete="off">
-      <fieldset disabled={busy || !plans} className="grid min-w-0 gap-4 sm:grid-cols-2">
+      {state.available && latest && latest.grants.length > 0 && (
+        <aside className="mb-4 rounded-xl bg-mint p-4 text-sm text-pine">
+          <strong>{t("sharedEditNotice")}</strong>
+          {latest.grants.map(({ recipientId, scope }) => {
+            const person = state.people.find((item) => item.recipientId === recipientId);
+            const summary = scope.mode === "busy" ? t(time ? "shareBusyOnly" : "busyEnds")
+              : fields.filter((field) => scope[field]).map((field) => t(labels[field])).join(" · ");
+
+            return person && <p key={recipientId} className="mt-1 wrap-anywhere">{recipientLabel(person, state.people)} — {summary}</p>;
+          })}
+        </aside>
+      )}
+      <fieldset disabled={disabled} className="grid min-w-0 gap-4 sm:grid-cols-2">
         <input ref={titleRef ?? input} required aria-label={t("title")} placeholder={t("planPlaceholder")}
           className="mt-0 border-0 border-b border-line px-1 text-lg sm:col-span-2"
           value={title} onChange={(e) => setTitle(e.target.value)} />
