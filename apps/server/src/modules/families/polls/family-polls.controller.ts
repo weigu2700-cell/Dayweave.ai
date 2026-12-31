@@ -7,10 +7,11 @@ import {
   type PollChange,
   type PollSchedule,
 } from '@dayweave/contracts/polls';
-import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, UseGuards, UseInterceptors } from '@nestjs/common';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../../../common/pipes/zod-validation.pipe.js';
 import { CurrentUserId } from '../../auth/current-user-id.decorator.js';
+import { NotifyFamily } from '../core/family-changes.js';
 import { SessionGuard } from '../../auth/session.guard.js';
 import { FamilyPollsService } from './family-polls.service.js';
 
@@ -18,6 +19,7 @@ const pollIdPipe = new ZodValidationPipe(z.uuid());
 
 @Controller('families/:familyId/polls')
 @UseGuards(SessionGuard)
+@UseInterceptors(NotifyFamily)
 export class FamilyPollsController {
   constructor(private readonly polls: FamilyPollsService) {}
 

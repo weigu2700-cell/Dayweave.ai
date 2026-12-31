@@ -9,8 +9,10 @@ import {
   Param,
   Post,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { CurrentUserId } from '../../auth/current-user-id.decorator.js';
+import { NotifyFamily } from '../core/family-changes.js';
 import { SessionGuard } from '../../auth/session.guard.js';
 import { FamilyInvitationsService } from './family-invitations.service.js';
 
@@ -58,6 +60,7 @@ export class FamilyInvitationsController {
 
 @Controller('family-invitations')
 @UseGuards(SessionGuard)
+@UseInterceptors(NotifyFamily)
 export class AcceptInvitationController {
   constructor(private readonly invitations: FamilyInvitationsService) {}
 

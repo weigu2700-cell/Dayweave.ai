@@ -10,13 +10,16 @@ import {
   Patch,
   Post,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { CurrentUserId } from '../../auth/current-user-id.decorator.js';
+import { NotifyFamily } from '../core/family-changes.js';
 import { SessionGuard } from '../../auth/session.guard.js';
 import { FamilyMembersService } from './family-members.service.js';
 
 @Controller('families/:familyId/members')
 @UseGuards(SessionGuard)
+@UseInterceptors(NotifyFamily)
 export class FamilyMembersController {
   constructor(private readonly members: FamilyMembersService) {}
 
