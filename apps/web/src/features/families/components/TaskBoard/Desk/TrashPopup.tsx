@@ -1,4 +1,4 @@
-import { needsFamilyAccessCheck } from "../../api/access";
+import { needsFamilyAccessCheck } from "../../../api/access";
 import type { Message } from "@/lib/i18n/messages";
 import { useText } from "@/lib/i18n/language";
 import { Dialog } from "@base-ui/react/dialog";
@@ -6,8 +6,8 @@ import type { TrashedTask } from "@dayweave/contracts";
 import { ConfirmAction } from "@dayweave/ui/web/confirm-action";
 import { CalendarDays, Clock3, Trash2, UserRound, X } from "lucide-react";
 import { useEffect, useEffectEvent, useReducer, useState } from "react";
-import type { Person, TaskTrash } from "../types";
-import motion from "../shared/motion.module.css";
+import type { Person, TaskTrash } from "./types";
+import motion from "./shared/motion.module.css";
 
 type Props = { trash: TaskTrash; busy: boolean; people: Person[] };
 

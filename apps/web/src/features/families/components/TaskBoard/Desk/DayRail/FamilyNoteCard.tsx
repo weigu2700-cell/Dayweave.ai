@@ -4,8 +4,8 @@ import { familyNoteUpdateSchema, type FamilyNote } from "@dayweave/contracts";
 import { AgentIcon } from "@dayweave/ui/web/agent-icon";
 import { RefreshCw } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { SyncNote } from "../../api/note";
-import { Avatar } from "../shared/avatar";
+import type { SyncNote } from "../../../../api/note";
+import { Avatar } from "../shared/Avatar";
 import type { Person } from "../types";
 import styles from "@/components/desk/day-rail.module.css";
 

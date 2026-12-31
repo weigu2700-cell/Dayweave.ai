@@ -1,7 +1,7 @@
 import { LanguagePicker, useText } from "@/lib/i18n/language";
 import { ChevronDown, PanelLeft } from "lucide-react";
-import { Avatar } from "../shared/avatar";
-import type { Person } from "../types";
+import { Avatar } from "./shared/Avatar";
+import type { Person } from "./types";
 
 type HeaderProps = {
   demo: boolean;

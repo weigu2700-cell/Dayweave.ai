@@ -1,5 +1,5 @@
 import type { FamilyTask, TaskDraft } from "@dayweave/contracts";
-import type { TaskSuggestion, useTaskBoard } from "../hooks/use-task-board";
+import type { TaskSuggestion, useTaskBoard } from "../../../hooks/use-task-board";
 
 export type TaskTrash = ReturnType<typeof useTaskBoard>["actions"]["trash"];
 export type Category = TaskDraft["category"];

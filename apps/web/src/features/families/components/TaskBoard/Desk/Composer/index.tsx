@@ -11,10 +11,10 @@ import { TaskFields } from "@dayweave/ui/web/task-fields";
 import { CalendarDays, Check, LoaderCircle, Plus, RotateCw, Undo2 } from "lucide-react";
 import { type SetStateAction, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Category, Person } from "../types";
-import { isGenerateKey } from "../shared/generate-key";
-import { rotationIssue } from "./rotation-picker";
-import { WeeklyField } from "./weekly-field";
-import styles from "./composer.module.css";
+import { isGenerateKey } from "../shared/generateKey";
+import { rotationIssue } from "./RotationPicker";
+import { WeeklyField } from "./WeeklyField";
+import styles from "./index.module.css";
 import motion from "../shared/motion.module.css";
 
 export type Seed = { text: string; category: Category; date: string | null };

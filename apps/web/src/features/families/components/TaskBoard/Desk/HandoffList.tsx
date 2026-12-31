@@ -1,8 +1,8 @@
 import { useText } from "@/lib/i18n/language";
 import { CalendarCheck, ChevronRight } from "lucide-react";
-import { Avatar } from "../shared/avatar";
-import motion from "../shared/motion.module.css";
-import type { Item } from "../types";
+import { Avatar } from "./shared/Avatar";
+import motion from "./shared/motion.module.css";
+import type { Item } from "./types";
 
 type Props = { items: Item[]; viewer: string; busy: boolean; inspect: (item: Item) => void };
 

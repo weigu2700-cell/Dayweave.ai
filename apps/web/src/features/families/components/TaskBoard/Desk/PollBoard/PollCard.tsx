@@ -6,7 +6,7 @@ import { CalendarDays, Check } from "lucide-react";
 import { formatCalendarDay } from "@/lib/i18n/calendar-day";
 import { useText } from "@/lib/i18n/language";
 import motion from "../shared/motion.module.css";
-import { PollSchedulePanel, type Scheduling } from "./poll-schedule";
+import { PollSchedulePanel, type Scheduling } from "./PollSchedulePanel";
 
 type Props = Scheduling & {
   poll: FamilyPoll;

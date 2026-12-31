@@ -4,7 +4,7 @@ import type { TaskEdit } from "@dayweave/contracts";
 import { AgentIcon } from "@dayweave/ui/web/agent-icon";
 import { LoaderCircle, Undo2 } from "lucide-react";
 import { useState } from "react";
-import { isGenerateKey } from "../shared/generate-key";
+import { isGenerateKey } from "../shared/generateKey";
 import type { SuggestEdit } from "../types";
 
 const action = "flex min-h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium";

@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useText } from "@/lib/i18n/language";
-import { Desk } from "@/features/families/desk/desk";
-import type { Item, Person } from "@/features/families/desk/types";
+import { Desk } from "@/features/families/components/TaskBoard/Desk";
+import type { Item, Person } from "@/features/families/components/TaskBoard/Desk/types";
 import album from "./album.webp";
 
 const today = "2026-12-30";
