@@ -11,7 +11,7 @@ import { useSessionState } from "../hooks/useSessionState";
 const SessionContext = createContext<ReturnType<typeof useSessionState> | null>(null);
 
 const Preview = process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_DESK_PREVIEW === "1"
-  ? dynamic(() => import("../../../../e2e/fixtures/desk-preview").then((module) => module.Preview))
+  ? dynamic(() => import("../../../../test/fixtures/desk-preview").then((module) => module.Preview))
   : null;
 
 export function SessionProvider({ children }: { children: ReactNode }) {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { z } from "zod";
-import { ApiError, request } from "../src/lib/api/client.ts";
+import { ApiError, request } from "../../src/lib/api/client.ts";
 
 test("对象参数保留本机请求限制，并返回校验转换后的数据", async (t) => {
   t.mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {

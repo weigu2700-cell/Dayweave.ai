@@ -7,8 +7,9 @@
     "build": "next build",
     "start": "next start --port 3000",
     "lint": "eslint",
-    "test": "node --test test/*.test.mts",
-    "test:browser": "playwright test",
+    "test": "node --test test/unit/*.test.mts",
+    "test:browser": "playwright test --config test/playwright.config.ts",
+    "test:preview": "playwright test --config test/playwright.preview.config.ts",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {

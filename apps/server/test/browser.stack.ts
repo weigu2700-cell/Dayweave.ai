@@ -10,7 +10,7 @@ it('runs Playwright against the isolated HTTP application', () =>
     await app.listen(0, '127.0.0.1');
     const api = await app.getUrl();
     const { PATH, HOME, TMPDIR, CI } = process.env;
-    const args = ['run', 'playwright', 'test', '--config', 'playwright.stack.config.ts'];
+    const args = ['run', 'playwright', 'test', '--config', 'test/playwright.stack.config.ts'];
     const child = spawn('bun', args, {
       cwd: '../web',
       stdio: 'inherit',

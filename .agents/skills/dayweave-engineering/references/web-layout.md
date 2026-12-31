@@ -21,4 +21,4 @@
 
 ## 迁移验收
 
-检查同一路径上的并行业务改动。大小写重命名在 macOS 上经临时路径执行 git mv。同步检查绝对别名、相对路径、样式、测试夹具、预览入口和文档链接。用 git diff HEAD -M 和 git status --short -uall 核查新增、删除与重命名。新增目录规范要补 test/structure.test.mts，修改依赖方向要补 test/boundaries.test.mts 的允许和禁止用例。执行 Web 类型检查、lint、单测和根目录 bun run check。报告真实入口链、未验证范围和并行分支的迁移影响。
+检查同一路径上的并行业务改动。大小写重命名在 macOS 上经临时路径执行 git mv。同步检查绝对别名、相对路径、样式、测试夹具、预览入口和文档链接。用 git diff HEAD -M 和 git status --short -uall 核查新增、删除与重命名。新增目录规范要补 test/unit/structure.test.mts，修改依赖方向要补 test/unit/boundaries.test.mts 的允许和禁止用例。执行 Web 类型检查、lint、单测和根目录 bun run check。报告真实入口链、未验证范围和并行分支的迁移影响。

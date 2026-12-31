@@ -78,14 +78,11 @@
 
 移除、退出和撤销共用基于 Base UI 的确认框，采用 shadcn/ui 的组合方式。打开时优先聚焦取消，按 Esc 可关闭。AutoAnimate 用于有效邀请摘要和家庭记事行的新增和位置变化。面板关闭时立即停止接收操作。桌面过渡和列表动效遵循系统的减少动态效果偏好。明文邀请码、会话和家庭容器不参与退场动画。
 
-## 浏览器回归
+## Web 测试
 
-在仓库根目录运行 `bun run test:e2e`。需要 Google Chrome、空闲的回环端口 4300 和[测试数据库](../../docs/development.zh-CN.md#本地验收)。CI 的 Server 任务使用临时 PostgreSQL 实例执行同一命令。Playwright 自动启动 Web 生产构建，两套测试依次运行。
+测试和 Playwright 配置统一放在 [test/](test/README.md)。按运行环境分为单测、模拟接口浏览器测试、真实全栈测试和演示页测试。目录说明中列出了各组的运行命令和环境要求。
 
-- `e2e/` 模拟 HTTP 响应，覆盖路由、窄屏和请求竞态。单独运行时执行 `bun run build:web` 和 `bun run --filter @dayweave/web test:browser`，无需数据库。
-- `stack/` 通过真实 HTTP 访问随机回环端口上的 NestJS。浏览器保留本机联调来源，只改写请求目标。服务端在测试库中创建临时 schema 并执行迁移，验证码写入临时收件箱。测试结束后关闭应用并清理数据。已有当前 Web 构建时，可单独运行 `bun run --filter @dayweave/server test:stack`。
-
-新增全栈用例放在 `stack/`，同一轮共用一个 schema，每个账号使用不同的 `.test` 邮箱。不要记录验证码、邀请码或会话令牌。
+在仓库根目录执行 `bun run test:e2e` 可构建 Web 并运行模拟接口和全栈回归。CI 的 Server 任务使用临时 PostgreSQL 实例执行同一命令。
 
 浏览器回归覆盖登录和刷新、跨家庭导航、后退清除邀请码、旧页面 401、写入后断网和两个账号交替退出。还覆盖窄屏登录、同名家庭、成员编辑、危险操作确认和邀请码清理。
 
