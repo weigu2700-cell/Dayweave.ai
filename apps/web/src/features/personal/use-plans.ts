@@ -3,6 +3,7 @@ import type { PersonalPlan, PlanSharing } from "@dayweave/contracts/personal-pla
 import { useRequiredSession } from "@/features/auth/session/session-provider";
 import { ApiError } from "@/lib/http/client";
 import type { Message } from "@/lib/i18n/messages";
+import { usePageActivity } from "@/lib/hooks/use-page-activity";
 import { getPlans } from "./api";
 
 export function usePlans() {
@@ -62,29 +63,23 @@ export function usePlans() {
     }
   }
 
-  const sync = useEffectEvent(async (signal: AbortSignal) => {
+  usePageActivity((signal) => {
     if (document.hidden) {
       hideShares();
     } else if (!busy || pending.current) {
-      await refresh(signal);
+      void refresh(signal);
+    }
+  }, true);
+
+  const poll = useEffectEvent((signal: AbortSignal) => {
+    if (!document.hidden && (!busy || pending.current)) {
+      void refresh(signal);
     }
   });
 
   useEffect(() => {
     const controller = new AbortController();
-    const options = { signal: controller.signal };
-    const update = () => void sync(controller.signal);
-
-    update();
-    window.addEventListener("focus", update, options);
-    window.addEventListener("pageshow", update, options);
-    document.addEventListener("visibilitychange", update, options);
-
-    const timer = window.setInterval(() => {
-      if (!document.hidden) {
-        update();
-      }
-    }, 30000);
+    const timer = window.setInterval(() => poll(controller.signal), 30000);
 
     return () => {
       controller.abort();

@@ -1407,3 +1407,90 @@ test("轮值成员离组后保留草稿，切换语言、改回固定负责人�
   await page.getByLabel("Assignee", { exact: true }).selectOption(first.memberId);
   await expect(button(page, "Add 3 tasks")).toBeVisible();
 });
+
+test("个人空间拒绝迟到的旧列表，同时保留旧请求的会话过期信号", async ({ page }) => {
+  const path = api + "/plan-shares";
+  const plan = { planId: randomUUID(), title: "练琴", date: null, time: null, completed: false, version: 1, trashedAt: null };
+  const snapshot = { plans: [{ ...plan, grants: [] }], people: [], received: [] };
+  const saved = { ...plan, version: 2, completed: true };
+  let current = snapshot;
+
+  await page.route(path, (route) => route.fulfill({ json: current }));
+
+  await page.route(api + "/personal-plans/" + plan.planId, (route) => {
+    current = { ...snapshot, plans: [{ ...saved, grants: [] }] };
+    return route.fulfill({ json: saved });
+  });
+
+  await page.addInitScript((value) => sessionStorage.setItem("dayweave.session", value), token);
+  await page.goto("/personal");
+  const box = page.getByRole("checkbox", { name: plan.title });
+  await expect(box).toBeVisible();
+
+  const stale = Promise.withResolvers<void>();
+  const expired = Promise.withResolvers<void>();
+  const refresh = button(page, "刷新列表");
+
+  for (const gate of [expired, stale]) {
+    await page.route(path, async (route) => {
+      await gate.promise;
+      await route.fulfill(gate === stale ? { json: snapshot } : { status: 401 });
+    }, { times: 1 });
+
+    const started = page.waitForRequest(path);
+    await refresh.click();
+    await started;
+  }
+
+  await box.click();
+  await expect(box).toBeChecked();
+  await expect(box).toBeEnabled();
+  const delivered = page.waitForResponse(path);
+  stale.resolve();
+  await (await delivered).finished();
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect(box).toBeChecked();
+  expired.resolve();
+  await expect(page).toHaveURL("/login");
+});
+
+test("个人计划写入冲突不自动重试，恢复页面时重新读取并清除提示", async ({ page }) => {
+  const path = api + "/plan-shares";
+  const plan = { planId: randomUUID(), title: "买书", date: null, time: null, completed: false, version: 1, trashedAt: null };
+  let writes = 0;
+  let changed = false;
+
+  await page.route(path, (route) => route.fulfill({
+    json: { plans: [{ ...plan, grants: [], completed: changed, version: changed ? 2 : 1 }], people: [], received: [] },
+  }));
+
+  await page.route(api + "/personal-plans/" + plan.planId, (route) => {
+    writes++;
+    return route.fulfill({ status: 409 });
+  });
+
+  await page.addInitScript((value) => sessionStorage.setItem("dayweave.session", value), token);
+  await page.goto("/personal");
+  const box = page.getByRole("checkbox", { name: plan.title });
+  await box.click();
+  const alert = page.getByRole("main").getByRole("alert");
+  await expect(alert).toContainText("计划已变更");
+  await expect(box).not.toBeChecked();
+  const resume = Promise.withResolvers<void>();
+
+  await page.route(path, async (route) => {
+    await resume.promise;
+    await route.fallback();
+  });
+
+  const started = page.waitForRequest(path);
+  await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+  await started;
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect(alert).toContainText("计划已变更");
+  changed = true;
+  resume.resolve();
+  await expect(box).toBeChecked();
+  await expect(alert).toHaveCount(0);
+  expect(writes).toBe(1);
+});
