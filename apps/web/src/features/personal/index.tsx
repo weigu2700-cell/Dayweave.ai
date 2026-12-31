@@ -3,25 +3,25 @@
 import { Month } from "@/components/desk/month";
 import styles from "@/components/desk/desk.module.css";
 import { useLocalDay } from "@/lib/use-local-day";
-import { PlanNavigation } from "./plan-navigation";
-import { planViews, type Selection } from "./plan-views";
+import { PlanNavigation } from "./components/PlanNavigation";
+import { planViews, type Selection } from "./utils/planViews";
 import { useRequiredSession } from "@/features/auth/session/session-provider";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { LockKeyhole, PanelLeft, RefreshCw, X } from "lucide-react";
 import type { PersonalPlan, ShareChange } from "@dayweave/contracts/personal-plans";
-import { PlanSummary } from "./plan-summary";
-import { PlanList } from "./plan-list";
+import { PlanSummary } from "./components/PlanSummary";
+import { PlanList } from "./components/PlanList";
 import { Completion } from "@/components/completion";
 import { LanguagePicker, useText } from "@/lib/i18n/language";
-import { sharePlan } from "./api";
-import { PlanForm } from "./plan-form";
-import { PlanTrash } from "./plan-trash";
-import { SharePanel } from "./share-panel";
-import { SharedInbox } from "./shared-view";
-import { GoalBoard } from "./goals/goal-board";
-import { useGoals } from "./goals/use-goals";
-import { usePlans } from "./use-plans";
+import { sharePlan } from "./api/plans";
+import { PlanForm } from "./components/PlanForm";
+import { PlanTrash } from "./components/PlanTrash";
+import { SharePanel } from "./components/SharePanel";
+import { SharedInbox } from "./components/SharedInbox";
+import { GoalBoard } from "./components/GoalBoard";
+import { useGoals } from "./hooks/useGoals";
+import { usePlans } from "./hooks/usePlans";
 
 export function PersonalSpace({ familyEntry }: { familyEntry: React.ReactNode }) {
   const { t, locale } = useText();

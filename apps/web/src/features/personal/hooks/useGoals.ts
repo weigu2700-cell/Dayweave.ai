@@ -1,11 +1,10 @@
-import { personalGoal, type NewGoal, type PersonalGoal } from "@dayweave/contracts/personal-goals";
+import type { PersonalGoal } from "@dayweave/contracts/personal-goals";
 import { useRef, useState } from "react";
 import { useRequiredSession } from "@/features/auth/session/session-provider";
 import { usePageActivity } from "@/lib/hooks/use-page-activity";
-import { ApiError, request } from "@/lib/http/client";
+import { ApiError } from "@/lib/http/client";
 import type { Message } from "@/lib/i18n/messages";
-
-const path = "personal-goals";
+import { getGoals, saveGoal, type GoalDraft } from "../api/goals";
 
 export function useGoals() {
   const { token, onExpired } = useRequiredSession();
@@ -23,7 +22,7 @@ export function useGoals() {
     const id = ++generation.current;
 
     try {
-      const list = await request(path, { token, schema: personalGoal.array() });
+      const list = await getGoals(token);
 
       if (id === generation.current) {
         setGoals(list);
@@ -44,7 +43,7 @@ export function useGoals() {
     }
   }, { initialAndPageShow: true });
 
-  async function save(draft: NewGoal | { goalId: string; version: number; completedMinutes: number }) {
+  async function save(draft: GoalDraft) {
     if (writing.current) {
       return false;
     }
@@ -55,11 +54,7 @@ export function useGoals() {
     setError(undefined);
 
     try {
-      const result = "version" in draft
-        ? await request(path + "/" + draft.goalId, {
-          token, method: "PATCH", schema: personalGoal, body: { version: draft.version, completedMinutes: draft.completedMinutes },
-        })
-        : await request(path, { token, method: "POST", schema: personalGoal, body: draft });
+      const result = await saveGoal(token, draft);
 
       setGoals((current) => {
         const list = current ?? [];

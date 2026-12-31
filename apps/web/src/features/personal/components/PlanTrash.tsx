@@ -4,10 +4,10 @@ import type { PersonalPlan } from "@dayweave/contracts/personal-plans";
 import { useText } from "@/lib/i18n/language";
 import { usePageActivity } from "@/lib/hooks/use-page-activity";
 import { ApiError } from "@/lib/http/client";
-import { changePlan, getTrash } from "./api";
-import type { usePlans } from "./use-plans";
+import { changePlan, getTrash } from "../api/plans";
+import type { PlanState } from "../hooks/usePlans";
 
-export function PlanTrash({ state }: { state: ReturnType<typeof usePlans> }) {
+export function PlanTrash({ state }: { state: PlanState }) {
   const { t, locale } = useText();
   const { token, save, busy } = state;
   const [rows, setRows] = useState<Awaited<ReturnType<typeof getTrash>> | "failed">();

@@ -25,7 +25,18 @@ const deskSections = [
 ];
 
 const familyHooks = "src/features/families/hooks";
+const personal = "src/features/personal";
 const zones = [
+  { target: "src/app", from: personal, except: ["index.tsx"] },
+  { target: `${personal}/api`, from: personal, except: ["api"] },
+  { target: `${personal}/utils`, from: personal, except: ["utils"] },
+  { target: `${personal}/hooks`, from: personal, except: ["api", "hooks", "utils"] },
+  { target: `${personal}/components`, from: `${personal}/index.tsx` },
+  ...["GoalBoard", "PlanList"].map((section) => ({
+    target: [`${personal}/index.tsx`, `${personal}/components/*.tsx`, `${personal}/components/!(${section})/**`],
+    from: `${personal}/components/${section}`,
+    except: ["index.tsx"],
+  })),
   {
     target: familyHooks,
     from: "src/features/families/navigation",
