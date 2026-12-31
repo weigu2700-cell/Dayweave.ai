@@ -1,3 +1,5 @@
+import { needsFamilyAccessCheck } from "../src/features/families/api/access.ts";
+import { ApiError } from "../src/lib/http/client.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
@@ -82,4 +84,14 @@ test("成员在加载过程中退出再加入时拒绝使用过期身份", async
   const responses = [[previous], previous, [owner, rejoined]];
   t.mock.method(globalThis, "fetch", async () => Response.json(responses.shift()));
   await assert.rejects(overview("token", family.familyId, true), /家庭成员身份已变化/);
+});
+
+test("只有家庭访问相关的 API 错误需要重新核权", () => {
+  for (const status of [401, 403, 404]) {
+    assert.ok(needsFamilyAccessCheck(new ApiError(status)));
+  }
+
+  for (const error of [new ApiError(0), new ApiError(409), new ApiError(500), { status: 401 }, null]) {
+    assert.equal(needsFamilyAccessCheck(error), false);
+  }
 });

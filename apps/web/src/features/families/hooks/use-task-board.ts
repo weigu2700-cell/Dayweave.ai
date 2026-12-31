@@ -1,3 +1,4 @@
+import { needsFamilyAccessCheck } from "../api/access";
 import type { Message } from "@/lib/i18n/messages";
 import {
   editableTask,
@@ -76,7 +77,7 @@ export function useTaskBoard(
       } catch (error) {
         if (error instanceof ApiError && [400, 409].includes(error.status)) {
           result = error.status === 409 ? "saveConflict" : "invalidTask";
-        } else if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
+        } else if (needsFamilyAccessCheck(error)) {
           throw error;
         }
       }
