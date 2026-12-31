@@ -157,6 +157,7 @@ test("两次安排单独改到同一天后，只有一起改到新时间才互�
   await createHome(page);
   await button(page, "添加孩子记事").click();
   await page.getByLabel("记事标题").fill("上课");
+  await expect(page.getByLabel("安排日期")).not.toHaveValue("");
   const firstDate = await page.getByLabel("安排日期").inputValue();
   await page.getByLabel("安排时间").fill("08:30");
   await page.getByLabel("负责人", { exact: true }).selectOption({ label: "小雨（我）" });

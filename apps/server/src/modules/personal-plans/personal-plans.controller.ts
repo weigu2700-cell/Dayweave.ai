@@ -1,6 +1,22 @@
-import { changePersonalPlan, createPersonalPlan, personalPlanId } from '@dayweave/contracts/personal-plans';
-import { BadRequestException, Controller, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
-import { type AuthenticatedRequest, SessionGuard } from '../auth/session.guard.js';
+import {
+  changePersonalPlan,
+  createPersonalPlan,
+  personalPlanId,
+} from '@dayweave/contracts/personal-plans';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  type AuthenticatedRequest,
+  SessionGuard,
+} from '../auth/session.guard.js';
 import { PersonalPlansService } from './personal-plans.service.js';
 
 @Controller('personal-plans')
@@ -11,6 +27,11 @@ export class PersonalPlansController {
   @Get()
   list(@Req() req: AuthenticatedRequest) {
     return this.plans.list(req.session.userId);
+  }
+
+  @Get('trash')
+  trash(@Req() req: AuthenticatedRequest) {
+    return this.plans.list(req.session.userId, true);
   }
 
   @Post()
@@ -33,6 +54,6 @@ export class PersonalPlansController {
       throw new BadRequestException();
     }
 
-    return this.plans.setCompleted(req.session.userId, id.data, change.data.completed);
+    return this.plans.change(req.session.userId, id.data, change.data);
   }
 }
