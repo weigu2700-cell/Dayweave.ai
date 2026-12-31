@@ -44,11 +44,23 @@
 
 ## 目录与依赖
 
+先看 URL 对应的 `src/app/**/page.tsx`，再进入实际渲染的 `src/features/<业务>/index.tsx`。从页面向外查看所在目录和父目录的 `layout.tsx`。在目录入口可以直接阅读 JSX，查看使用的 Hook 和子组件。详见[项目 Web 目录规范](../../.agents/skills/dayweave-engineering/references/web-layout.md)。
+
+| 路径 | 源码阅读顺序（相对 src/features） |
+| --- | --- |
+| /login | [auth/index.tsx](src/features/auth/index.tsx) → components/LoginPostcard.tsx |
+| /personal | [personal/index.tsx](src/features/personal/index.tsx) → components/goal/GoalBoard/index.tsx → GoalForm.tsx |
+| /families、/families/[familyId] | [families/index.tsx](src/features/families/index.tsx) → components/workspace/index.tsx 与 components/task/index.tsx |
+| /families/[familyId]/members | [families/pages/FamilyMembers.tsx](src/features/families/pages/FamilyMembers.tsx) → [members/index.tsx](src/features/members/index.tsx) |
+| /families/[familyId]/invitations | [families/pages/FamilyInvitations.tsx](src/features/families/pages/FamilyInvitations.tsx) → [invitations/index.tsx](src/features/invitations/index.tsx) |
+
 | 目录                                               | 责任                                                                                                                                                  |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/app`                                          | Next.js 路由、布局、页面组装、全局样式与元数据。页面默认使用服务端组件。                                                                              |
+| `src/features/personal` | `components/plan` 管计划，`goal` 管目标，`sharing` 管分享与收件箱。 |
+| `src/components`、`src/lib/hooks` | Web 跨业务组件和公共 Hook，禁止反向依赖 features。 |
 | `src/features/auth`                                | 验证码登录、标签页会话、退出与受保护布局。服务端始终负责实际鉴权。                                                                                    |
-| `src/features/families`                            | `pages` 组装各页面，`workspace` 管家庭上下文和切换控件，`navigation` 管跨页提示和导航。`hooks` 管工作区加载、记事请求及撤销状态，`api` 对接共享契约。 |
+| `src/features/families`                            | `pages` 组装次级页面，`components/workspace` 管家庭上下文和导航，`components/task` 管桌面。`hooks` 管工作区加载、记事请求及撤销状态，`api` 对接共享契约。 |
 | `src/features/members`、`src/features/invitations` | 各自的请求、界面和操作。权限提示仅用于控制界面。                                                                                                      |
 | `@dayweave/ui/web/*`                               | 跨页面复用的品牌标识、头像、勾选和确认框。不得依赖业务模块或路由。                                                                                    |
 | `src/lib/i18n`                                     | 语言检测、浏览器偏好、双语词表和语言菜单。                                                                                                            |
