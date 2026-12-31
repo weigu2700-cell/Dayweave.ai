@@ -1,4 +1,4 @@
-import type { CreateTaskRequest, FamilyTask, TaskTrashChange } from '@dayweave/contracts';
+import type { CreateTaskRequest, FamilyTask, TaskTrashChange, WeeklyTimeChange } from '@dayweave/contracts';
 import type { UserId } from '@dayweave/contracts/identifiers';
 import {
   BadRequestException,
@@ -65,6 +65,18 @@ export class FamilyTasksService {
     }
 
     return task;
+  }
+
+  setWeeklyTime(userId: UserId, family: string, changes: WeeklyTimeChange) {
+    return this.members.withMember(userId, family, async (tx, id) => {
+      const saved = await tx.tasks.setWeeklyTime(id, changes);
+
+      if (!saved) {
+        throw new ConflictException();
+      }
+
+      return saved;
+    });
   }
 
   setStep(

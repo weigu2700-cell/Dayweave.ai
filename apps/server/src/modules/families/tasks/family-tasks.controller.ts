@@ -3,6 +3,7 @@ import {
   taskAssignmentSchema,
   taskTrashChangeSchema,
   taskChangeSchema,
+  weeklyTimeSchema,
   taskStepChangeSchema,
 } from '@dayweave/contracts';
 import {
@@ -84,6 +85,17 @@ export class FamilyTasksController {
       stepId.toLowerCase(),
       change.data.done,
     );
+  }
+
+  @Patch('weekly-time')
+  setWeeklyTime(@Req() req: AuthenticatedRequest, @Param('familyId') family: string) {
+    const changes = weeklyTimeSchema.safeParse(req.body);
+
+    if (!changes.success) {
+      throw new BadRequestException();
+    }
+
+    return this.tasks.setWeeklyTime(req.session.userId, family, changes.data);
   }
 
   @Patch(':taskId')

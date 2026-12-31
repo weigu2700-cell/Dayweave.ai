@@ -45,7 +45,9 @@ export function TaskBoard({ family, token, members: initialMembers, run, busy, t
       controls={renderControls(true)}
       undo={undo && (
         <div className="flex items-center gap-3 rounded-lg border border-blue-100 bg-white px-3 py-2 text-sm shadow-md">
-          <span className="max-w-52 truncate">{t("edited", { title: undo.title })}</span>
+          <span className="max-w-52 truncate">
+            {typeof undo.label === "number" ? t("weeklyEdited", { count: undo.label }) : t("edited", { title: undo.label })}
+          </span>
           {undo.error ? <span role="alert">{t(undo.error)}</span> : (
             <button disabled={busy} className="text-blue-600" onClick={undo.revert}>{t("undo")}</button>
           )}

@@ -1,6 +1,8 @@
 import type { TaskSchedule } from "@dayweave/contracts";
 import { TaskField, TaskInput } from "./task-field";
 
+export { TaskInput } from "./task-field";
+
 type FieldsProps = {
   labels: { date: string; time: string; scheduleDate: string; scheduleTime: string };
   value: { date: string | null; time?: string | null };

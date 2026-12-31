@@ -7,6 +7,7 @@ import {
   type FamilyTask,
   type TaskAdjustment,
   type TaskEdit,
+  type WeeklyTimeChange,
 } from "@dayweave/contracts";
 import { matchTransfer, prepareDraftInput } from "@dayweave/contracts/draft-assignee";
 import { localDay } from "@dayweave/contracts/days";
@@ -19,6 +20,12 @@ import type { useWorkspace } from "./use-workspace";
 
 export type TaskSuggestion = TaskAdjustment & { assigneeId: TaskEdit["assigneeId"] | undefined };
 
+type Undo = { task: FamilyTask; previous: TaskEdit } | { weekly: WeeklyTimeChange };
+
+function undoIds(undo: Undo) {
+  return "weekly" in undo ? undo.weekly.map(({ taskId }) => taskId) : [undo.task.taskId];
+}
+
 export function useTaskBoard(
   token: string,
   family: FamilySummary,
@@ -29,7 +36,7 @@ export function useTaskBoard(
   const api = taskApi(token, family.familyId);
   const deny = (error: ApiError) => run(() => Promise.reject(error));
   const [tasks, setTasks] = useState<FamilyTask[]>();
-  const [undo, setUndo] = useState<{ task: FamilyTask; previous: TaskEdit }>();
+  const [undo, setUndo] = useState<Undo>();
   const [undoError, setUndoError] = useState<Message | "">("");
   const [failed, setFailed] = useState(false);
   const initialLoad = useRef<Promise<void> | null>(null);
@@ -144,6 +151,39 @@ export function useTaskBoard(
     return message;
   }
 
+  function retime(selected: FamilyTask[], time: string | null) {
+    const changes = selected.map(({ taskId, version }) => ({ taskId, version, time }));
+    const before = new Map(selected.map(({ taskId, time }) => [taskId, time ?? null]));
+    return applyTimes(changes, before);
+  }
+
+  async function applyTimes(changes: WeeklyTimeChange, before?: Map<string, string | null>) {
+    let message: Message | "" = "editFailed";
+
+    await run(async () => {
+      try {
+        const saved = await api.retime(changes);
+        setTasks((items) => items?.map((item) => saved.get(item.taskId) ?? item));
+        // 各次原钟点可以不同。撤销只按本次保存后的版本回写，避免覆盖后续编辑。
+        const previous = before && Array.from(saved.values(), ({ taskId, version }) => ({
+          taskId, version, time: before.get(taskId) ?? null,
+        }));
+        setUndo(previous ? { weekly: previous } : undefined);
+        setUndoError("");
+        message = "";
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 409)) {
+          throw error;
+        }
+
+        setTasks(await api.list());
+        message = before ? "weeklyConflict" : "undoFailed";
+      }
+    });
+
+    return message;
+  }
+
   async function update(request: () => Promise<FamilyTask>) {
     await run(async () => {
       try {
@@ -179,7 +219,7 @@ export function useTaskBoard(
           return trashed ? rest : [saved, ...rest];
         });
 
-        setUndo((previous) => previous?.task.taskId === saved.taskId ? undefined : previous);
+        setUndo((previous) => previous && undoIds(previous).includes(saved.taskId) ? undefined : previous);
         failure = "";
       } catch (error) {
         if (!(error instanceof ApiError && [404, 409].includes(error.status))) {
@@ -197,17 +237,21 @@ export function useTaskBoard(
 
   async function revert() {
     if (undo) {
-      setUndoError(await edit(undo.task, undo.previous, true));
+      setUndoError("weekly" in undo ? await applyTimes(undo.weekly) : await edit(undo.task, undo.previous, true));
     }
   }
 
+  const visibleUndo = undo && undoIds(undo).every((id) => tasks?.some((task) => task.taskId === id)) ? undo : undefined;
   return {
     tasks,
     members,
     stale: sync.stale,
     failed,
     load,
-    actions: { note, save, generate, suggest, edit, change, step, trash: { list: api.trash, move, deny, members } },
-    undo: undo && tasks?.some((task) => task.taskId === undo.task.taskId) && { title: undo.task.title, error: undoError, revert, dismiss: () => setUndo(undefined) },
+    actions: { note, save, generate, suggest, edit, retime, change, step, trash: { list: api.trash, move, deny, members } },
+    undo: visibleUndo && {
+      label: "weekly" in visibleUndo ? visibleUndo.weekly.length : visibleUndo.task.title,
+      error: undoError, revert, dismiss: () => setUndo(undefined),
+    },
   };
 }

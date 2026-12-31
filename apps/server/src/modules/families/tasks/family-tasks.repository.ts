@@ -5,10 +5,11 @@ import {
   weeklyDates,
   type CreateTaskRequest,
   type FamilyTask,
+  type WeeklyTimeChange,
   type TaskTrashChange,
 } from '@dayweave/contracts';
 import type { FamilyId, MemberId, UserId } from '@dayweave/contracts/identifiers';
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { TaskChange } from '../persistence/family-unit-of-work.js';
 import { familyTasks as tasks } from '../../../database/schema/families.js';
@@ -181,6 +182,43 @@ export class DrizzleTasksRepository {
       isNull(tasks.deletedAt),
     ));
     return series.length === input.weeklyCount ? series.sort(byOccurrence) : undefined;
+  }
+
+  async setWeeklyTime(familyId: FamilyId, changes: WeeklyTimeChange) {
+    const versions = new Map(changes.map(({ taskId, version }) => [taskId, version]));
+    const target = and(
+      eq(tasks.familyId, familyId),
+      inArray(tasks.taskId, [...versions.keys()]),
+      isNull(tasks.deletedAt),
+      isNotNull(tasks.date),
+      eq(tasks.completed, false),
+    );
+    // 完成状态不推进编辑版本。等待行锁后，仍需核对全部目标是否可改。
+    const rows = await this.db
+      .select({ id: tasks.taskId, version: tasks.version, weekly: tasks.weekly })
+      .from(tasks)
+      .where(target)
+      .orderBy(tasks.taskId)
+      .for('update');
+    const seriesId = rows[0]?.weekly?.seriesId;
+
+    if (!seriesId || rows.length !== changes.length || rows.some((row) =>
+      row.weekly?.seriesId !== seriesId || versions.get(row.id) !== row.version
+    )) {
+      return;
+    }
+
+    const times = changes.map(({ taskId, time }) => sql`when ${taskId} then ${time}`);
+    const saved = await this.db
+      .update(tasks)
+      .set({
+        time: sql`case ${tasks.taskId} ${sql.join(times, sql` `)} end`,
+        version: sql`${tasks.version} + 1`,
+        removedSteps: [],
+      })
+      .where(target)
+      .returning(summary);
+    return saved.sort(byOccurrence);
   }
 
   async setStep(familyId: FamilyId, taskId: string, stepId: string, done: boolean) {
