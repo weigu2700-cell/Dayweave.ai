@@ -1,11 +1,13 @@
 @reference "tailwindcss";
 
 .popup {
-  @apply fixed top-1/2 left-1/2 z-30 flex max-h-[90dvh] w-[min(94vw,552px)] -translate-1/2 flex-col;
+  @apply fixed top-1/2 left-1/2 z-30 flex max-h-[90dvh] w-[min(94vw,600px)] -translate-1/2 flex-col;
   @apply overflow-hidden rounded-[18px] bg-white text-[#252932] shadow-[0_22px_80px_#17244b2b,0_3px_14px_#17244b0d];
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 .popup :focus-visible { outline-color: #4779ee; }
+.popup input[data-step]:focus { @apply outline-none ring-2 ring-blue-100; }
+.popup input[data-step][aria-invalid="true"] { @apply border-rose-500 ring-rose-100; }
 .title textarea {
   field-sizing: content;
   @apply -ml-2 max-h-28 min-h-10 min-w-0 flex-1 resize-none rounded-lg border-0 px-2 py-1 text-[21px] font-semibold text-[#20232c];

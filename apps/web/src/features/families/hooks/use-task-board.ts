@@ -102,9 +102,13 @@ export function useTaskBoard(
 
     await run(async () => {
       try {
-        const saved = await api.update(task.taskId, draft);
+        const kept = new Set(draft.steps.map((step) => step.stepId));
+        const removedSteps = (task.steps ?? [])
+          .filter((step) => !kept.has(step.stepId))
+          .map(({ stepId, done }) => ({ stepId, done }));
+        const saved = await api.update(task.taskId, { ...draft, removedSteps });
         replaceTask(saved);
-        const previous = { ...editableTask(task), version: saved.version };
+        const previous: TaskEdit = { ...editableTask(task), version: saved.version, restoreRemoved: true };
         setUndo(reverting ? undefined : { task: saved, previous });
         setUndoError("");
         message = "";

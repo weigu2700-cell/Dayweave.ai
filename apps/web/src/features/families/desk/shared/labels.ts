@@ -28,3 +28,15 @@ export function taskLabels(t: TFunction) {
     memberName: (name: string) => t("memberName", { name }),
   };
 }
+
+export function stepLabels(t: TFunction, limit: number) {
+  return {
+    checklist: t("checklist"),
+    add: t("addItem"),
+    full: t("limit", { limit }),
+    item: (index: number) => t("item", { index }),
+    remove: (index: number) => t("removeItem", { index }),
+    up: (index: number) => t("moveItemUp", { index }),
+    down: (index: number) => t("moveItemDown", { index }),
+  };
+}

@@ -1,0 +1,1 @@
+ALTER TABLE "family_tasks" ADD COLUMN "removed_steps" jsonb DEFAULT '[]'::jsonb NOT NULL;

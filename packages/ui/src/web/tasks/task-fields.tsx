@@ -21,9 +21,9 @@ type TaskFieldsProps = {
     self: string;
     memberName: (name: string) => string;
   };
-  value: CreateTask;
+  value: Omit<CreateTask, "steps">;
   assignees?: { id: string; name: string }[];
-  onChange: (fields: Partial<Omit<CreateTask, "title">>) => void;
+  onChange: (fields: Partial<Omit<CreateTask, "title" | "steps">>) => void;
 };
 
 const categories = taskDraftSchema.shape.category;
@@ -31,7 +31,7 @@ const categories = taskDraftSchema.shape.category;
 export function TaskFields({ labels, value, assignees, onChange }: TaskFieldsProps) {
   const person = assignees?.find(({ id }) => id === value.assigneeId);
   return (
-    <div className="grid grid-cols-[1.28fr_1fr_0.9fr_1.35fr] gap-2.5 max-[560px]:grid-cols-2 @max-[521px]/center:grid-cols-2">
+    <div className="grid grid-cols-[1.28fr_1fr_1.16fr_1.42fr] gap-2.5 max-[620px]:grid-cols-2 @max-[580px]/center:grid-cols-2">
       <ScheduleFields labels={labels} value={value} onChange={({ date, time }) => onChange({ date, time: time ?? undefined })} />
       <TaskField label={labels.category}>
         <span className={`${icon} left-2 w-5`}><i className="size-2 rounded-full" style={{ background: categoryColors[value.category] }} /></span>

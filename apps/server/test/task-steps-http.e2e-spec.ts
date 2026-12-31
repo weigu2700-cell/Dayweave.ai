@@ -111,7 +111,7 @@ it('scopes changes to the requested household and keeps parent status independen
     expect(logs.join('')).not.toContain('燕麦片');
   }));
 
-it('edits a completed task atomically and rejects obsolete edits and checklist resizing', () =>
+it('edits a completed task atomically and rejects obsolete edits and invalid steps', () =>
   withFamilyHttp(async ({ app, owner, ownerId, other, otherId }) => {
     const create = async () =>
       createFamilyResponseSchema.parse((await owner('POST', '/api/families', home)).json());
@@ -126,11 +126,21 @@ it('edits a completed task atomically and rejects obsolete edits and checklist r
     const { token } = await invitations.createInvitation(ownerId, familyId);
     const { memberId: assigneeId } = await invitations.acceptInvitation(otherId, { token, displayName: '小满' });
     const fields = { title: '准备早餐', category: '家务', date: '2028-02-29', time: '07:30', assigneeId };
-    const edit = { ...fields, version: 1, stepTitles: ['  煮燕麦  '] };
+    assert(task.steps?.[0]);
+    const current = { stepId: task.steps[0].stepId, title: '  煮燕麦  ' };
+    const edit = { ...fields, version: 1, steps: [current], removedSteps: [] };
+    const removal = { stepId: current.stepId, done: false };
 
     for (const invalid of [
-      { stepTitles: [] }, { stepTitles: ['甲', '乙'] }, { stepTitles: [' '] },
-      { stepTitles: ['字'.repeat(101)] }, { stepTitles: [{ title: '甲', done: true }] },
+      { steps: undefined, stepTitles: ['旧版'] }, { removedSteps: undefined },
+      { steps: [current, { title: ' ' }] }, { steps: [current, { title: '字'.repeat(101) }] },
+      { steps: [current, { title: '甲', done: true }] }, { steps: [current, current] },
+      { steps: [current, { ...current, stepId: '1' }] },
+      { steps: [current, ...Array.from({ length: 20 }, () => ({ title: '甲' }))] },
+      { steps: [], removedSteps: [removal, removal] }, { removedSteps: [removal] },
+      { steps: [{ ...current, stepId: task.taskId }], removedSteps: [removal] },
+      { removedSteps: [{ stepId: task.taskId, done: false }] },
+      { steps: [{ ...current, done: true }] },
       { title: '' }, { completed: false }, { steps: [] }, { date: null },
     ]) {
       expect((await other('PATCH', target, { ...edit, ...invalid })).statusCode).toBe(400);
@@ -142,13 +152,90 @@ it('edits a completed task atomically and rejects obsolete edits and checklist r
     const changed = await other('PATCH', target, edit);
     expect(changed.statusCode).toBe(200);
     expect(changed.json()).toEqual({
-      ...task, ...fields, completed: true, version: 2, steps: [{ stepId: task.steps?.[0]?.stepId, title: '煮燕麦', done: false }],
+      ...task, ...fields, completed: true, version: 2, steps: [{ stepId: current.stepId, title: '煮燕麦', done: false }],
     });
     expect((await owner('PATCH', target, { ...edit, title: '旧版' })).statusCode).toBe(409);
     expect((await owner('GET', url)).json()).toEqual([changed.json()]);
   }));
 
-it.each(['toggle', 'rename', 'reorder'])('preserves step identity and completion during concurrent %s', (action) =>
+it('reorders, adds and removes steps on a completed task and undoes without losing later checks', () =>
+  withFamilyHttp(async ({ owner }) => {
+    const created = await owner('POST', '/api/families', home);
+    const { familyId } = createFamilyResponseSchema.parse(created.json());
+    const url = `/api/families/${familyId}/tasks`;
+    const fields = { ...draft, time: null, assigneeId: null };
+    const input = { ...fields, steps: ['牛奶', '鸡蛋', '牛奶'] };
+    const task = familyTaskSchema.parse((await owner('POST', url, input)).json());
+    const target = url + '/' + task.taskId;
+    const [first, eggs, last] = task.steps ?? [];
+    assert(first && eggs && last);
+    const original = [first, eggs, last].map(({ stepId, title }) => ({ stepId, title }));
+    const mark = (stepId: string, done: boolean) => owner('PATCH', target + '/steps/' + stepId, { done });
+    await owner('PATCH', target, { completed: true });
+    await mark(eggs.stepId, true);
+    await mark(last.stepId, true);
+    const edit = {
+      ...fields, version: 1,
+      steps: [original[2], { title: '  牛奶  ' }, original[0]],
+      removedSteps: [{ stepId: eggs.stepId, done: true }],
+    };
+    const changed = familyTaskSchema.parse((await owner('PATCH', target, edit)).json());
+    const added = changed.steps?.[1];
+    assert(added);
+    expect(original.map((step) => step.stepId)).not.toContain(added.stepId);
+    expect(changed).toEqual({
+      ...task, version: 2, completed: true,
+      steps: [{ ...last, done: true }, { stepId: added.stepId, title: '牛奶', done: false }, first],
+    });
+    expect((await mark(eggs.stepId, false)).statusCode).toBe(404);
+
+    const undo = {
+      ...fields, version: 2, steps: original, removedSteps: [{ stepId: added.stepId, done: false }],
+    };
+    expect((await owner('PATCH', target, undo)).statusCode).toBe(400);
+    const restore = { ...undo, restoreRemoved: true };
+    await mark(first.stepId, true);
+    await mark(added.stepId, true);
+    expect((await owner('PATCH', target, restore)).statusCode).toBe(409);
+    await mark(added.stepId, false);
+    expect((await owner('PATCH', target, restore)).json()).toEqual({
+      ...task, version: 3, completed: true, steps: original.map((step) => ({ ...step, done: true })),
+    });
+    expect((await owner('PATCH', target, restore)).statusCode).toBe(409);
+  }));
+
+it('rejects IDs from other tasks and from superseded removal snapshots', () =>
+  withFamilyHttp(async ({ owner }) => {
+    const created = await owner('POST', '/api/families', home);
+    const { familyId } = createFamilyResponseSchema.parse(created.json());
+    const url = `/api/families/${familyId}/tasks`;
+    const input = { ...draft, steps: ['甲', '乙'] };
+    const task = familyTaskSchema.parse((await owner('POST', url, input)).json());
+    const other = familyTaskSchema.parse((await owner('POST', url, input)).json());
+    const target = url + '/' + task.taskId;
+    const [first, second] = task.steps ?? [];
+    assert(first && second && other.steps?.[0]);
+    const fields = { ...draft, time: null, assigneeId: null };
+    const remove = {
+      ...fields, version: 1, steps: [{ stepId: second.stepId, title: second.title }],
+      removedSteps: [{ stepId: first.stepId, done: false }],
+    };
+    const foreign = { stepId: other.steps[0].stepId, title: '甲' };
+    expect((await owner('PATCH', target, { ...remove, steps: [...remove.steps, foreign] })).statusCode).toBe(400);
+    expect((await owner('PATCH', target, remove)).statusCode).toBe(200);
+    const clear = { ...fields, version: 2, steps: [], removedSteps: [{ stepId: second.stepId, done: false }] };
+    expect((await owner('PATCH', target, clear)).statusCode).toBe(200);
+    const restore = { ...fields, version: 3, restoreRemoved: true, removedSteps: [] };
+
+    for (const stepId of [first.stepId, foreign.stepId]) {
+      expect((await owner('PATCH', target, { ...restore, steps: [{ stepId, title: '甲' }] })).statusCode).toBe(400);
+    }
+
+    const restored = await owner('PATCH', target, { ...restore, steps: remove.steps });
+    expect(familyTaskSchema.parse(restored.json()).steps).toEqual([second]);
+  }));
+
+it.each(['toggle', 'rename', 'reorder', 'remove'])('preserves step identity and completion during concurrent %s', (action) =>
   withFamilyHttp(async ({ owner, db }) => {
     const created = await owner('POST', '/api/families', home);
     const { familyId } = createFamilyResponseSchema.parse(created.json());
@@ -159,7 +246,11 @@ it.each(['toggle', 'rename', 'reorder'])('preserves step identity and completion
     const [oats, milk] = task.steps ?? [];
     assert(oats && milk);
     expect([oats.title, milk.title]).toEqual(steps);
-    const edit = { ...draft, time: null, assigneeId: null, version: 1, stepTitles: ['水果', '牛奶'] };
+    const fields = { ...taskDraftSchema.parse(draft), time: null, assigneeId: null, version: 1, removedSteps: [] };
+    const renamed = [{ stepId: oats.stepId, title: '水果' }, { stepId: milk.stepId, title: '牛奶' }];
+    const edit = action === 'remove'
+      ? { ...fields, steps: [renamed[1]], removedSteps: [{ stepId: oats.stepId, done: false }] }
+      : { ...fields, steps: renamed };
     const { rows: [reader] } = await db.execute<{ name: string; pid: number }>(
       sql`SELECT current_schema() AS name, pg_backend_pid() AS pid`,
     );
@@ -170,16 +261,14 @@ it.each(['toggle', 'rename', 'reorder'])('preserves step identity and completion
         await tx.execute(sql`SET LOCAL search_path TO ${sql.identifier(reader.name)}`);
 
         if (action === 'reorder') {
-          // 模拟家人先换序，勾选请求必须在获得行锁后按 ID 重新定位牛奶。
-          await tx.execute(sql`UPDATE family_tasks
-            SET steps = jsonb_build_array(steps->1, steps->0), version = version + 1
-            WHERE id = ${task.taskId}`);
+          const reversed = [milk, oats].map(({ stepId, title }) => ({ stepId, title }));
+          await new DrizzleTasksRepository(tx).update(familyId, task.taskId, { ...fields, steps: reversed });
         } else {
           await new DrizzleTasksRepository(tx).setStep(familyId, task.taskId, oats.stepId, true);
         }
 
         // Fastify inject 在 then 时才触发请求，先启动请求再检查锁等待。
-        const pending = Promise.resolve(action === 'rename'
+        const pending = Promise.resolve(action === 'rename' || action === 'remove'
           ? owner('PATCH', target, edit)
           : owner('PATCH', target + '/steps/' + milk.stepId, { done: true }));
 
@@ -192,7 +281,7 @@ it.each(['toggle', 'rename', 'reorder'])('preserves step identity and completion
         return { pending };
       });
 
-      expect((await pending).statusCode).toBe(200);
+      expect((await pending).statusCode).toBe(action === 'remove' ? 409 : 200);
     });
 
     const [saved] = familyTaskSchema.array().parse((await owner('GET', url)).json());
@@ -203,9 +292,10 @@ it.each(['toggle', 'rename', 'reorder'])('preserves step identity and completion
       return;
     }
 
+    expect(saved?.version).toBe(action === 'rename' ? 2 : 1);
     const expected = [oats, milk].map((step, index) => ({
       ...step,
-      title: action === 'rename' ? edit.stepTitles[index] : step.title,
+      title: action === 'rename' ? renamed[index]?.title : step.title,
       done: index === 0 || action === 'toggle',
     }));
     expect(saved?.steps).toEqual(expected);

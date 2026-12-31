@@ -6,6 +6,7 @@ import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { TaskChange } from '../persistence/family-unit-of-work.js';
 import { familyTasks as tasks } from '../../../database/schema/families.js';
+import { editTaskSteps } from './edit-task-steps.js';
 
 const summary = {
   taskId: tasks.taskId,
@@ -81,6 +82,7 @@ export class DrizzleTasksRepository {
     const [task] = await this.db
       .update(tasks)
       .set({
+        removedSteps: [],
         deletedAt: change.trashed ? sql`clock_timestamp()` : null,
         trashMembers: change.trashed ? audience : null,
         version: current.version + 1,
@@ -118,12 +120,12 @@ export class DrizzleTasksRepository {
   async update(familyId: FamilyId, taskId: string, change: TaskChange) {
     const target = and(eq(tasks.familyId, familyId), eq(tasks.taskId, taskId), isNull(tasks.deletedAt));
 
-    let values: Partial<typeof tasks.$inferInsert> = change;
+    let values: Partial<typeof tasks.$inferInsert>;
 
     if ('version' in change) {
       // 在成员事务里锁住当前版本，区分家庭内的并发编辑和不可见的记事。
       const [current] = await this.db
-        .select({ version: tasks.version, steps: tasks.steps })
+        .select({ version: tasks.version, steps: tasks.steps, removedSteps: tasks.removedSteps })
         .from(tasks)
         .where(target)
         .for('update');
@@ -136,27 +138,22 @@ export class DrizzleTasksRepository {
         return 'conflict';
       }
 
-      if ('stepTitles' in change) {
-        const { stepTitles, ...fields } = change;
+      const update = 'steps' in change
+        ? editTaskSteps(current, change)
+        : { ...change, removedSteps: [] };
 
-        if (stepTitles.length !== current.steps.length) {
-          return 'invalid-steps';
-        }
-
-        // 勾选不改变编辑版本，改名时沿用等到行锁之后读到的最新勾选状态。
-        const steps = stepTitles.map((title, index) => {
-          const step = current.steps[index];
-          assert(step);
-          return { ...step, title };
-        });
-
-        values = { ...fields, steps };
+      if (typeof update === 'string') {
+        return update;
       }
+
+      values = { ...update, version: current.version + 1 };
+    } else {
+      values = change;
     }
 
     const [task] = await this.db
       .update(tasks)
-      .set('version' in change ? { ...values, version: change.version + 1 } : change)
+      .set(values)
       .where(target)
       .returning(summary);
     return task;

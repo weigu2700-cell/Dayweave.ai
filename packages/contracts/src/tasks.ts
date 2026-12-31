@@ -45,7 +45,12 @@ export const taskEditSchema = taskDraftSchema.extend({
   version: taskVersion,
   time: schedule.time,
   assigneeId: taskAssignmentSchema.shape.assigneeId,
-  stepTitles: z.array(shortText).max(maxTaskSteps),
+  steps: z.array(z.strictObject({
+    stepId: z.uuid().optional(),
+    title: shortText,
+  })).max(maxTaskSteps),
+  removedSteps: z.array(taskStepChangeSchema.extend({ stepId: z.uuid() })).max(maxTaskSteps),
+  restoreRemoved: z.literal(true).optional(),
 }).refine(validSchedule);
 export type TaskEdit = z.infer<typeof taskEditSchema>;
 export const taskChangeSchema = z.union([
@@ -77,7 +82,8 @@ export function editableTask(task: FamilyTask): TaskEdit {
   const { version, title, category, date, time, assigneeId, steps } = task;
   return {
     version, title, category, date, time: time ?? null, assigneeId: assigneeId ?? null,
-    stepTitles: steps?.map((step) => step.title) ?? [],
+    steps: steps?.map(({ stepId, title }) => ({ stepId, title })) ?? [],
+    removedSteps: [],
   };
 }
 

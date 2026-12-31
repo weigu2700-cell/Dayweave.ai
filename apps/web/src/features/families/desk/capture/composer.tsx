@@ -1,4 +1,4 @@
-import { taskLabels } from "../shared/labels";
+import { stepLabels, taskLabels } from "../shared/labels";
 import type { Message } from "@/lib/i18n/messages";
 import { useText } from "@/lib/i18n/language";
 import { Collapsible } from "@base-ui/react/collapsible";
@@ -148,13 +148,9 @@ export function Composer({ seed, busy, generate, save, assignees }: ComposerProp
       <Collapsible.Panel data-panel className={motion.reveal} inert={!expanded}>
         <div className={`${styles.options} grid min-w-0 gap-2 px-1.5`}>
           <TaskFields labels={taskLabels(t)} value={draft} assignees={assignees} onChange={changeFields} />
-          <StepEditor
-            labels={{
-              add: t("addItem"), full: t("limit", { limit: maxTaskSteps }),
-              item: (index) => t("item", { index }), remove: (index) => t("removeItem", { index }),
-            }}
-            limit={maxTaskSteps} steps={draft.steps ?? []} busy={busy}
-            change={(steps) => changeFields({ steps: steps.length ? steps : undefined })} />
+          <StepEditor labels={stepLabels(t, maxTaskSteps)} limit={maxTaskSteps} busy={busy}
+            steps={draft.steps?.map((title) => ({ title })) ?? []}
+            change={(steps) => changeFields({ steps: steps.length ? steps.map((step) => step.title) : undefined })} />
         </div>
       </Collapsible.Panel>
       {error && <p role="alert">{typeof error === "number" ? t("stepError", { index: error }) : t(error)}</p>}
