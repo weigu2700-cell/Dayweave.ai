@@ -3,13 +3,14 @@ import {
   editableTask,
   type CreateTask,
   type FamilyMemberSummary,
+  type FamilySummary,
   type FamilyTask,
   type TaskAdjustment,
   type TaskEdit,
 } from "@dayweave/contracts";
 import { matchTransfer, prepareDraftInput } from "@dayweave/contracts/draft-assignee";
 import { localDay } from "@dayweave/contracts/days";
-import type { FamilyId } from "@dayweave/contracts/identifiers";
+import { useDeskSync } from "./use-desk-sync";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ApiError } from "@/lib/http/client";
 import { noteApi } from "../api/note";
@@ -20,17 +21,22 @@ export type TaskSuggestion = TaskAdjustment & { assigneeId: TaskEdit["assigneeId
 
 export function useTaskBoard(
   token: string,
-  familyId: FamilyId,
-  members: readonly FamilyMemberSummary[],
+  family: FamilySummary,
+  initialMembers: readonly FamilyMemberSummary[],
+  busy: boolean,
   run: ReturnType<typeof useWorkspace>["run"],
 ) {
-  const api = taskApi(token, familyId);
-  const note = noteApi(token, familyId, (error) => run(() => Promise.reject(error)));
+  const api = taskApi(token, family.familyId);
+  const deny = (error: ApiError) => run(() => Promise.reject(error));
   const [tasks, setTasks] = useState<FamilyTask[]>();
   const [undo, setUndo] = useState<{ task: FamilyTask; previous: TaskEdit }>();
   const [undoError, setUndoError] = useState<Message | "">("");
   const [failed, setFailed] = useState(false);
   const initialLoad = useRef<Promise<void> | null>(null);
+
+  const sync = useDeskSync(token, family, busy, tasks, setTasks, deny);
+  const members = sync.members ?? initialMembers;
+  const note = { transfer: noteApi(token, family.familyId, deny), latest: sync.latest };
 
   const load = () => run(async () => {
     try {
@@ -146,6 +152,8 @@ export function useTaskBoard(
 
   return {
     tasks,
+    members,
+    stale: sync.stale,
     failed,
     load,
     actions: { note, save, generate, suggest, edit, change, step },

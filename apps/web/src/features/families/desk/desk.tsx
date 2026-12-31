@@ -19,6 +19,7 @@ import motion from "./shared/motion.module.css";
 
 type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
   note?: SyncNote;
+  stale?: boolean;
   title: string;
   items: Item[];
   people: Person[];
@@ -33,7 +34,7 @@ type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
   logout?: () => void;
 };
 
-export function Desk({ note, title, items, today, people, busy, generate, save, change, step, edit, suggest, undo, updateDemo, controls, logout }: Props) {
+export function Desk({ note, stale, title, items, today, people, busy, generate, save, change, step, edit, suggest, undo, updateDemo, controls, logout }: Props) {
   const { t, locale } = useText();
   const names = categoryLabels(t);
   const demo = !!updateDemo;
@@ -117,9 +118,11 @@ export function Desk({ note, title, items, today, people, busy, generate, save, 
             </span>
           </div>
           {selected === "search" && <input autoFocus aria-label={t("searchTasks")} className="mb-3" value={query} onChange={(e) => setView({ selected, query: e.target.value })} />}
+          {stale && <p role="status" className="mb-2 text-sm text-amber-800">{t("deskStale")}</p>}
           <Composer assignees={edit && people} seed={seed} busy={busy} generate={generate} save={confirm} />
           <div className={styles.tools}>
             <SpaceMenu category={category} choose={choose} />
+            {!demo && <span className="text-xs text-slate-500">{t("familyShared")}</span>}
             <div className={styles.switcher}>
               <button title={t("board")} aria-label={t("board")} aria-pressed={!list} onClick={() => setList(false)}><LayoutGrid size={16} /></button>
               <button title={t("list")} aria-label={t("list")} aria-pressed={list} onClick={() => setList(true)}><List size={16} /></button>
@@ -136,7 +139,8 @@ export function Desk({ note, title, items, today, people, busy, generate, save, 
         <Dialog.Portal>
           <Dialog.Backdrop className={`${motion.backdrop} fixed inset-0 z-20 bg-slate-900/20 backdrop-blur-[2px]`} />
           {detail && edit ? (
-            <TaskEditor open={!!panel} key={detail.taskId} item={detail} busy={busy} people={people} save={edit}
+            <TaskEditor changed={items.some((task) => task.taskId === detail.taskId && task.version !== detail.version)}
+              open={!!panel} key={detail.taskId} item={detail} busy={busy} people={people} save={edit}
               suggest={suggest} close={() => setPanel("")} locate={() => choose(detail.date ?? "unscheduled")} />
           ) : (
             <Dialog.Popup inert={!panel}

@@ -1,0 +1,96 @@
+import type { FamilyMemberSummary, FamilyNote, FamilySummary, FamilyTask } from "@dayweave/contracts";
+import { useEffect, useEffectEvent, useState, type Dispatch, type SetStateAction } from "react";
+import { ApiError } from "@/lib/http/client";
+import { memberApi } from "../../members/api/members";
+import { noteApi } from "../api/note";
+import { taskApi } from "../api/tasks";
+
+export function useDeskSync(
+  token: string,
+  family: FamilySummary,
+  busy: boolean,
+  tasks: FamilyTask[] | undefined,
+  setTasks: Dispatch<SetStateAction<FamilyTask[] | undefined>>,
+  deny: (error: ApiError) => Promise<void>,
+) {
+  const [members, setMembers] = useState<FamilyMemberSummary[]>();
+  const [latest, setLatest] = useState<FamilyNote>();
+  const [stale, setStale] = useState(false);
+
+  const idle = useEffectEvent(() => !busy);
+
+  const sync = useEffectEvent(async (signal: AbortSignal, isLatest: () => boolean) => {
+    // 任一读取确认失权就立即退出，不能被另一个请求的网络错误掩盖。
+    async function read<T>(request: Promise<T>) {
+      try {
+        return await request;
+      } catch (error) {
+        if (!signal.aborted && error instanceof ApiError && [401, 403, 404].includes(error.status)) {
+          await deny(error);
+        }
+      }
+    }
+
+    async function roster() {
+      const list = await memberApi(token, family).list();
+
+      // 同一账号退组再加入会获得新的成员 ID。
+      if (!list.some((member) => member.memberId === family.memberId)) {
+        throw new ApiError(404);
+      }
+
+      return list;
+    }
+
+    const [people, items, note] = await Promise.all([
+      read(roster()),
+      read(taskApi(token, family.familyId).list()),
+      read(noteApi(token, family.familyId)()),
+    ]);
+
+    if (signal.aborted || !isLatest()) {
+      return;
+    }
+
+    setStale(!navigator.onLine || !people || !items || !note);
+
+    if (!people) {
+      return;
+    }
+
+    setMembers(people);
+    setLatest(note?.note);
+
+    if (items && tasks && !busy && idle()) {
+      // 起止两端都要空闲。期间若已完成写入，保留新列表，下一轮再核对。
+      setTasks((current) => current === tasks ? items : current);
+    }
+  });
+
+  useEffect(() => {
+    const lifetime = new AbortController();
+    const { signal } = lifetime;
+    let generation = 0;
+
+    function refresh() {
+      if (!document.hidden) {
+        // 返回前台时重新核权。较早的轮次仍可报告失权，但不能回填数据。
+        const id = ++generation;
+        void sync(signal, () => id === generation);
+      }
+    }
+
+    const timer = window.setInterval(refresh, 30_000);
+    window.addEventListener("focus", refresh, { signal });
+    window.addEventListener("offline", () => setStale(true), { signal });
+    window.addEventListener("online", refresh, { signal });
+    document.addEventListener("visibilitychange", refresh, { signal });
+
+    return () => {
+      lifetime.abort();
+      clearInterval(timer);
+    };
+  }, []);
+
+  return { members, latest, stale };
+}

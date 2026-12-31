@@ -1079,3 +1079,96 @@ test.describe("未支持的浏览器语言", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   });
 });
+
+test("前台定时刷新不回滚刚完成的勾选，断网提示过期，重入不沿用旧身份", async ({ page }) => {
+  const path = api + "/families/" + first.familyId;
+  const task = { title: "拿钥匙", taskId: randomUUID(), category: "家务", date: null, completed: false, version: 1 };
+  await page.clock.install();
+  await page.route(path + "/tasks", (route) => route.fulfill({ json: [task] }));
+  await page.route(path + "/tasks/" + task.taskId, (route) => route.fulfill({ json: { ...task, completed: true } }));
+  await page.goto("/families");
+  await login(page);
+  await button(page, "全部安排").click();
+  const checkbox = page.getByRole("checkbox", { name: task.title });
+  await expect(checkbox).toBeVisible();
+  const gate = Promise.withResolvers<void>();
+  const started = Promise.withResolvers<void>();
+  let reads = 0;
+
+  await page.route(path + "/tasks", async (route) => {
+    reads++;
+    started.resolve();
+    await gate.promise;
+    await route.fallback();
+  });
+
+  const person = { memberId: first.memberId, displayName: "新称呼", role: "owner", hasAccount: true };
+  await page.route(path + "/members", (route) => route.fulfill({ json: [person] }));
+  await page.evaluate(() => Object.defineProperty(document, "hidden", { configurable: true, value: true }));
+  await page.clock.fastForward(30_000);
+  expect(reads).toBe(0);
+  await page.evaluate(() => Reflect.deleteProperty(document, "hidden"));
+  await page.clock.fastForward(30_000);
+  await started.promise;
+  await checkbox.click();
+  await expect(checkbox).toBeChecked();
+  gate.resolve();
+  await expect(page.getByRole("button", { name: /新称呼/ }).first()).toBeVisible();
+  await expect(checkbox).toBeChecked();
+
+  const focus = () => page.evaluate(() => { window.dispatchEvent(new Event("focus")); });
+  await page.route(path + "/tasks", (route) => route.abort());
+  await focus();
+  await expect(page.getByText(/内容可能已过期/)).toBeVisible();
+  await expect(checkbox).toBeChecked();
+  const delayed = Promise.withResolvers<void>();
+  await page.route(path + "/tasks", (route) => delayed.promise.then(() => route.abort()), { times: 1 });
+  const reading = page.waitForResponse(path + "/members");
+  await focus();
+  await reading;
+  await page.route(path + "/members", (route) => route.fulfill({ json: [{ ...person, memberId: randomUUID() }] }));
+  await focus();
+  delayed.resolve();
+  await expect(page.getByText(/家庭或成员已不可访问/)).toBeVisible();
+  await expect(checkbox).toHaveCount(0);
+});
+
+test("重新聚焦时发现记事版本变化，保留未提交的编辑", async ({ page }) => {
+  const path = api + "/families/" + first.familyId + "/tasks";
+  const task = { title: "打扫厨房", taskId: randomUUID(), category: "家务", date: null, completed: false, version: 1 };
+  await page.route(path, (route) => route.fulfill({ json: [task] }));
+  await page.goto("/families");
+  await login(page);
+  await button(page, "全部安排").click();
+  await button(page, "编辑记事：打扫厨房").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("记事标题").fill("擦灶台");
+  await page.route(path, (route) => route.fulfill({ json: [{ ...task, title: "洗锅", version: 2 }] }));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(dialog.getByRole("alert")).toContainText("记事已更新");
+  await expect(dialog.getByLabel("记事标题")).toHaveValue("擦灶台");
+  await button(page, "关闭").click();
+  await expect(button(page, "编辑记事：洗锅")).toBeVisible();
+});
+
+test("保存响应迟到时，已被刷新读到的记事不会重复出现", async ({ page }) => {
+  const path = api + "/families/" + first.familyId;
+  const task = { title: "散步", taskId: randomUUID(), category: "其他", date: null, completed: false, version: 1 };
+  const gate = Promise.withResolvers<void>();
+  await page.goto("/families");
+  await login(page);
+  await expect(button(page, "添加记事")).toBeEnabled();
+  await page.route(path + "/tasks", (route) => route.request().method() === "GET"
+    ? route.fulfill({ json: [task] })
+    : gate.promise.then(() => route.fulfill({ status: 201, json: task })));
+  await page.getByLabel("记事标题").fill(task.title);
+  await button(page, "添加记事").click();
+  await expect(button(page, "添加记事")).toBeDisabled();
+  const note = { text: "已同步", version: 1, editorMemberId: first.memberId };
+  await page.route(path + "/note", (route) => route.fulfill({ json: note }));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.getByLabel("家庭便签")).toHaveValue(note.text);
+  gate.resolve();
+  await expect(page.getByLabel("记事标题")).toHaveValue("");
+  await expect(button(page, "编辑记事：散步")).toHaveCount(1);
+});
