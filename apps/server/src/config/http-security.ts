@@ -7,8 +7,12 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { Environment } from './environment.js';
 
 // 实际请求使用路由模板，跨域预检使用具体路径。两者共用同一份方法白名单。
-function familyMethods(path: string) {
-  if (path === '/api/families') {
+function privateMethods(path: string) {
+  if (/^\/api\/personal-plans\/[^/]+$/.test(path)) {
+    return ['PATCH'];
+  }
+
+  if (path === '/api/families' || path === '/api/personal-plans') {
     return ['GET', 'HEAD', 'POST'];
   }
 
@@ -89,7 +93,7 @@ export function configureHttpSecurity(
     server.addHook('onRequest', async (request, reply) => {
       const path = request.routeOptions.url ?? '';
 
-      if (emailPaths.includes(path) || path === sessionPath || familyMethods(path)) {
+      if (emailPaths.includes(path) || path === sessionPath || privateMethods(path)) {
         reply.header('Cache-Control', 'no-store');
       }
     });
@@ -97,9 +101,9 @@ export function configureHttpSecurity(
     server.addHook('preValidation', async (request) => {
       const path = request.routeOptions.url ?? '';
       const email = emailPaths.includes(path);
-      const family = familyMethods(path);
+      const methodsForUser = privateMethods(path);
 
-      if (!email && !family && path !== sessionPath) {
+      if (!email && !methodsForUser && path !== sessionPath) {
         return;
       }
 
@@ -109,7 +113,7 @@ export function configureHttpSecurity(
         throw new ForbiddenException();
       }
 
-      const needsJson = email || (family && request.body !== undefined);
+      const needsJson = email || (methodsForUser && request.body !== undefined);
 
       if (needsJson && (!type || !/^application\/json(?:\s*;|$)/i.test(type))) {
         throw new UnsupportedMediaTypeException();
@@ -129,11 +133,11 @@ export function configureHttpSecurity(
       const path = request.url.split('?', 1)[0];
       const email = localAuth && emailPaths.includes(path ?? '');
       const session = localAuth && path === sessionPath;
-      const family = localAuth ? familyMethods(path ?? '') : undefined;
-      const methods = family ?? (email ? ['POST'] : ['GET', 'HEAD']);
+      const methodsForUser = localAuth ? privateMethods(path ?? '') : undefined;
+      const methods = methodsForUser ?? (email ? ['POST'] : ['GET', 'HEAD']);
       const allowedHeaders = session ? ['Authorization'] : ['Content-Type'];
 
-      if (family) {
+      if (methodsForUser) {
         allowedHeaders.push('Authorization');
       }
 

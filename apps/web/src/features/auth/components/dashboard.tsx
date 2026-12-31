@@ -1,10 +1,13 @@
 "use client";
 
+import { Fragment } from "react";
+import { useSelectedLayoutSegment } from "next/navigation";
 import { LanguagePicker, useText } from "@/lib/i18n/language";
 import { Brand } from "@dayweave/ui/web/brand";
 import { useRequiredSession } from "../session/session-provider";
 
 export function Dashboard({ children }: { children: React.ReactNode }) {
+  const segment = useSelectedLayoutSegment();
   const { t } = useText();
   const { logout, busy, message } = useRequiredSession();
   return (
@@ -17,7 +20,8 @@ export function Dashboard({ children }: { children: React.ReactNode }) {
         </button>
       </header>
       {message && <p role="alert" className="mb-4">{t(message)}</p>}
-      {children}
+      {/* 切换个人和家庭空间时卸载旧页面，避免路由缓存保留私人列表和草稿。 */}
+      <Fragment key={segment}>{children}</Fragment>
     </main>
   );
 }

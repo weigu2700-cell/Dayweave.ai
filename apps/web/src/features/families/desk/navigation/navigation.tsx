@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { routes } from "@/config/routes";
 import { useText } from "@/lib/i18n/language";
 import { categoryLabels } from "../shared/labels";
 import { WeaveMark } from "@dayweave/ui/web/brand";
@@ -83,6 +85,11 @@ export function Navigation(props: NavigationProps) {
       <Dock {...props} />
       <aside data-sidebar className={styles.sidebar}>
         <div className={`${styles.tabs} flex gap-0.5 rounded-[10px] bg-[#eff0f3] p-[3px]`}>
+          {!demo && (
+            <Link href={routes.personal} className="flex min-h-8 flex-1 items-center justify-center gap-1 text-sm text-slate-600 hover:text-blue-700">
+              <UserRound aria-hidden size={16} />{t("personal")}
+            </Link>
+          )}
           {demo && <button aria-pressed={selected === people[0].id} onClick={() => action("personal")}><UserRound size={16} />{t("personal")}</button>}
           <span className="flex items-center gap-3 px-1 font-semibold"><UsersRound size={17} />{t("family")}</span>
         </div>
