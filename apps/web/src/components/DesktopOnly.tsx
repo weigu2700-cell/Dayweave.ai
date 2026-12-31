@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Brand } from "@dayweave/ui/web/brand";
-import { LanguagePicker, useText } from "@/lib/i18n/language";
+import { LanguagePicker, useText } from "@/lib/i18n";
 
 export function DesktopOnly({ children }: { children: ReactNode }) {
   const [narrow, setNarrow] = useState(false);

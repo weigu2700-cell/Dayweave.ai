@@ -1,6 +1,6 @@
 import type { FamilyTask } from "@dayweave/contracts";
 import { CalendarClock } from "lucide-react";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import motion from "./motion.module.css";
 
 type Props = { id?: string; tasks: FamilyTask[]; name?: string; self?: boolean; date?: string };

@@ -1,4 +1,4 @@
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import type { FamilySummary } from "@dayweave/contracts";
 import styles from "./index.module.css";
 

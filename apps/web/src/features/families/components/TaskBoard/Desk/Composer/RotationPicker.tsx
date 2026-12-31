@@ -1,4 +1,4 @@
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import { memberIdSchema, type MemberId } from "@dayweave/contracts/identifiers";
 import type { CreateTask } from "@dayweave/contracts";
 import { Avatar } from "@dayweave/ui/web/avatar";

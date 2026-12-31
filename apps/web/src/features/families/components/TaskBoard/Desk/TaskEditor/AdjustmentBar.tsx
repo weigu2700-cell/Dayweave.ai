@@ -1,5 +1,5 @@
 import type { Message } from "@/lib/i18n/messages";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import type { TaskEdit } from "@dayweave/contracts";
 import { AgentIcon } from "@dayweave/ui/web/agent-icon";
 import { LoaderCircle, Undo2 } from "lucide-react";

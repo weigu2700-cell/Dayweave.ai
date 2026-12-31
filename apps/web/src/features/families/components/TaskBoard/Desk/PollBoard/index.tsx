@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Collapsible } from "@base-ui/react/collapsible";
 import type { CreatePoll, FamilyPoll, PollChange } from "@dayweave/contracts/polls";
 import { Plus, X } from "lucide-react";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import motion from "../shared/motion.module.css";
 import { PollCard } from "./PollCard";
 import { PollForm } from "./PollForm";

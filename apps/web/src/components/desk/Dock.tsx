@@ -1,7 +1,7 @@
 import { WeaveMark } from "@dayweave/ui/web/brand";
 import { MonitorPlay, Search, SquareCheck } from "lucide-react";
 import type { ReactNode } from "react";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import styles from "./navigation.module.css";
 
 type Props = {

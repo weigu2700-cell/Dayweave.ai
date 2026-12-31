@@ -6,7 +6,7 @@ import { memberIdSchema } from "@dayweave/contracts/identifiers";
 import { control } from "@dayweave/ui/web/task-fields";
 import { ArrowRightLeft, ChevronDown, Clock3 } from "lucide-react";
 import type { TaskOverlapIndex } from "@dayweave/contracts/task-overlap";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import type { Item, Person } from "../types";
 import { OverlapNotice } from "../shared/OverlapNotice";
 import motion from "../shared/motion.module.css";

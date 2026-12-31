@@ -1,6 +1,6 @@
 import { Fragment, useRef, useState } from "react";
 import type { Message } from "@/lib/i18n/messages";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import { Dialog } from "@base-ui/react/dialog";
 import { TaskInput } from "@dayweave/ui/web/schedule-fields";
 import { Tick } from "@dayweave/ui/web/tick";

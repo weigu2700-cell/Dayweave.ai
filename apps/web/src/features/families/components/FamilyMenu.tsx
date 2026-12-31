@@ -1,4 +1,4 @@
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import type { FamilySummary } from "@dayweave/contracts";
 import Link from "next/link";
 import { usePathname } from "next/navigation";

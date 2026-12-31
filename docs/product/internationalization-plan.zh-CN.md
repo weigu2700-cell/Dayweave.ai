@@ -16,7 +16,7 @@
 ## 已确定的行为
 
 - 同一浏览器、同一来源共用偏好，退出登录后保留。优先采用手选语言，其次按浏览器语言列表匹配中文或英文，未匹配时使用简体中文。选择“跟随浏览器”重新启用自动检测。
-- [语言入口](../../apps/web/src/lib/i18n/language.tsx)在客户端挂载会话前初始化。i18next 负责语言回退、插值和复数，react-i18next 更新组件，i18next-browser-languagedetector 读取浏览器语言。存储由 Web 管理，以便提示写入失败。两份本地词表随应用加载，无需远程翻译服务。
+- [语言入口](../../apps/web/src/lib/i18n/index.tsx)在客户端挂载会话前初始化。i18next 负责语言回退、插值和复数，react-i18next 更新组件，i18next-browser-languagedetector 读取浏览器语言。存储由 Web 管理，以便提示写入失败。两份本地词表随应用加载，无需远程翻译服务。
 - 英文 AI 暂不承诺解析准确率。真实入口提示优先用中文，演示中英文示例使用本地模拟结果。
 
 保持现有地址不变，语言切换不改变书签。暂用英文月份缩写、周一为首日、24 小时制。语言不决定时区、货币或日历周首日。用户填写的称呼、标题、便签、清单和搜索词始终保留原文。日期和时间原生选择器的系统文字需按实际浏览器记录。
@@ -26,7 +26,7 @@
 - [根布局](../../apps/web/src/app/layout.tsx)的静态外壳使用 `zh-CN`，挂载时同步实际语言。[会话入口](../../apps/web/src/features/auth/session/SessionProvider.tsx)分别渲染演示和登录流程。语言上下文覆盖两者以及会话恢复提示，避免切换语言时重建会话。
 - [桌面筛选](../../apps/web/src/features/families/components/TaskBoard/Desk/view.ts)将 today 等内部标识与显示文字分离。不能让英文标签参与筛选或权限判断。
 - [分类契约](../../packages/contracts/src/tasks.ts)使用中文枚举。[共享界面](../../packages/ui/src/index.ts)定义分类、颜色和角色标签。首版保留契约及数据库值，按语言映射显示名，共享控件接收文案，不反向依赖 Web。角色 owner 显示为 Owner，采购显示为 Shopping，待认领显示为 Unassigned。
-- [月历](../../apps/web/src/components/desk/month.tsx)和[邀请有效期](../../apps/web/src/features/invitations/components/InvitationList.tsx)需要不同处理。记事自然日与约定钟点按原值呈现，邀请过期时间按真实时间点在本地展示，避免跨时区后日期错一天。
+- [月历](../../apps/web/src/components/desk/Month.tsx)和[邀请有效期](../../apps/web/src/features/invitations/components/InvitationList.tsx)需要不同处理。记事自然日与约定钟点按原值呈现，邀请过期时间按真实时间点在本地展示，避免跨时区后日期错一天。
 - [模型提示](../../apps/server/src/modules/families/drafts/local-task-model.ts)、[日期修正](../../apps/server/src/modules/families/drafts/reconcile-draft.ts)和[负责人匹配](../../packages/contracts/src/draft-assignee.ts)都含中文规则。翻译按钮无法证明英文指令可靠。
 
 ## 模块与验收计划

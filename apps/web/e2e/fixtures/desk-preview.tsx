@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import { Desk } from "@/features/families/components/TaskBoard/Desk";
 import type { Item, Person } from "@/features/families/components/TaskBoard/Desk/types";
 import album from "./album.webp";

@@ -1,6 +1,6 @@
 import { needsFamilyAccessCheck } from "../../../api/access";
 import type { Message } from "@/lib/i18n/messages";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import { Dialog } from "@base-ui/react/dialog";
 import type { TrashedTask } from "@dayweave/contracts";
 import { ConfirmAction } from "@dayweave/ui/web/confirm-action";

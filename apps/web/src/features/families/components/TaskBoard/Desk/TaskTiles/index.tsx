@@ -1,5 +1,5 @@
 import type { TaskOverlapIndex } from "@dayweave/contracts/task-overlap";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { categoryLabels, shortCategoryLabels } from "../shared/labels";

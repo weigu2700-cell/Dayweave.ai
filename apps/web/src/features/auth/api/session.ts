@@ -6,7 +6,7 @@ import {
   sessionTokenSchema,
   type EmailLoginResponse,
 } from "@dayweave/contracts/auth";
-import { ApiError, request } from "../../../lib/http/client.ts";
+import { ApiError, request } from "../../../lib/api/client.ts";
 
 export type Session = EmailLoginResponse;
 

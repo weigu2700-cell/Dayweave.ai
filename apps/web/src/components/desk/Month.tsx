@@ -1,9 +1,9 @@
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import { categoryColors } from "@dayweave/ui";
 import { localDay, shiftDay } from "@dayweave/contracts/days";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
-import styles from "./day-rail.module.css";
+import styles from "./dayRail.module.css";
 
 type Item = { date: string | null; completed: boolean; category?: keyof typeof categoryColors };
 

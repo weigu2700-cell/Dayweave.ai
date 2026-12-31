@@ -2,7 +2,7 @@ import {
   personalPlan, planSharing, trashedPlan,
   type NewPersonalPlan, type ChangePersonalPlan, type ShareChange,
 } from "@dayweave/contracts/personal-plans";
-import { request } from "@/lib/http/client";
+import { request } from "@/lib/api/client";
 
 const path = "personal-plans";
 

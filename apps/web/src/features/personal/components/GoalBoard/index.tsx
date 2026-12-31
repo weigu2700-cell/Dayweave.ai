@@ -1,7 +1,7 @@
 import { CalendarDays, CircleCheck, Pencil, Target } from "lucide-react";
 import { useState } from "react";
-import { formatCalendarDay } from "@/lib/i18n/calendar-day";
-import { useText } from "@/lib/i18n/language";
+import { formatCalendarDay } from "@/lib/i18n/calendarDay";
+import { useText } from "@/lib/i18n";
 import { GoalForm } from "./GoalForm";
 import type { GoalState } from "../../hooks/useGoals";
 import { GoalMeter } from "../GoalMeter";

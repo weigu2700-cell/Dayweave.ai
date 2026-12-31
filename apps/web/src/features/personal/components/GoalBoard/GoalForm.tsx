@@ -1,7 +1,7 @@
 import { newGoal, goalProgress, type NewGoal, type PersonalGoal } from "@dayweave/contracts/personal-goals";
 import { Check, Plus } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import type { GoalState } from "../../hooks/useGoals";
 
 export function GoalForm({ state, goal, close }: { state: GoalState; goal?: PersonalGoal; close?: () => void }) {

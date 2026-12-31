@@ -1,14 +1,14 @@
 "use client";
 
 import type { Message } from "@/lib/i18n/messages";
-import { LanguagePicker, useText } from "@/lib/i18n/language";
+import { LanguagePicker, useText } from "@/lib/i18n";
 import { LoaderCircle } from "lucide-react";
 import { redirect } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Brand } from "@dayweave/ui/web/brand";
 import { routes } from "@/config/routes";
 import { useSession } from "./session/SessionProvider";
-import { ApiError } from "@/lib/http/client";
+import { ApiError } from "@/lib/api/client";
 import { login, sendCode, type Session } from "./api/session";
 import { LoginPostcard } from "./components/LoginPostcard";
 

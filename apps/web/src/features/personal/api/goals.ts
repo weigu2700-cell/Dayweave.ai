@@ -1,5 +1,5 @@
 import { personalGoal, type GoalProgress, type NewGoal } from "@dayweave/contracts/personal-goals";
-import { request } from "@/lib/http/client";
+import { request } from "@/lib/api/client";
 
 const path = "personal-goals";
 export type GoalDraft = NewGoal | (GoalProgress & Pick<NewGoal, "goalId">);

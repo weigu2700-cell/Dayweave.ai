@@ -81,16 +81,16 @@ const eslintConfig = defineConfig([
   },
   {
     files: ["src/**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
-    ignores: ["src/lib/http/client.ts"],
+    ignores: ["src/lib/api/client.ts"],
     rules: {
       "no-restricted-globals": ["error", {
         name: "fetch",
-        message: "请通过 lib/http/client 发送请求，统一处理认证、超时和错误。",
+        message: "请通过 lib/api/client 发送请求，统一处理认证、超时和错误。",
       }],
       "no-restricted-properties": ["error", ...["window", "globalThis", "self"].map((object) => ({
         object,
         property: "fetch",
-        message: "请通过 lib/http/client 发送请求。",
+        message: "请通过 lib/api/client 发送请求。",
       }))],
     },
   },

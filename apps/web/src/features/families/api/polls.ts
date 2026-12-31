@@ -1,6 +1,6 @@
 import type { FamilyId } from "@dayweave/contracts/identifiers";
 import { familyPollSchema, type CreatePoll, type PollChange, type PollSchedule } from "@dayweave/contracts/polls";
-import { request } from "@/lib/http/client";
+import { request } from "@/lib/api/client";
 
 export function pollApi(token: string, familyId: FamilyId) {
   const path = `families/${familyId}/polls`;

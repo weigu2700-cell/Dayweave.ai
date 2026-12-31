@@ -1,8 +1,8 @@
 import { shiftDay } from "@dayweave/contracts/days";
 import type { PersonalPlan } from "@dayweave/contracts/personal-plans";
 import { CalendarClock, Target } from "lucide-react";
-import { formatCalendarDay } from "@/lib/i18n/calendar-day";
-import { useText } from "@/lib/i18n/language";
+import { formatCalendarDay } from "@/lib/i18n/calendarDay";
+import { useText } from "@/lib/i18n";
 import { GoalMeter } from "./GoalMeter";
 import type { GoalState } from "../hooks/useGoals";
 

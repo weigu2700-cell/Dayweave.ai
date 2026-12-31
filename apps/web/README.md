@@ -52,7 +52,7 @@
 | `src/features/members`、`src/features/invitations` | 各自的请求、界面和操作。权限提示仅用于控制界面。                                                                                                      |
 | `@dayweave/ui/web/*`                               | 跨页面复用的品牌标识、头像、勾选和确认框。不得依赖业务模块或路由。                                                                                    |
 | `src/lib/i18n`                                     | 语言检测、浏览器偏好、双语词表和语言菜单。                                                                                                            |
-| `src/lib/http`、`src/config`                       | HTTP 传输、统一错误类型和路由地址，不依赖业务模块。                                                                                                   |
+| `src/lib/api`、`src/config`                       | HTTP 传输、统一错误类型和路由地址，不依赖业务模块。                                                                                                   |
 
 家庭桌面从 `src/features/families/components/TaskBoard/index.tsx` 进入，由 `Desk/index.tsx` 组装。`Navigation.tsx` 管导航，`Composer` 管新建草稿，`TaskTiles` 管卡片和清单，`TaskEditor` 管详情及调整建议，`DayRail` 管日历和便签，`PollBoard` 管投票。各目录只使用自己的私有组件和样式，由 ESLint 检查目录间的导入。
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { LanguagePicker, useText } from "@/lib/i18n/language";
+import { LanguagePicker, useText } from "@/lib/i18n";
 
 export default function RouteError({ retry }: { retry: () => void }) {
   const { t } = useText();

@@ -1,10 +1,10 @@
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import type { Message } from "@/lib/i18n/messages";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { ZodError } from "zod";
 import { routes } from "@/config/routes";
-import { ApiError } from "@/lib/http/client";
+import { ApiError } from "@/lib/api/client";
 import { usePendingCompletion } from "./usePendingCompletion";
 import { overview } from "../api/families";
 

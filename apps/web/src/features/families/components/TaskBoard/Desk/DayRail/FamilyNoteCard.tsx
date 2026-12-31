@@ -1,5 +1,5 @@
 import type { Message } from "@/lib/i18n/messages";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import { familyNoteUpdateSchema, type FamilyNote } from "@dayweave/contracts";
 import { AgentIcon } from "@dayweave/ui/web/agent-icon";
 import { RefreshCw } from "lucide-react";
@@ -7,7 +7,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { SyncNote } from "../../../../api/note";
 import { Avatar } from "../shared/Avatar";
 import type { Person } from "../types";
-import styles from "@/components/desk/day-rail.module.css";
+import styles from "@/components/desk/dayRail.module.css";
 
 type NoteProps = {
   people: Person[];

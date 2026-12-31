@@ -14,8 +14,8 @@ test("route and feature boundaries apply to aliases and relative imports", async
   assert.deepEqual(await rules(api, 'fetch("/api");'), ["no-restricted-globals"]);
   assert.deepEqual(await rules(api, 'window.fetch("/api");'), ["no-restricted-properties"]);
   assert.deepEqual(await rules(api, 'globalThis.fetch("/api");'), ["no-restricted-properties"]);
-  assert.deepEqual(await rules(api, 'import { request } from "@/lib/http/client"; request("plans");'), []);
-  assert.deepEqual(await rules("src/lib/http/client.ts", 'fetch("/api");'), []);
+  assert.deepEqual(await rules(api, 'import { request } from "@/lib/api/client"; request("plans");'), []);
+  assert.deepEqual(await rules("src/lib/api/client.ts", 'fetch("/api");'), []);
 
   const restricted = ["import/no-restricted-paths"];
   assert.deepEqual(await rules("src/app/api.ts", "export {};"), ["no-restricted-syntax"]);
@@ -75,5 +75,5 @@ test("route and feature boundaries apply to aliases and relative imports", async
   assert.deepEqual(await rules("src/features/auth/probe.mts", memberImport), restricted);
   const file = "src/features/auth/probe.ts";
   assert.deepEqual(await rules(file, 'import "../members/utils/permissions.ts";'), restricted);
-  assert.deepEqual(await rules(file, 'import "@/lib/http/client";'), []);
+  assert.deepEqual(await rules(file, 'import "@/lib/api/client";'), []);
 });

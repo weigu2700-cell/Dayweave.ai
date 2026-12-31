@@ -1,10 +1,10 @@
 import { needsFamilyAccessCheck } from "../api/access";
 import type { FamilyMemberSummary, FamilyNote, FamilySummary, FamilyTask } from "@dayweave/contracts";
 import { useEffect, useEffectEvent, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { ApiError } from "@/lib/http/client";
+import { ApiError } from "@/lib/api/client";
 import { memberApi } from "../../members/api/members";
 import { noteApi } from "../api/note";
-import { usePageActivity } from "@/lib/hooks/use-page-activity";
+import { usePageActivity } from "@/lib/hooks/usePageActivity";
 import { usePolls } from "./usePolls";
 import { taskApi } from "../api/tasks";
 

@@ -1,4 +1,4 @@
-import { ApiError } from "../../../lib/http/client.ts";
+import { ApiError } from "../../../lib/api/client.ts";
 
 // 只判断是否需要核对访问权。资源本身或负责人也可能已不存在，不能一律退出家庭。
 export function needsFamilyAccessCheck(error: unknown): error is ApiError {

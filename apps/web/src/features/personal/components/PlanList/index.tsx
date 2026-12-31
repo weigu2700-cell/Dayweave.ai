@@ -2,9 +2,9 @@ import { CalendarDays, CircleCheck, ListTodo, Clock3, ChevronRight } from "lucid
 import type { PersonalPlan } from "@dayweave/contracts/personal-plans";
 import { Tick } from "@dayweave/ui/web/tick";
 import { PlanActions } from "./PlanActions";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import { recipientLabels } from "../../utils/shareLabels";
-import { usePageActivity } from "@/lib/hooks/use-page-activity";
+import { usePageActivity } from "@/lib/hooks/usePageActivity";
 import { useState } from "react";
 import type { ListProps } from "./types";
 

@@ -1,5 +1,5 @@
-import { Completion } from "@/components/completion";
-import { useText } from "@/lib/i18n/language";
+import { Completion } from "@/components/Completion";
+import { useText } from "@/lib/i18n";
 import { categoryLabels } from "./shared/labels";
 import { Dialog } from "@base-ui/react/dialog";
 import { taskOverlapIndex } from "@dayweave/contracts/task-overlap";

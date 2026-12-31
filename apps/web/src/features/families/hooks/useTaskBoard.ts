@@ -15,7 +15,7 @@ import { matchTransfer, prepareDraftInput } from "@dayweave/contracts/draft-assi
 import { localDay } from "@dayweave/contracts/days";
 import { useDeskSync } from "./useDeskSync";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { ApiError } from "@/lib/http/client";
+import { ApiError } from "@/lib/api/client";
 import { noteApi } from "../api/note";
 import { taskApi } from "../api/tasks";
 import type { useWorkspace } from "./useWorkspace";

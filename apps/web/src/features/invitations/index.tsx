@@ -1,5 +1,5 @@
 import type { Message } from "@/lib/i18n/messages";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import type { CreateFamilyInvitationResponse, FamilyInvitationSummary } from "@dayweave/contracts";
 import { InvitationList } from "./components/InvitationList";

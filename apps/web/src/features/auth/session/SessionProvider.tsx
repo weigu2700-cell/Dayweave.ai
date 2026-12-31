@@ -1,6 +1,6 @@
 "use client";
 
-import { LanguagePicker, useText } from "@/lib/i18n/language";
+import { LanguagePicker, useText } from "@/lib/i18n";
 import { createContext, use, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { redirect } from "next/navigation";

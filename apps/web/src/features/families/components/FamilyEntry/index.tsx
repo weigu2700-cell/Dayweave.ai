@@ -8,7 +8,7 @@ import { flushSync } from "react-dom";
 import { useRequiredSession } from "@/features/auth/session/SessionProvider";
 import { routes } from "@/config/routes";
 import { JoinFamily } from "@/features/invitations/components/JoinFamily";
-import { useText } from "@/lib/i18n/language";
+import { useText } from "@/lib/i18n";
 import { useWorkspace } from "../../hooks/useWorkspace";
 import { CreateFamilyForm } from "../CreateFamilyForm";
 
