@@ -1,16 +1,18 @@
 "use client";
 
+import { useText } from "@/lib/i18n/language";
 import { Invitations } from "@/features/invitations/components/invitations";
 import { Workspace } from "../workspace/workspace";
 
 export function FamilyInvitations() {
+  const { t } = useText();
   return (
     <Workspace>
       {({ family, token, run }) =>
         family.role === "owner" ? (
           <Invitations familyId={family.familyId} token={token} run={run} />
         ) : (
-          <p role="alert">只有家庭所有者可以管理邀请。</p>
+          <p role="alert">{t("ownerOnly")}</p>
         )
       }
     </Workspace>

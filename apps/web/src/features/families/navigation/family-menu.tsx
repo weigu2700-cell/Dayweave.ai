@@ -1,16 +1,18 @@
+import { useText } from "@/lib/i18n/language";
 import type { FamilySummary } from "@dayweave/contracts";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { routes } from "@/config/routes";
 
 export function FamilyMenu({ family }: { family: FamilySummary }) {
+  const { t } = useText();
   const { familyId } = family;
   const pathname = usePathname().toLowerCase();
   const active = pathname === routes.families ? routes.family(familyId) : pathname;
   const pages = [
-    { label: "家庭概览", href: routes.family(familyId), icon: "M3 10 12 3l9 7v11h-7v-7h-4v7H3Z" },
+    { label: t("overview"), href: routes.family(familyId), icon: "M3 10 12 3l9 7v11h-7v-7h-4v7H3Z" },
     {
-      label: "家庭成员",
+      label: t("members"),
       href: routes.members(familyId),
       icon: "M3 21v-2a6 6 0 0 1 12 0v2M9 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8M16 4a4 4 0 0 1 0 7m1 3q4 1 4 7",
     },
@@ -18,14 +20,14 @@ export function FamilyMenu({ family }: { family: FamilySummary }) {
 
   if (family.role === "owner") {
     pages.push({
-      label: "邀请管理",
+      label: t("invitations"),
       href: routes.invitations(familyId),
       icon: "M2 5h20v14H2ZM2 6l10 8 10-8",
     });
   }
 
   return (
-    <nav aria-label="家庭管理" className="flex gap-1 md:grid">
+    <nav aria-label={t("manageFamily")} className="flex gap-1 md:grid">
       {pages.map(({ href, label, icon }) => (
         <Link
           key={href}

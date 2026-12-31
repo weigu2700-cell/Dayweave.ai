@@ -1,3 +1,4 @@
+import { useText } from "@/lib/i18n/language";
 import type { FamilyMemberSummary, FamilySummary } from "@dayweave/contracts";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -25,12 +26,13 @@ type WorkspaceProps = {
 };
 
 export function Workspace({ withMembers = false, children, desk }: WorkspaceProps) {
+  const { t } = useText();
   const params = useParams<{ familyId?: string }>();
   const familyId = params.familyId?.toLowerCase();
   const { token, onExpired } = useRequiredSession();
   const workspace = useWorkspace(token, onExpired, familyId, withMembers);
   const { data, current, busy, error, run, refresh } = workspace;
-  const label = createFamilyLabel(data?.list ?? []);
+  const label = createFamilyLabel(data?.list ?? [], t("number"));
 
   const renderControls = (inDialog = false) => (
     <WorkspaceControls
@@ -49,7 +51,7 @@ export function Workspace({ withMembers = false, children, desk }: WorkspaceProp
 
   const notice = error && (
     <p role="alert" className="rounded-xl bg-rose-50 p-4">
-      {error} {familyId && <Link className="underline" href={routes.families}>返回我的家庭</Link>}
+      {error} {familyId && <Link className="underline" href={routes.families}>{t("backFamilies")}</Link>}
     </p>
   );
 
@@ -60,7 +62,7 @@ export function Workspace({ withMembers = false, children, desk }: WorkspaceProp
   return (
     <fieldset disabled={busy} className="min-w-0">
       {notice}
-      {data && <FamilyBanner family={data.current} title={current ? label(current) : "还没有家庭"} />}
+      {data && <FamilyBanner family={data.current} title={current ? label(current) : t("noFamilies")} />}
       <div
         className={current
           ? "mt-5 grid items-start gap-5 md:mt-8 md:grid-cols-[14rem_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-10"

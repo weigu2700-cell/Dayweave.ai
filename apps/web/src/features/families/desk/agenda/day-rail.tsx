@@ -1,3 +1,4 @@
+import { useText } from "@/lib/i18n/language";
 import { categoryColors } from "@dayweave/ui";
 import { shiftDay } from "@dayweave/contracts/days";
 import { ChartNoAxesColumn } from "lucide-react";
@@ -22,6 +23,7 @@ type RailProps = {
 };
 
 function Brief({ items, today }: RailProps) {
+  const { t } = useText();
   const pending = items.filter((item) => item.date === today && !item.completed);
   const tomorrow = shiftDay(today, 1) ?? today;
   const next = items.filter((item) => item.date === tomorrow && !item.completed).length;
@@ -30,18 +32,19 @@ function Brief({ items, today }: RailProps) {
   return (
     <section className="border-b border-[#eceef1] pb-5">
       <h2 className="flex h-[68px] items-center gap-2 text-[17px]">
-        <ChartNoAxesColumn size={20} className="text-[#3970f5]" />今日简报
+        <ChartNoAxesColumn size={20} className="text-[#3970f5]" />{t("brief")}
       </h2>
       <div className={`${styles.summary} grid grid-cols-3 text-center text-xs text-slate-500`}>
-        <span>今日待办<strong className={styles.pending}>{pending.length}</strong></span>
-        <span>已完成<strong>{done}</strong></span>
-        <span>明天待办<strong>{next}</strong></span>
+        <span>{t("pending")}<strong className={styles.pending}>{pending.length}</strong></span>
+        <span>{t("done")}<strong>{done}</strong></span>
+        <span>{t("nextDay")}<strong>{next}</strong></span>
       </div>
     </section>
   );
 }
 
 function Upcoming({ items, today, inspect }: RailProps) {
+  const { t } = useText();
   const upcoming = items
     .filter((item) => !item.completed && item.date && item.date > today)
     .sort((a, b) => `${a.date}${a.time ?? ""}`.localeCompare(`${b.date}${b.time ?? ""}`))
@@ -50,14 +53,14 @@ function Upcoming({ items, today, inspect }: RailProps) {
 
   return (
     <section className="mt-[19px]">
-      <h3 className="mb-1.5 text-base font-semibold">接下来</h3>
+      <h3 className="mb-1.5 text-base font-semibold">{t("upcoming")}</h3>
       {upcoming.map((item) => (
         <button key={item.taskId} className="w-full gap-3 rounded-none border-b border-[#eceef1] py-2 text-left" onClick={() => inspect(item)}>
           <i className="h-[34px] w-[3px] rounded" style={{ background: categoryColors[item.category] }} />
           <span className="min-w-0 flex-1 truncate text-sm">
             {item.title}
             <small className="mt-[3px] block text-xs text-slate-500">
-              {item.date === tomorrow ? "明天" : item.date}　{item.time || "全天"}
+              {item.date === tomorrow ? t("tomorrow") : item.date}　{item.time || t("allDay")}
             </small>
           </span>
           {item.person && <Avatar person={item.person} size={24} />}

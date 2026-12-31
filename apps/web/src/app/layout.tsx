@@ -1,3 +1,4 @@
+import { LanguageProvider } from "@/lib/i18n/language";
 import type { Metadata } from "next";
 import { SessionProvider } from "@/features/auth/session/session-provider";
 import "./globals.css";
@@ -10,7 +11,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="zh-CN">
       <body>
-        <SessionProvider>{children}</SessionProvider>
+        <LanguageProvider>
+          <SessionProvider>{children}</SessionProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

@@ -1,4 +1,5 @@
-import { categoryNames as names } from "@dayweave/ui";
+import { useText } from "@/lib/i18n/language";
+import { categoryLabels } from "./shared/labels";
 import { Dialog } from "@base-ui/react/dialog";
 import type { CreateTask } from "@dayweave/contracts";
 import { LayoutGrid, List } from "lucide-react";
@@ -12,7 +13,7 @@ import { TaskEditor, type EditTask } from "./editor/task-editor";
 import { SpaceMenu } from "./navigation/space-menu";
 import { TaskTiles } from "./tasks/task-tiles";
 import type { Category, Item, Person } from "./types";
-import { deskView } from "./view";
+import { deskView, viewName } from "./view";
 import styles from "./desk.module.css";
 import motion from "./shared/motion.module.css";
 
@@ -33,8 +34,10 @@ type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees"> & {
 };
 
 export function Desk({ note, title, items, today, people, busy, generate, save, change, step, edit, suggest, undo, updateDemo, controls, logout }: Props) {
+  const { t, locale } = useText();
+  const names = categoryLabels(t);
   const demo = !!updateDemo;
-  const [view, setView] = useState({ selected: "今天", query: "" });
+  const [view, setView] = useState({ selected: "today", query: "" });
   const { selected, query } = view;
   const [list, setList] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -45,19 +48,19 @@ export function Desk({ note, title, items, today, people, busy, generate, save, 
   const date = /^\d{4}-/.test(selected) ? selected : today;
   const day = new Date(date + "T12:00:00");
   const person = people.find((p) => p.id === selected);
-  const heading = category ? names[category] : person?.name ?? (date !== today ? "日程" : selected);
+  const heading = category ? names[category] : person?.name ?? t(viewName(selected) ?? "schedule");
 
   function choose(key: string) {
     if (window.matchMedia("(width < 1040px)").matches) {
       setHidden(false);
     }
 
-    setView({ selected: key === today ? "今天" : key, query: "" });
+    setView({ selected: key === today ? "today" : key, query: "" });
     setPanel("");
   }
 
   function add(group: Category = category ?? "其他", text = "") {
-    setSeed({ text, category: group, date: selected === "稍后安排" ? null : date });
+    setSeed({ text, category: group, date: selected === "unscheduled" ? null : date });
   }
 
   function inspect(item: Item) {
@@ -67,15 +70,15 @@ export function Desk({ note, title, items, today, people, busy, generate, save, 
     }
 
     setDetail(item);
-    setPanel("记事详情");
+    setPanel("details");
   }
 
   function action(key: string) {
     switch (key) {
-      case "退出登录": return logout?.();
-      case "个人": return choose(people[0].id);
-      case "搜索": return choose("搜索");
-      case "演示": return location.reload();
+      case "signOut": return logout?.();
+      case "personal": return choose(people[0].id);
+      case "search": return choose("search");
+      case "resetDemo": return location.reload();
       default:
         setDetail(undefined);
         setPanel(key);
@@ -86,7 +89,7 @@ export function Desk({ note, title, items, today, people, busy, generate, save, 
     const saved = await save(draft);
 
     if (saved) {
-      const target = draft.date === today ? "今天" : draft.date ?? "稍后安排";
+      const target = draft.date === today ? "today" : draft.date ?? "unscheduled";
       // 保存期间若已切换视图，保留用户的新选择。
       setView((current) => current === view ? { selected: target, query: "" } : current);
     }
@@ -100,26 +103,26 @@ export function Desk({ note, title, items, today, people, busy, generate, save, 
     <div className={`${styles.desk} ${motion.surface}`} data-desk data-hidden={hidden}>
       <Navigation busy={busy} people={people} demo={demo} selected={selected} choose={choose} counts={counts} action={action} />
       <div className={styles.center}>
-        <DeskHeader title={title} people={people} toggle={() => setHidden(!hidden)} action={action} />
-        <p className="hidden p-6 max-sm:block">请使用 DayWeave App 或在电脑上打开家庭桌面。</p>
+        <DeskHeader title={title} people={people} demo={demo} toggle={() => setHidden(!hidden)} action={action} />
+        <p className="hidden p-6 max-sm:block">{t("desktopOnly")}</p>
         <div className={styles.page}>
-          <div className="mb-[17px] flex items-baseline gap-4">
+          <div className="mb-[17px] flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <h2 className="truncate font-display text-[33px] leading-[41px] font-bold">{heading}</h2>
-            <span className="shrink-0 text-sm text-slate-500">{day.getMonth()+1}月{day.getDate()}日　周{"日一二三四五六"[day.getDay()]}</span>
+            <span className="shrink-0 text-sm text-slate-500">{day.toLocaleDateString(locale, { month: "short", day: "numeric", weekday: "short" })}</span>
             <span className="ml-auto flex shrink-0 items-center gap-2 self-center text-[13px] text-slate-500">
               <i className="size-4 rounded-full p-[3px]" style={{ background: `conic-gradient(#3970f5 ${progress}turn,#e6eaf0 0)` }}>
                 <i className="block size-full rounded-full bg-white" />
               </i>
-              {done} / {visible.length} 已完成
+              {done} / {visible.length} {t("done")}
             </span>
           </div>
-          {selected === "搜索" && <input autoFocus aria-label="搜索安排" className="mb-3" value={query} onChange={(e) => setView({ selected, query: e.target.value })} />}
+          {selected === "search" && <input autoFocus aria-label={t("searchTasks")} className="mb-3" value={query} onChange={(e) => setView({ selected, query: e.target.value })} />}
           <Composer assignees={edit && people} seed={seed} busy={busy} generate={generate} save={confirm} />
           <div className={styles.tools}>
             <SpaceMenu category={category} choose={choose} />
             <div className={styles.switcher}>
-              <button title="桌面" aria-label="桌面" aria-pressed={!list} onClick={() => setList(false)}><LayoutGrid size={16} /></button>
-              <button title="列表" aria-label="列表" aria-pressed={list} onClick={() => setList(true)}><List size={16} /></button>
+              <button title={t("board")} aria-label={t("board")} aria-pressed={!list} onClick={() => setList(false)}><LayoutGrid size={16} /></button>
+              <button title={t("list")} aria-label={t("list")} aria-pressed={list} onClick={() => setList(true)}><List size={16} /></button>
             </div>
           </div>
           <TaskTiles key={selected} items={visible} busy={busy} category={category} list={list} add={add} change={change}
@@ -134,27 +137,27 @@ export function Desk({ note, title, items, today, people, busy, generate, save, 
           <Dialog.Backdrop className={`${motion.backdrop} fixed inset-0 z-20 bg-slate-900/20 backdrop-blur-[2px]`} />
           {detail && edit ? (
             <TaskEditor open={!!panel} key={detail.taskId} item={detail} busy={busy} people={people} save={edit}
-              suggest={suggest} close={() => setPanel("")} locate={() => choose(detail.date ?? "稍后安排")} />
+              suggest={suggest} close={() => setPanel("")} locate={() => choose(detail.date ?? "unscheduled")} />
           ) : (
             <Dialog.Popup inert={!panel}
               className={`${motion.popup} panel fixed top-1/2 left-1/2 z-30 grid max-h-[85vh] w-[min(92vw,476px)] -translate-1/2 gap-4 overflow-auto`}>
-              <Dialog.Title>{detail ? "记事详情" : "家庭管理"}</Dialog.Title>
+              <Dialog.Title>{detail ? t("details") : t("manageFamily")}</Dialog.Title>
               {detail ? (
                 <>
-                  <button className="justify-self-start" onClick={() => choose(detail.date ?? "稍后安排")}>
-                    {detail.date ?? "稍后安排"}
+                  <button className="justify-self-start" onClick={() => choose(detail.date ?? "unscheduled")}>
+                    {detail.date ?? t("unscheduled")}
                   </button>
                   <span>{detail.title}</span>
                   {updateDemo && people.map((p) => (
                     <Dialog.Close key={p.id} onClick={() => updateDemo({ ...detail, person: p, conflict: undefined })}>
-                      交给{p.name}
+                      {t("assign", { name: p.name })}
                     </Dialog.Close>
                   ))}
                 </>
               ) : controls ?? people.map((p) => (
                 <button key={p.id} onClick={() => choose(p.id)}>{p.name}</button>
               ))}
-              <Dialog.Close>关闭</Dialog.Close>
+              <Dialog.Close>{t("close")}</Dialog.Close>
             </Dialog.Popup>
           )}
         </Dialog.Portal>
