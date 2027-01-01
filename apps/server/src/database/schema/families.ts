@@ -38,12 +38,24 @@ export const users = pgTable(
     email: varchar({ length: 254 }).unique(),
     nickname: varchar({ length: 50 }),
     avatarUrl: text('avatar_url'),
+    avatarColor: text('avatar_color').notNull().default('indigo'),
+    theme: text().notNull().default('system'),
+    accent: text().notNull().default('indigo'),
+    language: text(),
+    calendarView: text('calendar_view').notNull().default('week'),
+    reduceMotion: boolean('reduce_motion').notNull().default(false),
+    profileVersion: integer('profile_version').notNull().default(1),
     status: text({ enum: ['active', 'disabled'] })
       .default('active')
       .notNull(),
     ...timestamps,
   },
   (t) => [
+    check('valid_profile_colors', sql`${t.avatarColor} IN ('indigo','teal','rose','amber') AND ${t.accent} IN ('indigo','teal','rose','amber')`),
+    check('valid_profile_theme', sql`${t.theme} IN ('system','light','dark')`),
+    check('valid_profile_language', sql`${t.language} IN ('auto','zh','en')`),
+    check('valid_calendar_view', sql`${t.calendarView} IN ('week','members')`),
+    check('positive_profile_version', sql`${t.profileVersion} > 0`),
     check('valid_user_status', sql`${t.status} IN ('active', 'disabled')`),
   ],
 );
