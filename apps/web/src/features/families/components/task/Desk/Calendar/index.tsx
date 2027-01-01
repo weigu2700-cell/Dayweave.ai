@@ -3,23 +3,30 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useText } from "@/lib/i18n";
 import { formatCalendarDay } from "@/lib/i18n/calendarDay";
-import type { Item } from "../types";
-import { clock, openSlots } from "./layout";
+import type { Item, Person } from "../types";
+import { clock, minutes, openSlots } from "./layout";
+import { CalendarBlocks, ownerId } from "./CalendarBlocks";
 
 type Props = {
   items: Item[];
+  people: Person[];
   today: string;
   date: string;
   select: (day: string) => void;
   disabled: boolean;
   add: (date: string, time?: string, endTime?: string) => void;
+  inspect: (item: Item) => void;
 };
+
+const colors = ["purple", "green", "amber", "blue", "rose"].map((tone) => `var(--calendar-${tone})`);
 
 export function FamilyCalendar({
   items,
+  people,
   today,
   date,
   select,
+  inspect,
   add,
   disabled,
 }: Props) {
@@ -35,7 +42,8 @@ export function FamilyCalendar({
     day: string;
     start: number;
   }>();
-  const sameDay = items.filter((item) => item.date === date && !item.completed);
+  const tasks = items.filter((item) => item.date === date && !item.completed);
+  const sameDay = tasks;
   const earliest =
     date === today ? now.getHours() * 60 + now.getMinutes() + 1 : 480;
   const preview =
@@ -45,6 +53,27 @@ export function FamilyCalendar({
     openSlots(sameDay, suggestion.start)[0] === suggestion.start
       ? suggestion.start
       : undefined;
+  const owners = people.map((p, i) => ({
+    ...p,
+    color: colors[i % colors.length],
+  }));
+
+  for (const { person } of tasks) {
+    if (person && !owners.some((owner) => owner.id === person.id)) {
+      owners.push({ ...person, color: "var(--muted)" });
+    }
+  }
+
+  // 仅查看待认领时，翻到没有匹配记事的日期仍保留空列。
+  if (items.some((item) => !item.completed && !ownerId(item))) {
+    owners.push({ id: "", name: t("unassigned"), color: "var(--muted)" });
+  }
+
+  const times = tasks.flatMap((task) =>
+    task.time ? [minutes(task.time), minutes(task.endTime || task.time)] : [],
+  );
+  const first = Math.floor(Math.min(480, ...times) / 60);
+  const hours = Math.floor(Math.max(1200, ...times) / 60) - first + 1;
   const previous = shiftDay(date, -1);
   const next = shiftDay(date, 1);
 
@@ -127,6 +156,10 @@ export function FamilyCalendar({
           <button onClick={() => setSuggestion(undefined)}>{t("close")}</button>
         </div>
       )}
+
+      <div className="relative mx-5 overflow-auto" style={{ height: hours * 60 }}>
+        <CalendarBlocks first={first} items={tasks} owners={owners} inspect={inspect} />
+      </div>
     </section>
   );
 }
