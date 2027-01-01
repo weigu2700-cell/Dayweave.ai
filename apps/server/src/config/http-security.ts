@@ -8,7 +8,7 @@ import type { Environment } from './environment.js';
 
 // 实际请求使用路由模板，跨域预检使用具体路径。两者共用同一份方法白名单。
 function privateMethods(path: string) {
-  if (path === '/api/plan-shares') {
+  if (path === '/api/plan-shares' || path === '/api/auth/profile') {
     return ['GET', 'HEAD', 'PATCH'];
   }
 
