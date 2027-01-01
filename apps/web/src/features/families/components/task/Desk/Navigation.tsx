@@ -15,6 +15,7 @@ import type { Category, Person } from "./types";
 import styles from "@/components/desk/navigation.module.css";
 
 type NavigationProps = {
+  children?: ReactNode;
   people: Person[];
   demo: boolean;
   selected: string;
@@ -38,7 +39,7 @@ export function Navigation(props: NavigationProps) {
 
   return (
     <>
-      <Dock active={selected} all={() => choose("all")} search={() => action("search")} busy={props.busy}
+      <Dock active={selected} familyView={choose} all={() => choose("all")} search={() => action("search")} busy={props.busy}
         logout={() => action("signOut")} reset={demo ? () => action("resetDemo") : undefined} />
       <aside data-sidebar className={styles.sidebar}>
         <SpaceTabs>
@@ -50,7 +51,7 @@ export function Navigation(props: NavigationProps) {
           {demo && <button aria-pressed={selected === people[0].id} onClick={() => action("personal")}><UserRound size={16} />{t("personal")}</button>}
           <span className="flex items-center gap-3 px-1 font-semibold"><UsersRound size={17} />{t("family")}</span>
         </SpaceTabs>
-        <div className="min-h-0 flex-1 overflow-auto">
+        {props.children ?? <div className="min-h-0 flex-1 overflow-auto">
           <nav className={styles.group} aria-label={t("views")}>
             {entry("today", <CalendarRange size={18} />, t("today"))}
             {entry("overdue", <CalendarClock size={18} />, t("overdue"))}
@@ -72,7 +73,7 @@ export function Navigation(props: NavigationProps) {
               key, <CategoryIcon category={key} />, names[key],
             ))}
           </section>
-        </div>
+        </div>}
         <footer className="mt-[7px] flex flex-col border-t border-[#e9eaee] pt-[9px]">
           {entry("done", <CircleCheck size={18} />, t("done"), 0)}
           {!demo && (
