@@ -23,7 +23,7 @@ export function OverlapNotice({ id, tasks, name, self, date }: Props) {
         <ul className="mt-1 max-h-24 overflow-auto overscroll-contain text-slate-700">
           {tasks.map((task) => (
             <li key={task.taskId} className="flex gap-2">
-              <time className="text-amber-800 tabular-nums">{task.time}</time>
+              <time className="text-amber-800 tabular-nums">{task.time}{task.endTime && `–${task.endTime}`}</time>
               <span>{task.title}</span>
             </li>
           ))}

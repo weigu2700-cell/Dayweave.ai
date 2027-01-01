@@ -30,7 +30,8 @@ export function TaskRow({ item, overlaps, overdueOn, busy, change, inspect, step
         item.date.slice(0, 4) === overdueOn?.slice(0, 4) ? "monthDay" : "fullDate",
       )
     : null;
-  const schedule = originalDate ?? item.time ?? item.date ?? t("later");
+  const time = item.endTime ? `${item.time}–${item.endTime}` : item.time;
+  const schedule = originalDate ?? time ?? item.date ?? t("later");
   const occurrence = item.weekly ? t("occurrence", item.weekly) : undefined;
   const checkboxLabel = occurrence ? [item.title, occurrence, schedule].join(" · ") : item.title;
 
@@ -64,7 +65,7 @@ export function TaskRow({ item, overlaps, overdueOn, busy, change, inspect, step
           )}
           <span className="grid justify-items-end leading-4 data-weekly:min-w-24" data-weekly={item.weekly ? "" : undefined}>
             <span className={overdueOn ? "font-medium text-amber-900" : undefined}>{schedule}</span>
-            {originalDate && item.time && <span>{item.time}</span>}
+            {originalDate && item.time && <span>{time}</span>}
           </span>
           <span
             title={t("taskOwner", {

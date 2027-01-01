@@ -67,6 +67,7 @@ export function WeeklyTime({ item, weekly, items, following, initialTime, busy, 
   const visible = rows.filter((task) => !following || (task.weekly?.index ?? 0) >= weekly.index);
   const selected = visible.filter((task) => (task.time ?? null) !== time && (choices[task.taskId] ?? task.version === 1));
 
+  const invalidEnd = selected.some((row) => row.endTime && (!time || row.endTime <= time));
   const conflicts = previewOverlaps(items, selected, time);
 
   async function submit() {
@@ -136,10 +137,10 @@ export function WeeklyTime({ item, weekly, items, following, initialTime, busy, 
                   {row.title !== item.title && <span className="block truncate text-xs" title={row.title}>{row.title}</span>}
                 </span>
                 <span className="w-20 truncate" title={name}>{name}</span>
-                <span className="w-14 text-right text-slate-500">{row.time ?? t("allDay")}</span>
+                <span className="w-24 text-right text-xs text-slate-500">{row.time ?? t("allDay")}{row.endTime && `–${row.endTime}`}</span>
                 <ArrowRight aria-hidden size={14} className="text-slate-400" />
-                <span className={`w-24 truncate ${checked ? "font-medium text-blue-700" : "text-slate-500"}`}>
-                  {checked ? time ?? t("allDay") : t("unchangedTime")}
+                <span className={`w-24 truncate text-xs ${checked ? "font-medium text-blue-700" : "text-slate-500"}`}>
+                  {checked ? time ?? t("allDay") : t("unchangedTime")}{checked && time && row.endTime && `–${row.endTime}`}
                 </span>
               </label>
               {checked && conflicts && <OverlapNotice tasks={conflicts(row)} name={name} date={row.date ?? undefined} />}
@@ -147,6 +148,7 @@ export function WeeklyTime({ item, weekly, items, following, initialTime, busy, 
           );
         })}
       </div>
+      {invalidEnd && <p role="alert" className="px-6 text-amber-900">{t("invalidEnd")}</p>}
       {selected.some((row) => row.handoffTo) && <p className="px-6 pb-2 text-xs text-amber-800">{t("handoffEnds")}</p>}
       {error && <p role="alert" className="px-6 pb-2">{t(error)}</p>}
       <footer className="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4 text-sm font-medium">
@@ -155,7 +157,7 @@ export function WeeklyTime({ item, weekly, items, following, initialTime, busy, 
         </button>}
         <Dialog.Close disabled={busy} className="min-h-9 rounded-lg bg-transparent px-3 py-2 font-medium text-slate-600 enabled:hover:bg-slate-50">{t("cancel")}</Dialog.Close>
         <button className="min-h-9 rounded-lg bg-[#3970f5] px-4 py-2 font-medium text-white shadow-sm enabled:hover:bg-[#2e61df] disabled:opacity-45"
-          ref={submitButton} disabled={busy || !selected.length || error === "weeklyConflict"} onClick={submit}>
+          ref={submitButton} disabled={busy || invalidEnd || !selected.length || error === "weeklyConflict"} onClick={submit}>
           {t("saveTimes", { count: selected.length })}
         </button>
       </footer>

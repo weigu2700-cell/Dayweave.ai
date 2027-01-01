@@ -56,3 +56,24 @@ test("没有记事 ID 的草稿显示全部同刻安排，缺少分配或钟点�
   assert.deepEqual(index.at({ assigneeId, date: null, time }), []);
   assert.deepEqual(index.at({ assigneeId, date, time: "17:31" }), []);
 });
+
+test("区间按真实交集匹配，时点不补时长，跨成员和首尾相接除外", () => {
+  const morning = task({ time: "09:00", endTime: "10:00" });
+  const visit = task({ time: "09:30", endTime: "12:00" });
+  const inside = task({ time: "09:59" });
+  const after = task({ time: "10:00" });
+  const other = familyTaskSchema.parse({ ...task({ time: "09:30" }), assigneeId: recipient });
+  const index = taskOverlapIndex([morning, visit, inside, after, other]);
+  assert.deepEqual(index.others(morning), [visit, inside]);
+  assert.deepEqual(index.others(inside), [morning, visit]);
+  assert.deepEqual(index.others(after), [visit]);
+  assert.equal(index.count(other), 0);
+  assert.equal(index.count(visit), 3);
+});
+
+test("个人计划不继承家庭记事的结束时间权限", async () => {
+  const { createPersonalPlan, changePersonalPlan } = await import("@dayweave/contracts/personal-plans");
+  const data = { title: "散步", date: "2027-01-02", time: "17:30", endTime: "18:30" };
+  assert.equal(createPersonalPlan.safeParse({ ...data, planId: crypto.randomUUID() }).success, false);
+  assert.equal(changePersonalPlan.safeParse({ ...data, version: 1 }).success, false);
+});

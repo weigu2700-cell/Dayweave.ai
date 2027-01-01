@@ -17,7 +17,7 @@ import { WeeklyField } from "./WeeklyField";
 import styles from "./index.module.css";
 import motion from "../shared/motion.module.css";
 
-export type Seed = { text: string; category: Category; date: string | null };
+export type Seed = { text: string; category: Category; date: string | null; calendar?: { time?: string; endTime?: string } };
 type ManualFields = Partial<Omit<CreateTask, "title">>;
 type ComposerProps = {
   overlaps: TaskOverlapIndex;
@@ -35,6 +35,7 @@ export function Composer({ overlaps, seed, busy, generate, save, assignees }: Co
   const input = useRef<HTMLTextAreaElement>(null);
   const revision = useRef(0);
   const [draft, setDraft] = useState<CreateTask>(empty);
+  const calendarFields = useRef<ManualFields>({});
   const manual = useRef<ManualFields>({});
   const [undo, setUndo] = useState<CreateTask>();
   const [expanded, setExpanded] = useState(false);
@@ -53,6 +54,11 @@ export function Composer({ overlaps, seed, busy, generate, save, assignees }: Co
 
   function changeFields(fields: ManualFields) {
     // 手动清空的字段也要保留，不能被建议或入口默认值填回。
+    if (fields.endTime) {
+      // 手动选择的区间在撤销生成时也要成对保留。
+      fields = { date: draft.date, time: draft.time, ...fields };
+    }
+
     manual.current = { ...manual.current, ...fields };
     edit((current) => ({ ...current, ...fields }));
   }
@@ -80,11 +86,27 @@ export function Composer({ overlaps, seed, busy, generate, save, assignees }: Co
     }
 
     setUndo(source);
-    edit({ ...result, ...manual.current });
+    edit({ ...result, ...calendarFields.current, ...manual.current });
   }
 
   const applySeed = useEffectEvent((value: Seed) => {
     if (busy) {
+      return;
+    }
+
+    if (value.calendar) {
+      const editedCategory = manual.current.category && draft.category !== empty.category;
+
+      if (draft.title.trim() || draft.steps?.length || draft.assigneeId || draft.weeklyCount || attempt || undo ||
+          (manual.current.date && draft.date) || (manual.current.time && draft.time) || editedCategory) {
+        setError("finishDraft");
+      } else {
+        manual.current = {};
+        calendarFields.current = { date: value.date, ...(value.calendar.time && value.calendar) };
+        edit({ ...empty, ...calendarFields.current });
+      }
+
+      input.current?.focus();
       return;
     }
 
@@ -101,7 +123,7 @@ export function Composer({ overlaps, seed, busy, generate, save, assignees }: Co
 
     const next = value.text
       ? { ...draft, title: value.text }
-      : { ...draft, category: value.category, date: value.date, time: undefined, ...manual.current };
+      : { ...draft, category: value.category, date: value.date, time: undefined, endTime: undefined, ...calendarFields.current, ...manual.current };
     setUndo(undefined);
     edit(next);
     input.current?.focus();
@@ -140,7 +162,8 @@ export function Composer({ overlaps, seed, busy, generate, save, assignees }: Co
     if (!parsed.success) {
       const [field, index] = parsed.error.issues[0].path;
       setExpanded(true);
-      setError(field === "steps" ? Number(index) + 1 : "invalidTask");
+      const invalidEnd = draft.endTime && (!draft.time || draft.endTime <= draft.time);
+      setError(field === "steps" ? Number(index) + 1 : invalidEnd ? "invalidEnd" : "invalidTask");
       return;
     }
 
@@ -161,6 +184,7 @@ export function Composer({ overlaps, seed, busy, generate, save, assignees }: Co
     if (submitted === revision.current) {
       setUndo(undefined);
       manual.current = {};
+      calendarFields.current = {};
       edit(empty);
     }
   }

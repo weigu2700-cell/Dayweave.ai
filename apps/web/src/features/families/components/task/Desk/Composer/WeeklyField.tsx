@@ -44,7 +44,7 @@ export function WeeklyField({ overlaps, draft, dates, assignees, change, changeR
       {draft.weeklyCount && !issue && <WeeklyPreview draft={draft} dates={dates} assignees={assignees} />}
       {!issue && draft.time && occurrences.map((date, index) => {
         const assigneeId = taskAssigneeAt(draft, index);
-        const tasks = overlaps.at({ date, time: draft.time, assigneeId });
+        const tasks = overlaps.at({ date, time: draft.time, endTime: draft.endTime, assigneeId });
 
         if (!tasks.length) {
           return null;
