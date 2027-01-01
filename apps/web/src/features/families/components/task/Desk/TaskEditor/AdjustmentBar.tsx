@@ -49,7 +49,8 @@ export function AdjustmentBar({ draft, change, suggest }: {
 
   function revert({ before, after }: Adjustment) {
     // 保留生成建议后手动调过的字段。
-    const time = draft.time === after.time ? before.time : draft.time;
+    const restoreTime = draft.time === after.time && draft.endTime === after.endTime;
+    const time = restoreTime ? before.time : draft.time;
     const canRestoreDate = draft.date === after.date && (!time || before.date);
     const date = canRestoreDate ? before.date : draft.date;
     const assigneeId = draft.assigneeId === after.assigneeId ? before.assigneeId : draft.assigneeId;

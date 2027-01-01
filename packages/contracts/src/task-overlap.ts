@@ -1,6 +1,6 @@
 import type { CreateTask, FamilyTask } from '@dayweave/contracts/tasks';
 
-type Schedule = Pick<CreateTask, 'date' | 'time' | 'assigneeId'> & { completed?: boolean };
+type Schedule = Pick<CreateTask, 'date' | 'time' | 'endTime' | 'assigneeId'> & { completed?: boolean };
 
 function slot(task: Schedule) {
   const { assigneeId } = task;
@@ -9,7 +9,7 @@ function slot(task: Schedule) {
     return '';
   }
 
-  return `${assigneeId}/${task.date}/${task.time}`;
+  return `${assigneeId}/${task.date}`;
 }
 
 // 只传同一家庭已授权的记事，在按分类或成员筛选前建索引。
@@ -29,14 +29,27 @@ export function taskOverlapIndex(tasks: readonly FamilyTask[]) {
   }
 
   function count(task: FamilyTask) {
-    const group = slots.get(slot(task));
-    return group ? group.size - Number(group.has(task.taskId)) : 0;
+    return others(task).length;
   }
 
   // 新建草稿没有记事 ID，按实际分配的每个时间点查询。
   function at(schedule: Schedule) {
     const group = slots.get(slot(schedule));
-    return group ? [...group.values()] : [];
+
+    if (!group || !schedule.time) {
+      return [];
+    }
+
+    // 旧记录只有时点，不补默认时长。区间左闭右开，首尾相接不冲突。
+    const start = schedule.time;
+
+    return [...group.values()].filter(({ time, endTime }) => {
+      if (!time || time === start) {
+        return time === start;
+      }
+
+      return time < start ? !!endTime && start < endTime : !!schedule.endTime && time < schedule.endTime;
+    });
   }
 
   function others(task: FamilyTask, assigneeId = task.assigneeId) {

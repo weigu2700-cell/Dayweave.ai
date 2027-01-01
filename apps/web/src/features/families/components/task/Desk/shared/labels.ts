@@ -17,6 +17,7 @@ export function taskLabels(t: TFunction) {
   return {
     date: t("date"),
     time: t("time"),
+    endTime: t("endTime"),
     scheduleDate: t("scheduleDate"),
     scheduleTime: t("scheduleTime"),
     category: t("category"),

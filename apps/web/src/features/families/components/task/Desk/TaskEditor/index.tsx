@@ -45,6 +45,7 @@ function changes(item: Item, next: TaskEdit, people: Person[], t: ReturnType<typ
     [labels.category, labels.categories[before.category], labels.categories[next.category]],
     [labels.date, before.date, next.date],
     [labels.time, before.time, next.time],
+    [labels.endTime, before.endTime ?? null, next.endTime ?? null],
   ].filter(([, from, to]) => from !== to);
 
   if (before.assigneeId !== next.assigneeId) {
@@ -116,7 +117,7 @@ export function TaskEditor({ items, overlaps, retime, handoff, scope, onScope, m
         form.current?.querySelector<HTMLInputElement>(`[data-step="${index}"]`)?.focus();
         setError(index + 1);
       } else {
-        setError("invalidEdit");
+        setError(draft.endTime && (!draft.time || draft.endTime <= draft.time) ? "invalidEnd" : "invalidEdit");
       }
 
       return;
@@ -174,6 +175,11 @@ export function TaskEditor({ items, overlaps, retime, handoff, scope, onScope, m
             assignees={people}
             onChange={(fields) => {
               const next = { ...draft, ...fields };
+
+              if (error === "invalidEnd" && (!next.endTime || (next.time && next.endTime > next.time))) {
+                setError("");
+              }
+
               setDraft({
                 ...next,
                 time: next.time ?? null,
@@ -182,7 +188,7 @@ export function TaskEditor({ items, overlaps, retime, handoff, scope, onScope, m
             }}
           />
           {current && (
-            <OverlapNotice tasks={overlaps.others({ ...current, date: draft.date, time: draft.time }, draft.assigneeId)}
+            <OverlapNotice tasks={overlaps.others({ ...current, date: draft.date, time: draft.time, endTime: draft.endTime }, draft.assigneeId)}
               name={people.find((person) => person.id === draft.assigneeId)?.name} />
           )}
           {handoff && current && (
