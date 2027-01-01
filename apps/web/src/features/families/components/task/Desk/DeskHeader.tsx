@@ -1,4 +1,4 @@
-import { LanguagePicker, useText } from "@/lib/i18n";
+import { useText } from "@/lib/i18n";
 import { ChevronDown, PanelLeft } from "lucide-react";
 import { Avatar } from "./shared/Avatar";
 import type { Person } from "./types";
@@ -28,7 +28,6 @@ export function DeskHeader({ demo, title, people, toggle, action }: HeaderProps)
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-2 @max-[530px]/center:flex-col @max-[530px]/center:gap-0">
         {demo && <span className="text-xs text-slate-500">{t("demo")}</span>}
-        <LanguagePicker />
       </div>
       <div className="hidden -space-x-1.5 @min-[530px]/center:flex">
         {people.slice(0, 5).map((p) => <Avatar key={p.id} person={p} size={28} />)}

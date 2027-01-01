@@ -1,5 +1,6 @@
 import { WeaveMark } from "@dayweave/ui/web/brand";
-import { MonitorPlay, Search, SquareCheck } from "lucide-react";
+import { AccountButtons } from "../AccountPanel";
+import { LogOut, MonitorPlay, Search, SquareCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { useText } from "@/lib/i18n";
 import styles from "./navigation.module.css";
@@ -8,14 +9,13 @@ type Props = {
   active: string;
   all: () => void;
   search: () => void;
-  avatar?: ReactNode;
   logout: () => void;
   busy: boolean;
   reset?: () => void;
   locked?: boolean;
 };
 
-export function Dock({ active, all, search, avatar, logout, busy, reset, locked }: Props) {
+export function Dock({ active, all, search, logout, busy, reset, locked }: Props) {
   const { t } = useText();
 
   return (
@@ -32,8 +32,9 @@ export function Dock({ active, all, search, avatar, logout, busy, reset, locked 
       </button>
       <div className="mt-auto flex flex-col gap-3.5">
         {reset && <button aria-label={t("resetDemo")} title={t("resetDemo")} onClick={reset}><MonitorPlay aria-hidden size={20} /></button>}
+        <AccountButtons />
       </div>
-      {avatar && <button disabled={busy} aria-label={t("signOut")} title={t("signOut")} onClick={logout}>{avatar}</button>}
+      {!reset && <button disabled={busy} aria-label={t("signOut")} title={t("signOut")} onClick={logout}><LogOut size={17} /></button>}
     </nav>
   );
 }

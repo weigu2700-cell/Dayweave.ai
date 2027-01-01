@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { switchLanguage } from "../fixtures/profile";
 import { button, createHome, invite, joinHome, login } from "./family-helpers";
 
 test("按原序号批量改时间，家人刚完成时不覆盖，核对后可撤销各次钟点", async ({ page: owner, browser }) => {
@@ -108,7 +109,7 @@ test("按原序号批量改时间，家人刚完成时不覆盖，核对后可�
     await expect(rows.nth(3)).not.toContainText("16:30");
     await expect(rows.last()).toContainText("16:30");
 
-    await owner.getByRole("combobox", { name: "语言" }).selectOption("en");
+    await switchLanguage(owner, "en");
     await button(owner, "Edit task: 钢琴课").first().click();
     await dialog.getByLabel("Edit scope").selectOption("series");
     await expect(dialog.getByRole("checkbox")).toHaveCount(4);

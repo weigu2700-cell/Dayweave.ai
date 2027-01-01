@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { switchLanguage } from "../fixtures/profile";
 import { button, createHome, invite, joinHome, login } from "./family-helpers";
 
 const focusDesk = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event("focus")));
@@ -89,7 +90,7 @@ test("出游日期单选可改，未投计入待协调，结束后显示并列�
     await expect(owner.getByText("已转为安排", { exact: true })).toBeVisible();
     await focusDesk(guest);
     await expect(guest.getByText("已转为安排", { exact: true })).toBeVisible();
-    await guest.getByRole("combobox", { name: "语言" }).selectOption("en");
+    await switchLanguage(guest, "en");
     await expect(guest.getByText("Tied", { exact: true })).toHaveCount(2);
   } finally {
     await guest.close();

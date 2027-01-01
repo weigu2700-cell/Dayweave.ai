@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { mockProfile, switchLanguage } from "../fixtures/profile";
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install();
@@ -12,6 +13,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/auth/session", (route) =>
     route.fulfill({ json: { userId: randomUUID(), expiresAt: new Date(Date.now() + 3600000).toISOString() } }),
   );
+  await mockProfile(page);
 });
 
 test("无时间不能分享忙闲，同名区分且重入后清除原有选择", async ({ page }) => {
@@ -259,7 +261,7 @@ test("今天分开定时、当天、逾期和完成，切换保留草稿，分�
   await page.getByRole("button", { name: "全部安排" }).click();
   await expect(page.getByLabel("安排日期")).toHaveValue(today);
   await page.getByRole("button", { name: /^今天/ }).first().click();
-  await page.getByRole("combobox", { name: "语言" }).selectOption("en");
+  await switchLanguage(page, "en");
   await page.clock.setSystemTime(new Date(today + "T23:59:58"));
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(page.locator("[data-plan-list]").getByText("Up next")).toHaveCount(0);
