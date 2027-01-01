@@ -11,6 +11,8 @@ test("按原序号批量改时间，家人刚完成时不覆盖，核对后可�
     await login(member, "time-member@example.test");
     await joinHome(member, code);
     await expect(button(member, "添加记事")).toBeEnabled();
+    // 保留批量提交前的旧列表，专门验证写入冲突。
+    await owner.route("**/changes*", (route) => route.abort());
     await owner.getByRole("link", { name: "家庭概览" }).click();
     await expect(button(owner, "添加记事")).toBeEnabled();
     await button(owner, "添加采购记事").click();

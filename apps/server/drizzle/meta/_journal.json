@@ -169,6 +169,13 @@
       "when": 1798734842437,
       "tag": "0023_task_end_time",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798736838221,
+      "tag": "0024_profile_preferences",
+      "breakpoints": true
     }
   ]
 }

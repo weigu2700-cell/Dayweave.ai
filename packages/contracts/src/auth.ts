@@ -1,4 +1,5 @@
 import { userIdSchema } from '@dayweave/contracts/identifiers';
+import { validText } from '@dayweave/contracts/text';
 import { z } from 'zod';
 
 export const emailCodeRequestSchema = z.strictObject({
@@ -24,3 +25,21 @@ export const sessionResponseSchema = z.strictObject({
 
 export type EmailLoginResponse = z.infer<typeof emailLoginResponseSchema>;
 export type SessionResponse = z.infer<typeof sessionResponseSchema>;
+
+const profileColor = z.enum(['indigo', 'teal', 'rose', 'amber']);
+
+export const profileSchema = z.strictObject({
+  email: z.string(),
+  nickname: validText.regex(/^[\s\S]{0,50}$/u),
+  avatarColor: profileColor,
+  theme: z.enum(['system', 'light', 'dark']),
+  accent: profileColor,
+  language: z.enum(['auto', 'zh', 'en']).nullable(),
+  calendarView: z.enum(['week', 'members']),
+  reduceMotion: z.boolean(),
+  version: z.int32().positive(),
+});
+
+export const profileUpdateSchema = profileSchema.omit({ email: true });
+export type Profile = z.infer<typeof profileSchema>;
+export type ProfileUpdate = z.infer<typeof profileUpdateSchema>;

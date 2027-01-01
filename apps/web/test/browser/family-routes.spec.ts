@@ -1502,3 +1502,64 @@ test("个人计划写入冲突不自动重试，恢复页面时重新读取并�
   await expect(alert).toHaveCount(0);
   expect(writes).toBe(1);
 });
+
+for (const status of [401, 403, 404]) {
+  test(`通知接口 ${status} 直接清除桌面，即使其余读取仍成功`, async ({ page }) => {
+    const release = Promise.withResolvers<void>();
+
+    await page.route("**/changes*", async (route) => {
+      await release.promise;
+      const after = new URL(route.request().url()).searchParams.has("after");
+      await route.fulfill(after ? { status } : { json: { revision: randomUUID() } });
+    });
+
+    await page.goto("/families");
+    await login(page);
+    await expect(button(page, "添加记事")).toBeEnabled();
+    release.resolve();
+    await expect(page.locator("[data-desk]")).toHaveCount(0);
+
+    if (status === 401) {
+      await expect(page).toHaveURL("/login");
+    } else {
+      await expect(page.getByText(status === 403 ? /当前账号无权操作/ : /家庭或成员已不可访问/)).toBeVisible();
+    }
+  });
+}
+
+test("订阅成功后保存期间失去家庭权限，重连首次 404 也清除桌面", async ({ page }) => {
+  const task = { title: "散步", taskId: randomUUID(), category: "其他", date: null, completed: false, version: 1 };
+  const release = Promise.withResolvers<void>();
+  const watching = Promise.withResolvers<void>();
+  let removed = false;
+
+  await page.route("**/changes*", async (route) => {
+    if (new URL(route.request().url()).searchParams.has("after")) {
+      watching.resolve();
+      await release.promise;
+      return route.abort();
+    }
+
+    return route.fulfill(removed ? { status: 404 } : { json: { revision: randomUUID() } });
+  });
+
+  await page.route(api + "/families/" + first.familyId + "/tasks", async (route) => {
+    if (route.request().method() === "GET") {
+      return route.fulfill({ json: [] });
+    }
+
+    await release.promise;
+    return route.fulfill({ status: 201, json: task });
+  });
+
+  await page.goto("/families");
+  await login(page);
+  await watching.promise;
+  await page.getByLabel("记事标题").fill(task.title);
+  await button(page, "添加记事").click();
+  await expect(button(page, "添加记事")).toBeDisabled();
+  removed = true;
+  release.resolve();
+  await expect(page.locator("[data-desk]")).toHaveCount(0);
+  await expect(page.getByText(/家庭或成员已不可访问/)).toBeVisible();
+});

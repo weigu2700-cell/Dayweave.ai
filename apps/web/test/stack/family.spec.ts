@@ -52,6 +52,8 @@ test("成员加入后可协作编辑便签，退出后所有者列表同步更�
 
   try {
     await login(member, "member@example.test");
+    // 登录后再拦截通知，检验断线时基于旧版本保存仍能保留草稿。
+    await member.route("**/changes*", (route) => route.abort());
     await joinHome(member, code);
     await expect(heading(member, "春日小屋")).toBeVisible();
 
