@@ -103,3 +103,33 @@ export function OpeningWorkspace() {
   const { t } = useText();
   return <p role="status">{t("opening")}</p>;
 }
+
+// 下载引导和登录页沿用浏览器偏好。工作区使用独立实例，避免切号时回写本机语言。
+export function useLocalLanguage() {
+  return use(Settings)?.choice ?? "auto";
+}
+
+export function WorkspaceLanguage({ choice, change, children }: {
+  choice: ReturnType<typeof preference>;
+  change: (language: ReturnType<typeof preference>) => void;
+  children: ReactNode;
+}) {
+  const [instance] = useState(() => createLanguage(choice));
+
+  useLayoutEffect(() => {
+    void instance.changeLanguage(choice === "auto" ? undefined : choice);
+    document.documentElement.lang = instance.resolvedLanguage === "en" ? "en" : "zh-CN";
+  }, [choice, instance]);
+
+  const { i18n } = useTranslation();
+
+  useLayoutEffect(() => () => {
+    document.documentElement.lang = i18n.resolvedLanguage === "en" ? "en" : "zh-CN";
+  }, [i18n]);
+
+  return (
+    <I18nextProvider i18n={instance}>
+      <Settings value={{ choice, failed: false, change: (value) => change(preference(value)) }}>{children}</Settings>
+    </I18nextProvider>
+  );
+}
