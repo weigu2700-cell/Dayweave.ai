@@ -1,3 +1,12 @@
+import { shiftDay } from "@dayweave/contracts/days";
+
+export function weekOf(date: string) {
+  const offset = (new Date(date).getUTCDay() + 6) % 7;
+  return Array.from({ length: 7 }, (_, index) =>
+    shiftDay(date, index - offset),
+  ).filter((iso) => iso !== null);
+}
+
 export function minutes(time: string) {
   return Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 }
