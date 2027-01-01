@@ -1,5 +1,6 @@
 "use client";
 
+import { AccountProvider } from "@/components/AccountPanel";
 import { LanguagePicker, useText } from "@/lib/i18n";
 import { createContext, use, type ReactNode } from "react";
 import dynamic from "next/dynamic";
@@ -15,7 +16,7 @@ const Preview = process.env.NODE_ENV === "development" && process.env.NEXT_PUBLI
   : null;
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  return Preview ? <Preview /> : <SessionBoundary>{children}</SessionBoundary>;
+  return Preview ? <AccountProvider expire={() => {}}><Preview /></AccountProvider> : <SessionBoundary>{children}</SessionBoundary>;
 }
 
 function SessionBoundary({ children }: { children: ReactNode }) {
@@ -36,7 +37,11 @@ function SessionBoundary({ children }: { children: ReactNode }) {
   // 身份变化时一并卸载路由缓存中的旧表单和家庭数据。
   return (
     <SessionContext key={state.session ? "active" : "guest"} value={state}>
-      {children}
+      {state.session ? (
+        <AccountProvider token={state.session.token} expire={() => state.signOut(state.session?.token ?? null)}>
+          {children}
+        </AccountProvider>
+      ) : children}
     </SessionContext>
   );
 }

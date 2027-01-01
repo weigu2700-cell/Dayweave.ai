@@ -5,7 +5,7 @@ import { expect, type Page } from "@playwright/test";
 export const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 export const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
 
-export async function login(page: Page, email: string) {
+export async function routeStack(page: Page) {
   const { STACK_API, STACK_INBOX } = process.env;
 
   if (!STACK_INBOX || !STACK_API || !/^http:\/\/127\.0\.0\.1:\d+$/.test(STACK_API)) {
@@ -27,11 +27,16 @@ export async function login(page: Page, email: string) {
     return route.abort();
   });
 
+  return STACK_INBOX;
+}
+
+export async function login(page: Page, email: string) {
+  const inbox = await routeStack(page);
   await page.goto("/login");
   await page.getByLabel("测试邮箱").fill(email);
   await button(page, "获取验证码").click();
   await expect(page.getByRole("status")).toContainText("收件箱");
-  const code = await readFile(join(STACK_INBOX, email), "utf8");
+  const code = await readFile(join(inbox, email), "utf8");
   await page.getByLabel("邮箱验证码").fill(code);
   await button(page, "登录").click();
   await expect(heading(page, "个人空间")).toBeVisible();

@@ -1,7 +1,6 @@
 import { CalendarClock, CalendarDays, CalendarRange, CircleCheck, Clock3, ListTodo, Target, Trash2, UserRound } from "lucide-react";
 import { useText } from "@/lib/i18n";
 import { Dock, SpaceTabs } from "@/components/desk/Dock";
-import { Avatar } from "@dayweave/ui/web/avatar";
 import { ViewEntry } from "@/components/desk/ViewEntry";
 import styles from "@/components/desk/navigation.module.css";
 import { filters, type Filter, type Selection, type planViews } from "../../utils/planViews";
@@ -29,8 +28,7 @@ export function PlanNavigation({ familyEntry, views, selection, choose, logout, 
   return (
     <>
       <Dock active={searching ? "search" : !targets && selection.filter === "allOpen" ? "all" : ""}
-        all={() => choose("allOpen")} search={search} locked={locked && !targets} logout={logout} busy={exiting}
-        avatar={<Avatar name={t("me")} size={31} decorative />} />
+        all={() => choose("allOpen")} search={search} locked={locked && !targets} logout={logout} busy={exiting} />
       <aside data-sidebar className={styles.sidebar}>
         <SpaceTabs>
           <span className="flex items-center gap-3 px-1 font-semibold"><UserRound size={17} />{t("personal")}</span>

@@ -39,8 +39,7 @@ export function Navigation(props: NavigationProps) {
   return (
     <>
       <Dock active={selected} all={() => choose("all")} search={() => action("search")} busy={props.busy}
-        logout={() => action("signOut")} reset={demo ? () => action("resetDemo") : undefined}
-        avatar={!demo && people[0] && <Avatar person={people[0]} size={31} />} />
+        logout={() => action("signOut")} reset={demo ? () => action("resetDemo") : undefined} />
       <aside data-sidebar className={styles.sidebar}>
         <SpaceTabs>
           {!demo && (

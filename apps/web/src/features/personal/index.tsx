@@ -13,7 +13,7 @@ import type { PersonalPlan, ShareChange } from "@dayweave/contracts/personal-pla
 import { PlanSummary } from "./components/plan/PlanSummary";
 import { PlanList } from "./components/plan/PlanList";
 import { Completion } from "@/components/Completion";
-import { LanguagePicker, useText } from "@/lib/i18n";
+import { useText } from "@/lib/i18n";
 import { sharePlan } from "./api/plans";
 import { PlanForm } from "./components/plan/PlanForm";
 import { PlanTrash } from "./components/plan/PlanTrash";
@@ -114,7 +114,6 @@ export function PersonalSpace({ familyEntry }: { familyEntry: React.ReactNode })
           }}>
             <RefreshCw size={16} className={refreshing ? "motion-safe:animate-spin" : ""} />
           </button>
-          <LanguagePicker />
         </header>
         <div className={styles.page}>
           <div className="mb-4 flex flex-wrap items-center gap-3">

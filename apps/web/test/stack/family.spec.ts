@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { switchLanguage } from "../fixtures/profile";
 import { button, createHome, heading, invite, joinHome, login } from "./family-helpers";
 
 test("退出后不能重放已经使用的验证码", async ({ page }) => {
@@ -18,13 +19,13 @@ async function verifySharedNote(owner: Page, member: Page) {
   await owner.getByRole("link", { name: "家庭概览" }).click();
   const first = owner.getByLabel("家庭便签");
   const second = member.getByLabel("家庭便签");
-  await member.getByRole("combobox", { name: "语言" }).selectOption("en");
+  await switchLanguage(member, "en");
   await member.getByLabel("Family note").fill("Fruit 水果");
   await button(member, "Save").click();
   await expect(button(member, "Save")).toHaveCount(0);
   await button(owner, "刷新便签").click();
   await expect(first).toHaveValue("Fruit 水果");
-  await member.getByRole("combobox", { name: "Language" }).selectOption("zh");
+  await switchLanguage(member, "zh");
   await second.fill("准备水果");
   await first.fill("带上水壶");
   await button(owner, "保存便签").click();

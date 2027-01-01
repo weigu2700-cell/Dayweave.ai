@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import { mockProfile, switchLanguage } from "../fixtures/profile";
 
 const api = "http://127.0.0.1:4000/api";
 const token = "a".repeat(43);
@@ -76,6 +77,8 @@ test.beforeEach(async ({ page }) => {
 
     return route.fulfill({ status: 404 });
   });
+
+  await mockProfile(page);
 });
 
 async function login(page: Page, email = "one@example.test") {
@@ -675,7 +678,7 @@ test("按分类筛选仍提示其他分类的同刻安排，切换语言后完�
   await time.fill("16:30");
   await expect(dialog).toContainText(pickup.title);
   await page.keyboard.press("Escape");
-  await page.getByRole("combobox", { name: "语言" }).selectOption("en");
+  await switchLanguage(page, "en");
   const warning = page.getByText("1 other task at this time", { exact: true });
   await expect(warning).toBeVisible();
   const checkbox = page.getByRole("checkbox", { name: shopping.title });
@@ -1196,7 +1199,7 @@ test.describe("英文浏览器", () => {
     await button(page, "View active invitations").click();
     const expiry = page.locator("time");
     await expect(expiry).toHaveText(/Dec 31, 2030.*18:30/);
-    await page.getByRole("combobox", { name: "Language" }).selectOption("zh");
+    await switchLanguage(page, "zh");
     await expect(expiry).toHaveText(/2030年12月31日.*18:30/);
     await expect(expiry).toHaveAttribute("datetime", invitation.expiresAt);
   });
@@ -1225,11 +1228,11 @@ test.describe("英文浏览器", () => {
     await page.getByLabel("Scheduled date").fill(draft.date);
     await page.getByLabel("Scheduled time").fill(draft.time);
     await page.getByLabel("Family note").fill("Milk");
-    await page.getByRole("combobox", { name: "Language" }).selectOption("zh");
+    await switchLanguage(page, "zh");
     await expect(page.getByLabel("记事标题")).toHaveValue(draft.title);
     await expect(page.getByLabel("家庭便签")).toHaveValue("Milk");
     await expect(page.getByLabel("分类", { exact: true })).toHaveValue("采购");
-    await page.getByRole("combobox", { name: "语言" }).selectOption("en");
+    await switchLanguage(page, "en");
     await button(page, "Add task").click();
     await expect(button(page, "Edit task: 周末野餐")).toContainText("16:00");
     await expect(button(page, "2028-02-29, 1 open task")).toBeVisible();
@@ -1379,7 +1382,7 @@ test("每周安排需有首日，手选次数与日期不被生成、撤销或�
   await expect(page.locator('time[datetime="2028-01-06"]')).toBeVisible();
   await button(page, "撤销生成").click();
   await expect(date).toHaveValue("2027-12-30");
-  await page.getByRole("combobox", { name: "语言" }).selectOption("en");
+  await switchLanguage(page, "en");
   await expect(page.getByLabel("Repeat", { exact: true })).toHaveValue("12");
   await expect(page.getByRole("status").locator("time")).toHaveCount(12);
   await button(page, "Hide details").click();
@@ -1406,7 +1409,7 @@ test("轮值成员离组后保留草稿，切换语言、改回固定负责人�
   roster.pop();
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(order).toContainText("请移除已离组的家人");
-  await page.getByRole("combobox", { name: "语言" }).selectOption("en");
+  await switchLanguage(page, "en");
   await expect(page.getByLabel("Task title")).toHaveValue("浇花");
   await page.getByLabel("Assignee", { exact: true }).selectOption(first.memberId);
   await expect(button(page, "Add 3 tasks")).toBeVisible();
@@ -1562,4 +1565,67 @@ test("订阅成功后保存期间失去家庭权限，重连首次 404 也清除
   release.resolve();
   await expect(page.locator("[data-desk]")).toHaveCount(0);
   await expect(page.getByText(/家庭或成员已不可访问/)).toBeVisible();
+});
+
+test("偏好保存失败可重试，版本冲突不会自动覆盖其他设备", async ({ page }) => {
+  await page.goto("/families");
+  await login(page);
+  await button(page, "设置").click();
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByRole("status")).toHaveText("已同步");
+  let writes = 0;
+
+  await page.route("**/api/auth/profile", (route) => {
+    if (route.request().method() === "PATCH") {
+      writes++;
+
+      if (writes === 1) {
+        return route.abort();
+      }
+
+      if (writes === 3) {
+        return route.fulfill({ status: 409 });
+      }
+    }
+
+    return route.fallback();
+  });
+
+  await button(page, "深色").click();
+  await expect(panel.getByRole("alert")).toContainText("同步失败");
+  await expect(button(page, "深色")).toHaveAttribute("aria-pressed", "true");
+  await button(page, "重试保存").click();
+  await expect(panel.getByRole("status")).toHaveText("已同步");
+  await button(page, "浅色").click();
+  await expect(panel.getByRole("alert")).toContainText("其他设备已修改设置");
+  await expect(button(page, "浅色")).toBeDisabled();
+  await button(page, "重新加载").click();
+  await expect(panel.getByRole("status")).toHaveText("已同步");
+  await expect(button(page, "深色")).toHaveAttribute("aria-pressed", "true");
+  expect(writes).toBe(3);
+});
+
+test("保存响应迟到时保留昵称中正在输入的空格", async ({ page }) => {
+  await page.goto("/families");
+  await login(page);
+  await button(page, "个人中心").click();
+  const input = page.getByLabel("昵称", { exact: true });
+  const release = Promise.withResolvers<void>();
+
+  await page.route("**/api/auth/profile", async (route) => {
+    await release.promise;
+    return route.fallback();
+  });
+
+  const saving = page.waitForRequest((req) => req.url().endsWith("/auth/profile") && req.method() === "PATCH");
+  await input.fill("L");
+  await saving;
+  await input.fill("Li ");
+  release.resolve();
+  await expect(page.getByRole("dialog").getByRole("status")).toHaveText("已同步");
+  await expect(input).toHaveValue("Li ");
+  await input.pressSequentially("Ming");
+  await input.blur();
+  await expect(page.getByRole("dialog").getByRole("status")).toHaveText("已同步");
+  await expect(input).toHaveValue("Li Ming");
 });
