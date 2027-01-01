@@ -1,5 +1,5 @@
 import { useText } from "@/lib/i18n";
-import { useAutoAnimate } from "@formkit/auto-animate/react";
+import { useListMotion } from "@/lib/hooks/useListMotion";
 import type { FamilyInvitationSummary } from "@dayweave/contracts";
 import { ConfirmAction } from "@dayweave/ui/web/confirm-action";
 
@@ -11,7 +11,7 @@ type InvitationListProps = {
 export function InvitationList({ items, revoke }: InvitationListProps) {
   const { t, locale } = useText();
   // 仅为摘要列表添加动效。撤销后立即移除操作，明文邀请码留在列表外。
-  const [list] = useAutoAnimate<HTMLUListElement>({ duration: 160, animations: { remove: false } });
+  const list = useListMotion<HTMLUListElement>(160);
 
   return (
     <section className="panel py-1">

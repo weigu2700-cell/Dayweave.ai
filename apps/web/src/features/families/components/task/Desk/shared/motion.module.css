@@ -19,9 +19,8 @@
   .popup:is([data-starting-style], [data-ending-style]) { opacity: 0; scale: .965; transform: translateY(6px); }
   .backdrop { transition: opacity 160ms; }
   .backdrop:is([data-starting-style], [data-ending-style]) { opacity: 0; }
-  .tiles > section { animation: desk-arrive 260ms var(--glide) backwards; transition: padding 230ms var(--glide); }
+  .tiles > section { animation: desk-arrive 260ms var(--glide) backwards; }
   .tiles[data-single="true"] > section { animation-name: desk-list; }
-  .tiles > section::after { transition: opacity 200ms; }
   .tiles [role="checkbox"] { transition: background-color 140ms, border-color 140ms; }
   .tiles [role="checkbox"][data-checked] { animation: desk-check 240ms ease-out; }
   .days, .preview, .surface [role="alert"] { animation: desk-arrive 220ms var(--glide); }

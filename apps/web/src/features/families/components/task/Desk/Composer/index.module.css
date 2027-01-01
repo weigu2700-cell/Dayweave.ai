@@ -1,17 +1,26 @@
 @reference "tailwindcss";
 
 .frame {
-  @apply mb-4 grid min-w-0 gap-2.5 rounded-2xl border border-[#dce2ee] bg-white p-2.5 text-sm;
+  @apply mb-3 grid min-w-0 gap-1.5 rounded-xl border border-[#dce2ee] bg-white p-2 text-sm;
   box-shadow: 0 2px 6px #17244b08, 0 1px 2px #17244b05;
 }
 .frame:focus-within { border-color: #96b5fa; box-shadow: 0 0 0 3px #3970f510; }
 .frame textarea:not(:placeholder-shown) { font-weight: 510; }
 .frame textarea {
-  @apply mx-1.5 max-h-32 min-w-0 resize-none py-1 text-[15px] leading-6 outline-none placeholder:text-slate-500;
+  @apply mx-1.5 max-h-32 min-w-0 resize-none py-1 text-sm leading-6 outline-none placeholder:text-slate-500;
   field-sizing: content;
 }
 .frame button { @apply min-h-8 gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-slate-600; }
 .frame [data-panel] + .actions { @apply border-t border-slate-100 pt-2.5; }
 .actions button[data-primary] { @apply bg-slate-100 px-3 text-slate-700; }
-.actions button[data-primary="true"] { @apply bg-[#366bea] text-white shadow-sm enabled:hover:bg-[#295dd3]; }
+.actions button[data-primary="true"] { @apply bg-[var(--accent-fill)] text-[white] shadow-sm enabled:hover:bg-[var(--accent-hover)]; }
 .options > button { @apply -ml-2 justify-self-start text-blue-600; }
+
+@container center (min-width: 670px) {
+  .frame:not(:has([data-panel], [role="alert"], .actions > button:nth-child(4))) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}
+
+:global(html[data-theme="dark"]) .frame:not(:focus-within) { border-color: var(--line); }

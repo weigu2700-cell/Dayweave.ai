@@ -1,7 +1,7 @@
 import type { TaskOverlapIndex } from "@dayweave/contracts/task-overlap";
 import { useText } from "@/lib/i18n";
 import { Collapsible } from "@base-ui/react/collapsible";
-import { useAutoAnimate } from "@formkit/auto-animate/react";
+import { useListMotion } from "@/lib/hooks/useListMotion";
 import { categoryLabels, shortCategoryLabels } from "../shared/labels";
 import { CategoryIcon } from "@dayweave/ui/web/category-icon";
 import { CalendarCheck, ChevronDown, Plus } from "lucide-react";
@@ -32,7 +32,7 @@ function TaskTile({ category, items, add, ...actions }: TileProps & { category: 
   const { t } = useText();
   const names = categoryLabels(t);
   const [collapsed, setCollapsed] = useState(false);
-  const [rows] = useAutoAnimate<HTMLUListElement>({ duration: 210, animations: { remove: false } });
+  const rows = useListMotion<HTMLUListElement>(210);
   const remaining = items.filter((item) => !item.completed).length;
   const label = t(collapsed ? "expand" : "collapse", { category: names[category] });
 
@@ -41,7 +41,7 @@ function TaskTile({ category, items, add, ...actions }: TileProps & { category: 
       aria-label={names[category]} className={`${styles.tile} ${themes[category]} ${collapsed ? "self-start" : ""}`}>
       <header className="flex min-h-[35px] items-center gap-[3px]">
         <CategoryIcon category={category} size={22} />
-        <h2 className="mx-1.5 text-base text-[#282f3c]">{names[category]}</h2>
+        <h2 className="mx-1.5 text-[15px]">{names[category]}</h2>
         <span className="mr-auto rounded-md bg-white/65 px-1.5 text-xs leading-5 font-medium tabular-nums">{remaining}</span>
         {!actions.overdueOn && (
           <button aria-label={t("addIn", { category: shortCategoryLabels(t)[category] })} onClick={() => add(category)}>
