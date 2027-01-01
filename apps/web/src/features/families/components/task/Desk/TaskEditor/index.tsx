@@ -6,7 +6,7 @@ import { editableTask, maxTaskSteps, taskEditSchema, type TaskEdit, type TaskHan
 import { isOverdue, shiftDay } from "@dayweave/contracts/days";
 import { StepEditor } from "@dayweave/ui/web/step-editor";
 import { TaskFields } from "@dayweave/ui/web/task-fields";
-import { useAutoAnimate } from "@formkit/auto-animate/react";
+import { useListMotion } from "@/lib/hooks/useListMotion";
 import { Button } from "@base-ui/react/button";
 import { Dialog } from "@base-ui/react/dialog";
 import { ArrowRight, CalendarDays, NotebookPen, Pencil, X } from "lucide-react";
@@ -99,7 +99,7 @@ export function TaskEditor({ items, overlaps, retime, handoff, scope, onScope, m
   const [draft, setDraft] = useState(() => editableTask(item));
   const [error, setError] = useState<Message | "" | number>("");
   const warning = changed ? "taskChanged" : error;
-  const [animateSteps] = useAutoAnimate<HTMLDivElement>({ duration: 170, animations: { remove: false } });
+  const animateSteps = useListMotion<HTMLDivElement>(170);
   const form = useRef<HTMLFieldSetElement>(null);
   const parsed = taskEditSchema.safeParse(draft);
   const preview = changes(item, parsed.data ?? draft, people, t);

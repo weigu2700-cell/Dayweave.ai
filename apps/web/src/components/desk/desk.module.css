@@ -23,14 +23,25 @@
   border-radius: 12px;
   overflow: clip;
   box-shadow: 0 0 0 4px #e6e6e8, 0 0 0 5px #c8c9cc, 0 5px 14px 3px #20253424;
-  color: #272931;
+  color: var(--ink);
   background: #e6e6e8;
   font: 15px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
+.desk[data-desk] {
+  --desk-grid: white;
+  margin: 0;
+  grid-template-rows: 100dvh;
+  border-radius: 0;
+  background: #f7f8fc;
+  box-shadow: none;
+}
 .desk [data-dock] { background: transparent; border: 0; }
 .desk [data-sidebar] { background: #f3f3f5; border-radius: 12px 0 0 12px; }
+.desk[data-desk] [data-sidebar] { background: #fcfcfe; border-radius: 0; }
 .desk[data-space] [data-sidebar] { overflow-y: auto; }
-.center { min-width: 0; background: white; container: center / inline-size; display: flex; flex-direction: column; }
+.center { min-width: 0; background: var(--surface); container: center / inline-size; display: flex; flex-direction: column; }
+/* 保留未提交的录入与便签，切换视图时不卸载。 */
+.desk > [hidden] { display: none; }
 .page {
   flex: 1;
   overflow: auto;
@@ -47,14 +58,14 @@
   .desk[data-hidden="false"] .center { border-radius: 12px 0 0 12px; overflow: clip; }
   .desk[data-hidden="true"] [data-spaces] { display: none; }
 }
-.tools [aria-expanded="true"] { background: #edf3ff; color: #295ccf; }
+.tools [aria-expanded="true"] { background: var(--accent-soft); color: var(--accent); }
 .switcher { @apply relative isolate ml-auto flex rounded-lg bg-[#f0f1f4] p-0.5; }
 .switcher::before {
   content: "";
   @apply absolute inset-y-0.5 left-0.5 -z-10 w-[calc(50%-2px)] rounded-md bg-white shadow-sm;
 }
 .switcher:has(button:last-child[aria-pressed="true"])::before { translate: 100% 0; }
-.switcher [aria-pressed="true"] { color: #3970f5; }
+.switcher [aria-pressed="true"] { color: var(--accent); }
 @media (prefers-reduced-motion: no-preference) {
   .switcher::before { transition: translate 210ms var(--glide); }
 }
@@ -82,3 +93,11 @@
 @media (width < 640px) {
   .page, .desk [data-sidebar] { display: none; }
 }
+
+:global(html[data-theme="dark"]) .desk {
+  --desk-grid: var(--surface);
+  background: #121824;
+  box-shadow: none;
+}
+:global(html[data-theme="dark"]) .desk [data-sidebar] { background: #171e2a; }
+:global(html[data-theme="dark"]) .switcher { background: var(--color-slate-100); }
