@@ -33,7 +33,7 @@ Stop the demo with Ctrl+C first. The full preview runs on your computer and send
 1. Follow the [local setup guide](docs/development.md#run-locally) and sign in with a test email address.
 2. Add a private plan, or create a family and invite someone with a code.
 
-The web app supports English and Simplified Chinese. Tasks and notes stay in their original language.
+In Settings, choose English, Simplified Chinese, or your browser language. Your choice syncs across signed-in sessions. Demo preferences stay in this browser. Tasks and notes stay in their original language.
 
 </details>
 
@@ -79,7 +79,7 @@ For now, use Chinese with the local model.
 
 Everyone in the family can read saved family tasks and the shared note, regardless of the assignee.
 
-The signed-in dashboard checks for updates every 30 seconds while visible and when you return. Offline data may be stale. The dashboard clears family content when it detects that access has ended.
+While visible, the signed-in family dashboard refreshes when it receives a change notification, every 30 seconds, and when you return. Offline data may be stale. The dashboard clears family content when it detects that access has ended.
 
 </details>
 
@@ -88,7 +88,9 @@ The signed-in dashboard checks for updates every 30 seconds while visible and wh
 
 **Assign directly** for an immediate change. **Request a handoff** to keep the current person responsible until the recipient accepts that occurrence.
 
-**Overlap alerts** flag unfinished tasks assigned to the same person at the same date and minute. Check before creating a task or requesting or accepting a handoff. Weekly alerts follow each turn and don’t block saving.
+Open the calendar below Home to see the week or compare family members’ schedules for one day. You can add an end time on the same day. Hover over grouped tasks to see each time range.
+
+**Overlap alerts** flag unfinished tasks assigned to the same person when their time ranges overlap. Check before creating a task or requesting or accepting a handoff. Weekly alerts follow each turn and don’t block saving.
 
 </details>
 
