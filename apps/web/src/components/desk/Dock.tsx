@@ -1,12 +1,13 @@
 import { WeaveMark } from "@dayweave/ui/web/brand";
 import { AccountButtons } from "../AccountPanel";
-import { LogOut, MonitorPlay, Search, SquareCheck } from "lucide-react";
+import { LogOut, CalendarDays, House, MonitorPlay, Search, SquareCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { useText } from "@/lib/i18n";
 import styles from "./navigation.module.css";
 
 type Props = {
   active: string;
+  familyView?: (key: "today" | "calendar") => void;
   all: () => void;
   search: () => void;
   logout: () => void;
@@ -15,7 +16,7 @@ type Props = {
   locked?: boolean;
 };
 
-export function Dock({ active, all, search, logout, busy, reset, locked }: Props) {
+export function Dock({ active, familyView, all, search, logout, busy, reset, locked }: Props) {
   const { t } = useText();
 
   return (
@@ -24,6 +25,16 @@ export function Dock({ active, all, search, logout, busy, reset, locked }: Props
         className="mb-[17px] grid min-h-[37px] w-[37px] place-items-center rounded-[9px] bg-white text-[#3970f5] shadow-[0_2px_6px_#21336111]">
         <WeaveMark />
       </span>
+      {familyView && (
+        <>
+          <button aria-label={t("deskHome")} title={t("deskHome")} aria-pressed={active === "today"} onClick={() => familyView("today")}>
+            <House aria-hidden size={21} />
+          </button>
+          <button aria-label={t("calendar")} title={t("calendar")} aria-pressed={active === "calendar"} onClick={() => familyView("calendar")}>
+            <CalendarDays aria-hidden size={21} />
+          </button>
+        </>
+      )}
       <button aria-label={t("allTasks")} title={t("allTasks")} aria-pressed={active === "all"} disabled={locked} onClick={all}>
         <SquareCheck aria-hidden size={21} />
       </button>

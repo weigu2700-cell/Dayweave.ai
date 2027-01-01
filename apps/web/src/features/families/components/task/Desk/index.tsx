@@ -1,3 +1,4 @@
+import { useAccount } from "@/components/AccountPanel";
 import { Completion } from "@/components/Completion";
 import { useText } from "@/lib/i18n";
 import { categoryLabels } from "./shared/labels";
@@ -8,9 +9,10 @@ import type { CreateTask } from "@dayweave/contracts";
 import { LayoutGrid, List } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import type { SyncNote } from "../../../api/note";
+import { FamilyCalendar } from "./Calendar";
 import { DeskHeader } from "./DeskHeader";
 import { Composer, type Seed } from "./Composer";
-import { DayRail } from "./DayRail";
+import { Brief, DayRail } from "./DayRail";
 import { Navigation } from "./Navigation";
 import { TaskEditor, type EditTask } from "./TaskEditor";
 import { SpaceMenu } from "./SpaceMenu";
@@ -40,15 +42,14 @@ type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees" | "overl
   undo?: ReactNode;
   change: (item: Item, completed: boolean) => void;
   step: (item: Item, stepId: string, done: boolean) => void;
-  updateDemo?: (item: Item) => void;
+  demo?: boolean;
   controls?: ReactNode;
   logout?: () => void;
 };
 
-export function Desk({ votes, note, trash, stale, title, items, today, people, busy, generate, save, change, step, edit, retime, handoff, suggest, undo, updateDemo, controls, logout }: Props) {
+export function Desk({ votes, note, trash, stale, title, items, today, people, busy, generate, save, change, step, edit, retime, handoff, suggest, undo, demo = false, controls, logout }: Props) {
   const { t, locale } = useText();
   const names = categoryLabels(t);
-  const demo = !!updateDemo;
   const [view, setView] = useState({ selected: "today", query: "" });
   const { selected, query } = view;
   const [list, setList] = useState(false);
@@ -56,9 +57,16 @@ export function Desk({ votes, note, trash, stale, title, items, today, people, b
   const [seed, setSeed] = useState<Seed>();
   const [detail, setDetail] = useState<Item>();
   const [panel, setPanel] = useState("");
-  const overlaps = useMemo(() => taskOverlapIndex(demo ? [] : items), [demo, items]);
+  const overlaps = useMemo(() => taskOverlapIndex(items), [items]);
   const { counts, visible, done, category } = deskView(items, today, selected, query, demo ? undefined : people[0]?.id);
   counts.review += votes?.polls?.filter((poll) => !poll.closed && !poll.choice).length ?? 0;
+  const [anchor, setAnchor] = useState(today);
+  const { profile } = useAccount();
+  const [calendarMode, setMembers] = useState<{ members: boolean; initial: typeof defaultMode }>();
+  const defaultMode = profile?.calendarView ?? "week";
+  const members = calendarMode?.initial === defaultMode ? calendarMode.members : defaultMode === "members";
+  const [excluded, exclude] = useState<string[]>([]);
+  const calendar = selected === "calendar";
   const reviewing = !demo && selected === "review";
   const date = /^\d{4}-/.test(selected) ? selected : today;
   const day = new Date(date + "T12:00:00");
@@ -70,7 +78,13 @@ export function Desk({ votes, note, trash, stale, title, items, today, people, b
     setDetail(undefined);
   }
 
-  function choose(key: string) {
+  function choose(key: string, focusDate?: string) {
+    if (focusDate) {
+      setAnchor(focusDate);
+      setMembers({ members: false, initial: defaultMode });
+      exclude([]);
+    }
+
     if (window.matchMedia("(width < 1040px)").matches) {
       setHidden(false);
     }
@@ -85,6 +99,12 @@ export function Desk({ votes, note, trash, stale, title, items, today, people, b
     }
 
     setSeed({ text, category: group, date: selected === "unscheduled" ? null : date });
+  }
+
+  function schedule(date: string, time?: string, endTime?: string) {
+    setAnchor(date);
+    choose(date);
+    setSeed({ text: "", date, category: "其他", calendar: { time, endTime } });
   }
 
   function inspect(item: Item) {
@@ -144,12 +164,40 @@ export function Desk({ votes, note, trash, stale, title, items, today, people, b
 
   return (
     <div className={`${styles.desk} ${motion.surface}`} data-desk data-hidden={hidden}>
-      <Navigation busy={busy} people={people} demo={demo} selected={selected} choose={choose} counts={counts} action={action} />
-      <div className={styles.center}>
+      <Navigation busy={busy} people={people} demo={demo} selected={selected} choose={choose} counts={counts} action={action}>
+        {calendar ? (
+          <div className="min-h-0 flex-1 overflow-auto px-1">
+            <Brief items={items} today={today} overlaps={overlaps} busy={busy} inspect={inspect} />
+            <h3 className="my-4 text-sm font-semibold">{t("pending")}</h3>
+            {items.filter((item) => !item.completed && item.date === today)
+              .sort((a, b) => (a.time ?? "24").localeCompare(b.time ?? "24"))
+              .map((item) => (
+                <button key={item.taskId} className="w-full justify-start gap-2 border-b border-slate-100 py-2 text-sm"
+                  disabled={busy} onClick={() => inspect(item)}>
+                  <span className="text-xs text-slate-500 tabular-nums">{item.time ?? t("allDay")}</span>
+                  <span className="min-w-0 truncate">{item.title}</span>
+                </button>
+              ))}
+            <button className="mt-5 w-full bg-indigo-50 py-2 text-sm text-indigo-700" onClick={() => choose("review")}>
+              {t("review")} · {counts.review}
+            </button>
+          </div>
+        ) : undefined}
+      </Navigation>
+      {calendar && (
+        <div className="col-start-3 -col-end-1 row-start-1 flex min-h-0 min-w-0 flex-col bg-white">
+          <DeskHeader title={title} people={people} demo={demo} toggle={() => setHidden(!hidden)} action={action} />
+          {stale && <p role="status" className="text-sm text-amber-800">{t("deskStale")}</p>}
+          <FamilyCalendar disabled={busy || !!stale} add={schedule} date={anchor} select={setAnchor}
+            members={members} setMembers={(members) => setMembers({ members, initial: defaultMode })} hidden={excluded} hide={exclude}
+            items={items} people={people} today={today} inspect={inspect} />
+        </div>
+      )}
+      <div className={styles.center} hidden={calendar}>
         <DeskHeader title={title} people={people} demo={demo} toggle={() => setHidden(!hidden)} action={action} />
         <div className={styles.page}>
           <div className="mb-[17px] flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h2 ref={headingRef} tabIndex={-1} className="truncate font-display text-[33px] leading-[41px] font-bold">{heading}</h2>
+            <h2 ref={headingRef} tabIndex={-1} className="truncate text-2xl font-semibold">{heading}</h2>
             {reviewing ? null : overdue ? (
               <span role="status" className="text-sm text-slate-500 tabular-nums">
                 {visible.length > 0 && t("overdueCount", { count: visible.length })}
@@ -198,7 +246,7 @@ export function Desk({ votes, note, trash, stale, title, items, today, people, b
             }} />}
         </div>
       </div>
-      <DayRail busy={busy} note={note} people={people} items={items} today={today} date={date} demo={demo} select={choose}
+      <DayRail openCalendar={(day) => choose("calendar", day)} overlaps={overlaps} hidden={calendar} busy={busy} note={note} people={people} items={items} today={today} date={date} demo={demo} select={choose}
         assist={(text) => add("其他", text)} inspect={inspect} />
       {undo && <div className="fixed bottom-5 left-1/2 z-10 -translate-x-1/2">{undo}</div>}
       <Dialog.Root open={!!panel} onOpenChange={(open) => !open && setPanel("")}>
@@ -223,11 +271,6 @@ export function Desk({ votes, note, trash, stale, title, items, today, people, b
                     {detail.date ?? t("unscheduled")}
                   </button>
                   <span>{detail.title}</span>
-                  {updateDemo && people.map((p) => (
-                    <Dialog.Close key={p.id} onClick={() => updateDemo({ ...detail, person: p, conflict: undefined })}>
-                      {t("assign", { name: p.name })}
-                    </Dialog.Close>
-                  ))}
                 </>
               ) : controls ?? people.map((p) => (
                 <button key={p.id} onClick={() => choose(p.id)}>{p.name}</button>
