@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { arrange, bands, openSlots, pointConflicts } from "../../src/features/families/components/task/Desk/Calendar/layout.ts";
+import { arrange, bands, openSlots, pointConflicts, weekOf } from "../../src/features/families/components/task/Desk/Calendar/layout.ts";
+
+test("家庭周视图周一开始，跨年保持自然日", () => {
+  assert.deepEqual(weekOf("2027-01-03"), [
+    "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03",
+  ]);
+});
 
 test("全天不占时间轴，时点无推算时长，同刻任务都能点选", () => {
   const groups = arrange([{ time: null }, { time: "10:00" }, { time: "10:00", endTime: "11:00" }, { time: "11:00" }]);
