@@ -8,13 +8,16 @@ import { EmailLoginController } from './email-login.controller.js';
 import { EmailLoginRepository } from './email-login.repository.js';
 import { EmailLoginService } from './email-login.service.js';
 import { LocalInbox } from './local-inbox.js';
+import { ProfileController } from './profile.controller.js';
+import { ProfileRepository } from './profile.repository.js';
 import { SessionController } from './session.controller.js';
 
 @Module({
   imports: [ConfigModule, DatabaseModule, SessionsModule],
-  controllers: [EmailLoginController, SessionController],
+  controllers: [EmailLoginController, SessionController, ProfileController],
   providers: [
     LocalInbox,
+    ProfileRepository,
     {
       provide: EmailLoginService,
       inject: [Database, LocalInbox],
