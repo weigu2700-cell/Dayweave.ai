@@ -17,6 +17,8 @@ test("取消删除不改动记事，家人移入回收站后另一位持续在�
     await button(member, "添加记事").click();
     const item = button(member, "编辑记事：买鲜奶");
     await expect(item).toBeVisible();
+    // 验证通知中断时仍可处理已删除记事的旧点击。
+    await owner.route("**/changes*", (route) => route.abort());
     await owner.getByRole("link", { name: "家庭概览" }).click();
     const stale = owner.getByRole("checkbox", { name: "买鲜奶" });
     await expect(stale).toBeVisible();

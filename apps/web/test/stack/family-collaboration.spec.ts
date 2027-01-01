@@ -120,6 +120,8 @@ test("双方共享记事，移除成员后拒绝其旧页面修改", async ({ pa
 
   try {
     await login(member, "helper@example.test");
+    // 模拟通知通道不可用，仍须在旧页面实际写入时拒绝已离组账号。
+    await member.route("**/changes*", (route) => route.abort());
     await joinHome(member, code);
     await expect(button(member, "添加记事")).toBeEnabled();
     await member.getByLabel("记事标题").fill("换灯泡");
@@ -154,12 +156,11 @@ test("双方共享记事，移除成员后拒绝其旧页面修改", async ({ pa
   }
 });
 
-test("返回桌面同步家人的记事和便签，保留草稿，撤权后清除旧页面", async ({ page: owner, browser }) => {
+test("前台自动同步家人的记事和便签，保留草稿，撤权后清除旧页面", async ({ page: owner, browser }) => {
   await login(owner, "sync-owner@example.test");
   await createHome(owner);
   const code = await invite(owner);
   const member = await browser.newPage({ locale: "zh-CN" });
-  const focus = () => member.evaluate(() => { window.dispatchEvent(new Event("focus")); });
 
   try {
     await login(member, "sync-member@example.test");
@@ -175,7 +176,6 @@ test("返回桌面同步家人的记事和便签，保留草稿，撤权后清�
     await owner.getByLabel("记事标题").fill("取蛋糕");
     await button(owner, "添加记事").click();
     await expect(button(owner, "编辑记事：取蛋糕")).toBeVisible();
-    await focus();
     await expect(member.getByText("家人留言")).toBeVisible();
     await expect(note).toHaveValue("本地未保存");
     await expect(member.getByLabel("记事标题")).toHaveValue("晚点确认");
@@ -187,7 +187,6 @@ test("返回桌面同步家人的记事和便签，保留草稿，撤权后清�
     await button(owner, "移除").click();
     await button(owner, "确认移除").click();
     await expect(heading(owner, "家庭成员 1")).toBeVisible();
-    await focus();
     await expect(member.getByText(/家庭或成员已不可访问/)).toBeVisible();
     await expect(member.locator("[data-desk]")).toHaveCount(0);
     await expect(member.getByRole("dialog")).toHaveCount(0);
