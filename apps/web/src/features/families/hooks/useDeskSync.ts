@@ -1,3 +1,4 @@
+import { watchChanges } from "../api/changes";
 import { needsFamilyAccessCheck } from "../api/access";
 import type { FamilyMemberSummary, FamilyNote, FamilySummary, FamilyTask } from "@dayweave/contracts";
 import { useEffect, useEffectEvent, useRef, useState, type Dispatch, type SetStateAction } from "react";
@@ -111,6 +112,21 @@ export function useDeskSync(
       lifetime.abort();
     };
   }, []);
+
+  const denied = useEffectEvent(deny);
+  const ready = !!tasks && !busy;
+  const subscribed = useRef(false);
+
+  // 写入只暂停订阅。已确认支持通知的家庭在恢复时返回 404 也表示失权。
+  useEffect(() => {
+    subscribed.current = false;
+  }, [token, family.familyId, family.memberId]);
+
+  useEffect(() => {
+    if (ready) {
+      return watchChanges(token, family.familyId, subscribed, () => refreshNow.current?.(), (error) => denied(error));
+    }
+  }, [ready, token, family.familyId, family.memberId]);
 
   const refresh = () => refreshNow.current?.();
 
