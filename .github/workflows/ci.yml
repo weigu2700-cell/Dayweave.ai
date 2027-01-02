@@ -3,7 +3,11 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
+  schedule:
+    - cron: '0 19 * * *' # 北京时间 03:00
   pull_request:
+    types: [opened, synchronize, reopened, labeled, ready_for_review]
     branches: [main]
   workflow_dispatch:
 
@@ -19,11 +23,55 @@ env:
   EXPO_NO_TELEMETRY: '1'
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      jobs: ${{ steps.scope.outputs.jobs }}
+      tree: ${{ steps.scope.outputs.tree }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - id: scope
+        run: node .github/ci/plan.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  policy:
+    needs: plan
+    if: github.event_name == 'pull_request'
+    name: Policy ${{ github.event.pull_request.base.sha }} ${{ needs.plan.outputs.tree }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: node --test .github/ci/plan.test.mjs
+
   quality:
+    needs: plan
+    if: ${{ !cancelled() && (needs.plan.result != 'success' || !needs.plan.outputs.tree || needs.plan.outputs.jobs != '') }}
     name: Quality
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - if: needs.plan.result != 'success' || !needs.plan.outputs.tree
+        run: exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -39,6 +87,8 @@ jobs:
       - run: bun run typecheck
 
   web:
+    needs: plan
+    if: contains(needs.plan.outputs.jobs, 'full') || contains(needs.plan.outputs.jobs, 'web')
     name: Web
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -56,8 +106,22 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run test:packages
       - run: bun run --filter @dayweave/web test
+      - if: contains(needs.plan.outputs.jobs, 'smoke')
+        run: |
+          bun run build:web
+          bun run --cwd apps/web test:browser --grep '窄屏登录可以发码|直达受保护地址|今天分开定时' --trace retain-on-failure
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: browser-failures
+          path: apps/web/.next/playwright/
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: ignore
 
   desktop:
+    needs: plan
+    if: contains(needs.plan.outputs.jobs, 'full') || contains(needs.plan.outputs.jobs, 'desktop')
     name: Desktop
     runs-on: macos-latest
     timeout-minutes: 20
@@ -76,6 +140,8 @@ jobs:
       - run: bun run --filter @dayweave/desktop test
 
   server:
+    needs: plan
+    if: contains(needs.plan.outputs.jobs, 'full') || contains(needs.plan.outputs.jobs, 'server')
     name: Server
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -107,12 +173,25 @@ jobs:
       - run: bun run test:server:e2e
         env:
           POSTGRES_TEST_PASSWORD: ci-only
-      - run: bun run test:e2e
+      - if: contains(needs.plan.outputs.jobs, 'full')
+        run: bun run test:e2e
         env:
           POSTGRES_TEST_PASSWORD: ci-only
       - run: bun run build:server
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: regression-failures
+          path: |
+            apps/web/.next/playwright/
+            apps/web/.next/stack-web/
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: ignore
 
   mobile:
+    needs: plan
+    if: contains(needs.plan.outputs.jobs, 'full') || contains(needs.plan.outputs.jobs, 'mobile')
     name: Mobile
     runs-on: ubuntu-latest
     timeout-minutes: 25
