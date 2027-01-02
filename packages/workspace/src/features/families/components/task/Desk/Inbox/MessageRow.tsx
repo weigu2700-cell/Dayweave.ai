@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowRightLeft, Check, CircleCheck, CircleMinus } from "lucide-react";
+import { ArrowRight, ArrowRightLeft, CalendarClock, Check, CircleCheck, CircleMinus, UserMinus, UserPlus } from "lucide-react";
 import { useId } from "react";
 import type { InboxMessage } from "@dayweave/contracts/notifications";
 import { formatCalendarDay } from "@dayweave/i18n/calendar";
@@ -12,7 +12,21 @@ type Props = {
   inspect: (item: InboxMessage) => void;
 };
 
+const events = {
+  request: [ArrowRightLeft, "inboxRequest"],
+  past: [CircleMinus, "inboxPast"],
+  accepted: [CircleCheck, "inboxTook"],
+  rejected: [CircleMinus, "inboxDeclined"],
+  assigned: [UserPlus, "inboxAssigned"],
+  unassigned: [UserMinus, "inboxUnassigned"],
+  rescheduled: [CalendarClock, "inboxRescheduled"],
+} as const;
+
 const outcomes = {
+  pending: null,
+  assigned: null,
+  unassigned: null,
+  rescheduled: null,
   accepted: "inboxAccepted",
   rejected: "inboxRejected",
   withdrawn: "inboxWithdrawn",
@@ -23,13 +37,13 @@ export function MessageRow({ item, today, busy, read, inspect }: Props) {
   const { t, locale } = useText();
   const titleId = useId();
   const { id, kind, title, date, time, status, actorName, createdAt } = item;
-  const pending = status === "pending";
+  const pending = kind === "request" && status === "pending";
   const unread = !item.readAt && (kind !== "request" || pending);
-  const Icon = pending ? ArrowRightLeft : status === "accepted" ? CircleCheck : CircleMinus;
-  const color = pending ? "bg-mint text-pine" : status === "accepted" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-muted";
-  const action = kind === "request"
-    ? (pending ? "inboxRequest" : "inboxPast")
-    : (kind === "accepted" ? "inboxTook" : "inboxDeclined");
+  const [Icon, action] = events[kind === "request" && !pending ? "past" : kind];
+  const color = pending || kind === "assigned" ? "bg-mint text-pine"
+    : status === "accepted" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-muted";
+  const assignment = kind === "assigned" || kind === "unassigned" || kind === "rescheduled";
+  const outcome = kind === "request" && outcomes[status];
   const received = new Date(createdAt);
   const when = date ? date === today ? t("today") : formatCalendarDay(date, locale, "monthDay") : t("unscheduled");
 
@@ -50,7 +64,10 @@ export function MessageRow({ item, today, busy, read, inspect }: Props) {
         </header>
         <p id={titleId} title={title} className="mt-0.5 line-clamp-2 text-sm font-semibold wrap-anywhere">{title}</p>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted">
-          <span className="mr-auto tabular-nums">{when} {time}</span>
+          <span className="mr-auto tabular-nums">{when} {time}{item.endTime && `–${item.endTime}`}</span>
+          {assignment && item.responsible !== undefined && (
+            <span className="font-medium">{t(item.responsible ? "inboxMine" : "inboxNotMine")}</span>
+          )}
           {unread && <button data-read aria-describedby={titleId} className="min-h-7 gap-1 px-1.5" disabled={busy} onClick={() => read(item)}>
             <Check aria-hidden size={13} />{t("inboxRead")}
           </button>}
@@ -59,7 +76,7 @@ export function MessageRow({ item, today, busy, read, inspect }: Props) {
               disabled={busy} onClick={() => inspect(item)}>
               {t("inboxInspect")}<ArrowRight size={13} aria-hidden />
             </button>
-          ) : kind === "request" && <span>{t(outcomes[status])}</span>}
+          ) : outcome && <span>{t(outcome)}</span>}
         </div>
       </div>
     </article>

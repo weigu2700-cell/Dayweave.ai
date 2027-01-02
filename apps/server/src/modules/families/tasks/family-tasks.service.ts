@@ -47,8 +47,8 @@ export class FamilyTasksService {
     let task: FamilyTask | FamilyTask[] | undefined;
 
     try {
-      task = await this.members.withTargetMembers(userId, family, targets, (tx, id) =>
-        tx.tasks.create(id, draft, userId),
+      task = await this.members.withTargetMembers(userId, family, targets, (tx, id, actor) =>
+        tx.tasks.create(id, draft, userId, actor),
       );
     } catch (error) {
       if (!(error instanceof NotFoundException) || !draft.submissionId || !targets.length) {
@@ -144,8 +144,8 @@ export class FamilyTasksService {
       userId,
       family,
       'assigneeId' in change && change.assigneeId ? [change.assigneeId] : [],
-      async (tx, id) => {
-        const task = await tx.tasks.update(id, taskId, change);
+      async (tx, id, actor) => {
+        const task = await tx.tasks.update(id, taskId, change, actor);
 
         if (task === 'invalid-steps') {
           throw new BadRequestException();

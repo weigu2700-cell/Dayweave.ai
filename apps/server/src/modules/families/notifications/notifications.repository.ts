@@ -1,7 +1,7 @@
 import type { FamilyId, MemberId } from '@dayweave/contracts/identifiers';
 import type { NotificationPage } from '@dayweave/contracts/notifications';
 import { NotFoundException } from '@nestjs/common';
-import { and, count, desc, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { familyNotifications as messages, familyTasks as tasks, familyMembers as actors } from '../../../database/schema/families.js';
 import type { InboxQuery } from './notifications.controller.js';
@@ -19,12 +19,14 @@ export class NotificationsRepository {
 
   async list(family: FamilyId, member: MemberId, options: InboxQuery): Promise<NotificationPage> {
     const { cursor, filter, limit } = options;
-    const scope = visible(family, member);
+    // 旧版桌面端严格校验交接消息，列表与未读数必须使用同一兼容范围。
+    const scope = and(visible(family, member),
+      options.include ? undefined : inArray(messages.kind, ['request', 'accepted', 'rejected']));
     const joinTask = eq(tasks.taskId, messages.taskId);
     const unread = isNull(messages.readAt);
     const page = this.db.select({
       id: messages.id, taskId: messages.taskId, title: tasks.title, actorName: actors.displayName,
-      date: tasks.date, time: tasks.time, kind: messages.kind, status: messages.status,
+      assigneeId: tasks.assigneeId, date: tasks.date, time: tasks.time, endTime: tasks.endTime, kind: messages.kind, status: messages.status,
       requestVersion: messages.requestVersion, taskVersion: tasks.version,
       createdAt: messages.createdAt, readAt: messages.readAt,
     }).from(messages).innerJoin(tasks, joinTask)
@@ -38,8 +40,9 @@ export class NotificationsRepository {
     const result = await this.db.select()
       .from(totals).leftJoin(page, sql`true`).orderBy(desc(page.createdAt), desc(page.id));
     const rows = result.flatMap(({ page }) => page ? [page] : []);
-    const items = rows.slice(0, limit).map((row) => ({
-      ...row, createdAt: row.createdAt.toISOString(), readAt: row.readAt?.toISOString() ?? null,
+    const items = rows.slice(0, limit).map(({ assigneeId, endTime, ...row }) => ({
+      ...row, ...(options.include && { endTime, responsible: assigneeId === member }),
+      createdAt: row.createdAt.toISOString(), readAt: row.readAt?.toISOString() ?? null,
     }));
     const last = items.at(-1);
     return {

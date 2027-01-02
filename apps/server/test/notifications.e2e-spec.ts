@@ -41,7 +41,8 @@ async function setup({ app, owner, ownerId, other, otherId }: FamilyHttpFixture)
     return notificationPageSchema.parse(result.json());
   }
 
-  return { base, inbox, request, join, send, list };
+  const expanded = (account = other) => list(account, '?include=assignments');
+  return { base, inbox, request, join, send, list, memberId, expanded };
 }
 
 it('keeps reissued requests distinct and closes only the matching handoff', () =>
@@ -160,4 +161,76 @@ it('rolls back a handoff if its notification cannot be inserted', () =>
     expect((await owner('GET', base + '/tasks')).json()).toMatchObject([{ version: 2 }]);
     expect(await list()).toMatchObject({ unreadCount: 1, items: [{ status: 'pending' }] });
     expect(await list(owner)).toEqual(empty);
+  }));
+
+it('notifies an assignee on creation but not the actor or a replayed submission', () =>
+  withFamilyHttp(async (fixture) => {
+    const { owner } = fixture;
+    const { base, expanded: list, request, memberId } = await setup(fixture);
+    const body = {
+      title: '接孩子', date: '2028-02-29', time: '17:30', endTime: '18:00',
+      category: '孩子', assigneeId: request.recipientId, submissionId: randomUUID(),
+    };
+    const task = familyTaskSchema.parse((await owner('POST', base + '/tasks', body)).json());
+    expect(await list()).toMatchObject({ unreadCount: 1, items: [{
+      kind: 'assigned', status: 'assigned', responsible: true, title: '接孩子', taskId: task.taskId,
+      date: '2028-02-29', time: '17:30', endTime: '18:00',
+    }] });
+    expect(familyTaskSchema.parse((await owner('POST', base + '/tasks', body)).json()).taskId).toBe(task.taskId);
+    expect((await list()).unreadCount).toBe(1);
+    const mine = await owner('POST', base + '/tasks', { ...body, assigneeId: memberId, submissionId: randomUUID() });
+    expect(mine.statusCode).toBe(201);
+    expect(await list(owner)).toEqual(empty);
+  }));
+
+it('notifies the previous and next assignee across reassignment and unbinding', () =>
+  withFamilyHttp(async (fixture) => {
+    const { owner } = fixture;
+    const { base, expanded: list, request, memberId } = await setup(fixture);
+    const task = familyTaskSchema.parse((await owner('POST', base + '/tasks', {
+      title: '接孩子', date: '2028-02-29', time: '17:30', endTime: '18:00',
+      category: '孩子', assigneeId: request.recipientId,
+    })).json());
+    const url = base + '/tasks/' + task.taskId + '/assignee';
+    const self = familyTaskSchema.parse((await owner('PATCH', url, { version: 1, assigneeId: memberId })).json());
+    expect(await list()).toMatchObject({ items: [{
+      kind: 'unassigned', status: 'unassigned', responsible: false, date: '2028-02-29', time: '17:30', endTime: '18:00',
+    }, { kind: 'assigned', responsible: false }] });
+    const back = familyTaskSchema.parse((await owner('PATCH', url, { version: self.version, assigneeId: request.recipientId })).json());
+    expect((await list()).items.filter(({ kind }) => kind === 'assigned')).toHaveLength(2);
+    const none = familyTaskSchema.parse((await owner('PATCH', url, { version: back.version, assigneeId: null })).json());
+    expect((await list()).items.filter(({ kind, requestVersion }) => kind === 'unassigned' && requestVersion === none.version))
+      .toHaveLength(1);
+  }));
+
+it('notifies a reschedule once while ignoring unchanged, stale, self and handoff edits', () =>
+  withFamilyHttp(async (fixture) => {
+    const { owner, other } = fixture;
+    const { base, expanded: list, request, send } = await setup(fixture);
+    const task = familyTaskSchema.parse((await owner('POST', base + '/tasks', {
+      title: '接孩子', date: '2028-02-29', time: '17:30', endTime: '18:00',
+      category: '孩子', assigneeId: request.recipientId,
+    })).json());
+    const url = base + '/tasks/' + task.taskId;
+    const moved = familyTaskSchema.parse((await owner('PATCH', url, {
+      version: 1, date: '2028-03-01', time: '09:00', endTime: '10:00',
+    })).json());
+    expect(await list()).toMatchObject({ items: [{
+      kind: 'rescheduled', status: 'rescheduled', date: '2028-03-01', time: '09:00', endTime: '10:00',
+    }, { kind: 'assigned' }] });
+    await owner('PATCH', url, { version: moved.version, date: '2028-03-01', time: '09:00', endTime: '10:00' });
+    expect((await owner('PATCH', url, { version: moved.version, date: '2028-03-02', time: '11:00' })).statusCode).toBe(409);
+    expect((await list()).unreadCount).toBe(2);
+    familyTaskSchema.parse((await other('PATCH', url, {
+      version: moved.version + 1, date: '2028-03-03', time: '12:00', endTime: null,
+    })).json());
+    expect((await list()).unreadCount).toBe(2);
+    const handoff = await send('取快递');
+    const legacy = (await other('GET', base + '/notifications')).json();
+    expect(legacy).toMatchObject({ unreadCount: 1, items: [{ kind: 'request' }] });
+    expect(legacy.items[0]).not.toHaveProperty('endTime');
+    expect(legacy.items[0]).not.toHaveProperty('responsible');
+    expect((await other('PATCH', handoff.url, { action: 'accept', version: 2 })).statusCode).toBe(200);
+    expect((await list()).items.filter(({ taskId, kind }) => taskId === handoff.task.taskId && kind === 'assigned'))
+      .toEqual([]);
   }));

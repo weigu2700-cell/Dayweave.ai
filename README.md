@@ -108,7 +108,7 @@ Open the calendar below Home. Tasks can have an optional end time on the same da
 
 **Assign directly** for an immediate change. **Request a handoff** to keep the current person responsible until the recipient accepts that occurrence.
 
-**Family inbox** shows handoff requests and replies in the signed-in Web and desktop apps. Reading a message leaves responsibility unchanged. Open the request to accept or decline.
+**Family inbox** shows handoff requests and replies in the signed-in Web and desktop apps. Reading a message leaves responsibility unchanged. Open the request to accept or decline. You also see when another member assigns you a task, removes you as assignee or changes a single appointment. Each update shows whether you are still responsible.
 
 **Overlap alerts** flag unfinished tasks assigned to the same person when their time ranges overlap. Check before creating a task or requesting or accepting a handoff. Weekly alerts follow each turn and don’t block saving.
 

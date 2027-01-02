@@ -72,7 +72,7 @@ it('rejects the whole batch if any target is stale, hidden or outside the series
 
 it('rechecks completion after a lock wait even when the edit version has not changed', () =>
   withFamilyHttp(async ({ owner, db }) => {
-    const { familyId } = createFamilyResponseSchema.parse((await owner('POST', '/api/families', home)).json());
+    const { familyId, memberId } = createFamilyResponseSchema.parse((await owner('POST', '/api/families', home)).json());
     const tasks = `/api/families/${familyId}/tasks`;
     const rows = familyTaskSchema.array().length(3).parse((await owner('POST', tasks, series())).json());
     const batch = rows.map(({ taskId, version }) => ({ taskId, version, time: '10:30' }));
@@ -86,7 +86,7 @@ it('rechecks completion after a lock wait even when the edit version has not cha
     await withMigrationDatabase('test', async (writer) => {
       const { pending } = await writer.transaction(async (tx) => {
         await tx.execute(sql`SET LOCAL search_path TO ${sql.identifier(reader.name)}`);
-        await new DrizzleTasksRepository(tx).update(familyId, third.taskId, { completed: true });
+        await new DrizzleTasksRepository(tx).update(familyId, third.taskId, { completed: true }, memberId);
         const pending = owner('PATCH', tasks + '/weekly-time', batch);
 
         await waitForBlockedRequest(tx);

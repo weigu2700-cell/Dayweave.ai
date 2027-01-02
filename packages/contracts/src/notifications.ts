@@ -11,9 +11,11 @@ export const inboxMessageSchema = z.strictObject({
   createdAt: timestamp,
   date: taskScheduleSchema.shape.date,
   time: taskScheduleSchema.shape.time,
+  responsible: z.boolean().optional(),
+  endTime: taskScheduleSchema.shape.time.optional(),
   readAt: timestamp.nullable(),
-  kind: z.enum(['request', 'accepted', 'rejected']),
-  status: z.enum(['pending', 'accepted', 'rejected', 'withdrawn', 'invalid']),
+  kind: z.enum(['request', 'accepted', 'rejected', 'assigned', 'unassigned', 'rescheduled']),
+  status: z.enum(['pending', 'accepted', 'rejected', 'withdrawn', 'invalid', 'assigned', 'unassigned', 'rescheduled']),
   requestVersion: taskAssignmentSchema.shape.version,
   taskVersion: taskAssignmentSchema.shape.version,
 });

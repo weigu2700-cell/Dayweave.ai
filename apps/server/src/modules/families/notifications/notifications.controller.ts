@@ -7,6 +7,7 @@ import { SessionGuard } from '../../auth/session.guard.js';
 import { FamilyMembersService } from '../members/family-members.service.js';
 
 const query = z.strictObject({
+  include: z.literal('assignments').optional(),
   filter: z.enum(['all', 'unread']).default('all'),
   limit: z.string().regex(/^[1-9]\d?$/).transform(Number).pipe(z.number().max(50)).default(20),
   cursor: z.string().max(64).refine((s) => !s.startsWith('0000')).transform((s) => s.split('_'))

@@ -119,7 +119,7 @@ it('keeps wall time with its day and changes both independently of completion', 
 it('rejects a stale schedule after waiting for a concurrent edit to commit', () =>
   withFamilyHttp(async ({ owner, db }) => {
     const created = await owner('POST', '/api/families', home);
-    const { familyId } = createFamilyResponseSchema.parse(created.json());
+    const { familyId, memberId } = createFamilyResponseSchema.parse(created.json());
     const url = `/api/families/${familyId}/tasks`;
     const task = familyTaskSchema.parse((await owner('POST', url, draft)).json());
     const change = { version: 1, date: '2028-03-01', time: '14:30' };
@@ -131,7 +131,7 @@ it('rejects a stale schedule after waiting for a concurrent edit to commit', () 
     await withMigrationDatabase('test', async (writer) => {
       const { pending } = await writer.transaction(async (tx) => {
         await tx.execute(sql`SET LOCAL search_path TO ${sql.identifier(reader.name)}`);
-        const saved = await new DrizzleTasksRepository(tx).update(familyId, task.taskId, change);
+        const saved = await new DrizzleTasksRepository(tx).update(familyId, task.taskId, change, memberId);
         expect(saved).toMatchObject({ ...change, version: 2 });
         const stale = { ...change, time: '16:00' };
         const pending = Promise.resolve(owner('PATCH', url + '/' + task.taskId, stale));
@@ -168,7 +168,7 @@ it('scopes retries to the account and rechecks membership even if the assignee l
 
 it.each(['once', 'weekly'])('waits for a concurrent %s create and replays only the same submission', (mode) =>
   withFamilyHttp(async ({ owner, ownerId, db }) => {
-    const { familyId } = createFamilyResponseSchema.parse((await owner('POST', '/api/families', home)).json());
+    const { familyId, memberId } = createFamilyResponseSchema.parse((await owner('POST', '/api/families', home)).json());
     const url = `/api/families/${familyId}/tasks`;
     const schedule = mode === 'weekly' ? { date: draft.date, weeklyCount: 12 } : { date: null };
     const input = { title: '买早餐', category: '采购' as const, ...schedule, steps: ['牛奶'], submissionId: randomUUID() };
@@ -180,7 +180,7 @@ it.each(['once', 'weekly'])('waits for a concurrent %s create and replays only t
     await withMigrationDatabase('test', async (writer) => {
       const { pending, task } = await writer.transaction(async (tx) => {
         await tx.execute(sql`SET LOCAL search_path TO ${sql.identifier(reader.name)}`);
-        const task = await new DrizzleTasksRepository(tx).create(familyId, input, ownerId);
+        const task = await new DrizzleTasksRepository(tx).create(familyId, input, ownerId, memberId);
         assert(task);
         const pending = Promise.resolve(owner('POST', url, input));
 

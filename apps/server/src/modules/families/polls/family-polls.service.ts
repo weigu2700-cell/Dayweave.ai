@@ -86,7 +86,7 @@ export class FamilyPollsService {
         ...schedule,
         title: poll.title,
         category: '出游',
-      }, user);
+      }, user, member);
       assert(task && !Array.isArray(task), '投票转安排应创建一条记事');
       poll.scheduledTaskId = task.taskId;
       return summary(await tx.polls.save(id, poll), member, role);

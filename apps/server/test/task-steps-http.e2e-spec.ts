@@ -239,7 +239,7 @@ it('rejects IDs from other tasks and from superseded removal snapshots', () =>
 it.each(['toggle', 'rename', 'reorder', 'remove'])('preserves step identity and completion during concurrent %s', (action) =>
   withFamilyHttp(async ({ owner, db }) => {
     const created = await owner('POST', '/api/families', home);
-    const { familyId } = createFamilyResponseSchema.parse(created.json());
+    const { familyId, memberId } = createFamilyResponseSchema.parse(created.json());
     const url = `/api/families/${familyId}/tasks`;
     const steps = ['燕麦片', '鲜牛奶'];
     const task = familyTaskSchema.parse((await owner('POST', url, { ...draft, steps })).json());
@@ -263,7 +263,7 @@ it.each(['toggle', 'rename', 'reorder', 'remove'])('preserves step identity and 
 
         if (action === 'reorder') {
           const reversed = [milk, oats].map(({ stepId, title }) => ({ stepId, title }));
-          await new DrizzleTasksRepository(tx).update(familyId, task.taskId, { ...fields, steps: reversed });
+          await new DrizzleTasksRepository(tx).update(familyId, task.taskId, { ...fields, steps: reversed }, memberId);
         } else {
           await new DrizzleTasksRepository(tx).setStep(familyId, task.taskId, oats.stepId, true);
         }
