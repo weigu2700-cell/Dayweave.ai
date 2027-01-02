@@ -15,6 +15,7 @@
     "./routes": "./src/config/routes.ts"
   },
   "dependencies": {
+    "@dayweave/i18n": "workspace:*",
     "@dayweave/design-tokens": "workspace:*",
     "@dayweave/core": "workspace:*",
     "@base-ui/react": "1.10.0",
