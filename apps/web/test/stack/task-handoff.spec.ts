@@ -1,13 +1,13 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures/client";
 import { button, createHome, invite, joinHome, login } from "./family-helpers";
 
-test("接送在确认前仍由本人负责，拒绝后可重发，确认只换本次", async ({ page: owner, browser }) => {
+test("接送在确认前仍由本人负责，拒绝后可重发，确认只换本次", async ({ page: owner, newPage }) => {
   const now = new Date();
   await owner.clock.setFixedTime(now);
   await login(owner, "handoff-owner@example.test");
   await createHome(owner);
   const code = await invite(owner);
-  const member = await browser.newPage({ locale: "zh-CN" });
+  const member = await newPage();
 
   try {
     await member.clock.setFixedTime(now);

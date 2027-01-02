@@ -1,8 +1,9 @@
 import { webOrigin } from "../fixtures/web-origin";
-import { _electron, expect, test, type ElectronApplication, type Page } from "@playwright/test";
+import { launchDesktop } from "../fixtures/desktop";
+import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { button, createHome, heading, invite, joinHome } from "../stack/family-helpers";
 
 async function login(page: Page, email: string, inbox: string) {
@@ -84,11 +85,14 @@ test("双账号在 Chrome 和 Electron 互建记事，桌面日历显示准确�
   let client: ElectronApplication | undefined;
 
   try {
-    client = await _electron.launch({
-      args: [resolve("../desktop"), "--user-data-dir=" + dir, "--lang=zh-CN"],
-      chromiumSandbox: true,
-    });
+    client = await launchDesktop(dir);
     await redirectLocalApi(client, api);
+
+    await client.evaluate(async ({ app }) => {
+      await app.whenReady();
+      app.emit("dayweave:test-open");
+    });
+
     const page = await client.firstWindow({ timeout: 10000 });
     observe(web, "web");
     observe(page, "desktop");
@@ -108,9 +112,9 @@ test("双账号在 Chrome 和 Electron 互建记事，桌面日历显示准确�
     await expect(button(page, "编辑记事：跨端读书")).toBeVisible();
     await Promise.all([nextNotification(web), addTask(page, "桌面练琴", "09:30", "12:00", "小雨（我）")]);
     await expect(button(web, "编辑记事：桌面练琴")).toBeVisible();
-    // Chromium 的标签页激活不会切换系统原生窗口，先让 Electron 获取焦点。
-    await client.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].focus());
-    await page.bringToFront();
+    // 只模拟文档焦点，不激活系统窗口。
+    const cdp = await client.context().newCDPSession(page);
+    await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true });
     await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true);
     await button(page, "家庭日历").click();
     const group = button(page, "2 项安排");

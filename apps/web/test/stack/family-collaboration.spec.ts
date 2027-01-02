@@ -1,7 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, network } from "../fixtures/client";
 import { button, createHome, heading, invite, joinHome, login } from "./family-helpers";
 
-test("撤销后原邀请码无法加入，刷新后仍无家庭", async ({ page: owner, browser }) => {
+test("撤销后原邀请码无法加入，刷新后仍无家庭", async ({ page: owner, newPage }) => {
   await login(owner, "revoke@example.test");
   await createHome(owner);
   const code = await invite(owner);
@@ -10,7 +10,7 @@ test("撤销后原邀请码无法加入，刷新后仍无家庭", async ({ page:
   await button(owner, "撤销邀请").click();
   await button(owner, "确认撤销").click();
   await expect(owner.getByText("暂无有效邀请")).toBeVisible();
-  const guest = await browser.newPage({ locale: "zh-CN" });
+  const guest = await newPage();
 
   try {
     await login(guest, "guest@example.test");
@@ -85,7 +85,7 @@ test("模型不可用时保留手填内容，手动保存后切换家庭不会�
   const title = page.getByLabel("记事标题");
   const task = page.getByRole("checkbox", { name: "取快递" });
   await title.fill("取快递");
-  const generation = page.waitForResponse((response) =>
+  const generation = network(page).waitForResponse((response) =>
     response.request().method() === "POST" && response.url().endsWith("/task-drafts"),
   );
 
@@ -111,17 +111,17 @@ test("模型不可用时保留手填内容，手动保存后切换家庭不会�
   await expect(task).toHaveCount(0);
 });
 
-test("双方共享记事，移除成员后拒绝其旧页面修改", async ({ page: owner, browser }) => {
+test("双方共享记事，移除成员后拒绝其旧页面修改", async ({ page: owner, newPage }) => {
   await login(owner, "host@example.test");
   await createHome(owner);
   const code = await invite(owner);
-  const member = await browser.newPage({ locale: "zh-CN" });
+  const member = await newPage();
   const task = (page: Page) => page.getByRole("checkbox", { name: "换灯泡" });
 
   try {
     await login(member, "helper@example.test");
     // 模拟通知通道不可用，仍须在旧页面实际写入时拒绝已离组账号。
-    await member.route("**/changes*", (route) => route.abort());
+    await network(member).route("**/changes*", (route) => route.abort());
     await joinHome(member, code);
     await expect(button(member, "添加记事")).toBeEnabled();
     await member.getByLabel("记事标题").fill("换灯泡");
@@ -141,7 +141,7 @@ test("双方共享记事，移除成员后拒绝其旧页面修改", async ({ pa
     await button(owner, "确认移除").click();
     await expect(owner.getByRole("heading", { name: "家庭成员 1" })).toBeVisible();
 
-    const denied = member.waitForResponse((response) =>
+    const denied = network(member).waitForResponse((response) =>
       response.request().method() === "PATCH" && response.url().includes("/tasks/"),
     );
     await task(member).click();
@@ -156,11 +156,11 @@ test("双方共享记事，移除成员后拒绝其旧页面修改", async ({ pa
   }
 });
 
-test("前台自动同步家人的记事和便签，保留草稿，撤权后清除旧页面", async ({ page: owner, browser }) => {
+test("前台自动同步家人的记事和便签，保留草稿，撤权后清除旧页面", async ({ page: owner, newPage }) => {
   await login(owner, "sync-owner@example.test");
   await createHome(owner);
   const code = await invite(owner);
-  const member = await browser.newPage({ locale: "zh-CN" });
+  const member = await newPage();
 
   try {
     await login(member, "sync-member@example.test");
@@ -193,4 +193,41 @@ test("前台自动同步家人的记事和便签，保留草稿，撤权后清�
   } finally {
     await member.close();
   }
+});
+
+test("移除负责人后保留已完成记事，同名家人重新加入不继承分配", async ({ page }) => {
+  await login(page, "assignment-reset@example.test");
+  await createHome(page);
+  const members = page.getByRole("link", { name: "家庭成员" });
+  const overview = page.getByRole("link", { name: "家庭概览" });
+
+  async function addPerson() {
+    await button(page, "添加成员").click();
+    await page.getByPlaceholder("家庭称呼", { exact: true }).fill("小星");
+    await button(page, "添加成员").click();
+    await expect(page.getByText("小星", { exact: true })).toBeVisible();
+    await overview.click();
+  }
+
+  await button(page, "切换家庭").click();
+  await members.click();
+  await addPerson();
+  await button(page, "添加家务记事").click();
+  await page.getByLabel("记事标题").fill("收衣服");
+  await page.getByLabel("负责人", { exact: true }).selectOption({ label: "小星" });
+  await button(page, "添加记事").click();
+  await expect(page.getByTitle("收衣服的负责人：小星")).toBeVisible();
+  const task = page.getByRole("checkbox", { name: "收衣服" });
+  await task.click();
+  await expect(task).toBeChecked();
+  await button(page, "切换家庭").click();
+  await members.click();
+  await page.getByRole("listitem").filter({ hasText: "小星" }).getByRole("button", { name: "移除" }).click();
+  await button(page, "确认移除").click();
+  await expect(heading(page, "家庭成员 1")).toBeVisible();
+  await addPerson();
+  await expect(task).toBeChecked();
+  await page.reload();
+  await expect(task).toBeChecked();
+  await expect(page.getByTitle("收衣服的负责人：待认领")).toBeVisible();
 });

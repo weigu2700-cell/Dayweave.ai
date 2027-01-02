@@ -1,6 +1,6 @@
 import { webOrigin } from "../fixtures/web-origin";
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, visit, address, network } from "../fixtures/client";
 import { mockProfile, switchLanguage } from "../fixtures/profile";
 
 const api = "http://127.0.0.1:4000/api";
@@ -15,12 +15,12 @@ const button = (page: Page, name: string) => page.getByRole("button", { name, ex
 
 test.beforeEach(async ({ page }) => {
   // 保留联调要求的浏览器来源，同时避开开发中的 3000 端口。
-  await page.route("**/*", (route) => route.abort());
-  await page.route("http://localhost:3000/**", (route) =>
+  await network(page).route("**/*", (route) => route.abort());
+  await network(page).route("http://localhost:3000/**", (route) =>
     route.continue({ url: route.request().url().replace("http://localhost:3000", webOrigin()) }),
   );
 
-  await page.route(`${api}/**`, async (route) => {
+  await network(page).route(`${api}/**`, async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname.slice(4);
 
@@ -83,11 +83,11 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function login(page: Page, email = "one@example.test") {
-  await expect(page).toHaveURL("/login");
+  await expect(page).toHaveURL(address("/login"));
   await page.getByLabel("测试邮箱").fill(email);
   await page.getByLabel("邮箱验证码").fill("123456");
   await button(page, "登录").click();
-  await expect(page).toHaveURL("/families");
+  await expect(page).toHaveURL(address("/families"));
   await expect(page.getByRole("heading", { name: first.name })).toBeVisible();
 }
 
@@ -99,11 +99,11 @@ async function showCode(page: Page) {
 }
 
 test("直达受保护地址、恢复、切换和后退都不会带回旧邀请码", async ({ page }) => {
-  await page.goto(familyPath + "/members");
+  await visit(page, familyPath + "/members");
   await login(page);
   await button(page, "切换家庭").click();
   await page.getByRole("link", { name: new RegExp(second.name) }).click();
-  await expect(page).toHaveURL(familyPath);
+  await expect(page).toHaveURL(address(familyPath));
   await page.reload();
   await expect(page.getByRole("heading", { name: second.name })).toBeVisible();
   await showCode(page);
@@ -116,7 +116,7 @@ test("直达受保护地址、恢复、切换和后退都不会带回旧邀请�
 });
 
 test("上个页面迟到的 401 仍会清除同一会话和邀请码", async ({ page }) => {
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   await button(page, "切换家庭").click();
   await page.getByRole("link", { name: new RegExp(second.name) }).click();
@@ -124,50 +124,50 @@ test("上个页面迟到的 401 仍会清除同一会话和邀请码", async ({ 
   const reply = Promise.withResolvers<void>();
   const members = api + familyPath + "/members";
 
-  await page.route(members, async (route) => {
+  await network(page).route(members, async (route) => {
     await reply.promise;
     await route.fulfill({ status: 401 });
   }, { times: 1 });
 
-  const loading = page.waitForRequest(members);
+  const loading = network(page).waitForRequest(members);
   await button(page, "切换家庭").click();
   await page.getByRole("link", { name: "家庭成员" }).click();
   await loading;
   await page.goBack();
   await showCode(page);
   reply.resolve();
-  await expect(page).toHaveURL("/login");
+  await expect(page).toHaveURL(address("/login"));
   await expect(page.locator("code")).toHaveCount(0);
   expect(await page.evaluate(() => sessionStorage.getItem("dayweave.session"))).toBeNull();
 });
 
 test("离开家庭桌面后投票读取返回 401，清除同一会话", async ({ page }) => {
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   const url = api + familyPath + "/polls";
   const reply = Promise.withResolvers<void>();
 
-  await page.route(url, async (route) => {
+  await network(page).route(url, async (route) => {
     await reply.promise;
     await route.fulfill({ status: 401 });
   }, { times: 1 });
 
-  const loading = page.waitForRequest(url);
+  const loading = network(page).waitForRequest(url);
   await button(page, "切换家庭").click();
   await page.getByRole("link", { name: new RegExp(second.name) }).click();
   await loading;
   await showCode(page);
   reply.resolve();
-  await expect(page).toHaveURL("/login");
+  await expect(page).toHaveURL(address("/login"));
   await expect(page.locator("code")).toHaveCount(0);
   expect(await page.evaluate(() => sessionStorage.getItem("dayweave.session"))).toBeNull();
 });
 
 test("跨页读取失败也要告知创建已成功", async ({ page }) => {
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
 
-  await page.route(api + "/families", (route) => {
+  await network(page).route(api + "/families", (route) => {
     if (route.request().method() === "GET") {
       return route.abort();
     }
@@ -182,51 +182,51 @@ test("跨页读取失败也要告知创建已成功", async ({ page }) => {
   await page.getByLabel("家庭名称").fill(second.name);
   await page.getByLabel("我的称呼").fill("小雨");
   await button(page, "创建家庭").click();
-  await expect(page).toHaveURL(familyPath);
+  await expect(page).toHaveURL(address(familyPath));
   const alert = page.getByRole("main").getByRole("alert");
   await expect(alert).toContainText("家庭已创建，但未能加载最新数据");
 });
 
 test("旧账号的退出响应不能清空新会话或提前解除退出按钮禁用", async ({ page }) => {
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   const firstExit = Promise.withResolvers<void>();
   const secondExit = Promise.withResolvers<void>();
   const session = api + "/auth/session";
 
-  await page.route(session, async (route) => {
+  await network(page).route(session, async (route) => {
     const old = route.request().headers().authorization === "Bearer " + token;
     await (old ? firstExit : secondExit).promise;
     await route.fulfill({ status: old ? 204 : 503 });
   });
 
   const logout = button(page, "退出登录");
-  const pending = page.waitForRequest(session);
+  const pending = network(page).waitForRequest(session);
   await logout.click();
   await pending;
-  await page.route(api + "/families", (route) => route.fulfill({ status: 401 }), { times: 1 });
+  await network(page).route(api + "/families", (route) => route.fulfill({ status: 401 }), { times: 1 });
   await button(page, "切换家庭").click();
   await button(page, "刷新列表").click();
   await login(page, "new@example.test");
-  const nextRequest = page.waitForRequest(session);
+  const nextRequest = network(page).waitForRequest(session);
   await logout.click();
   await nextRequest;
-  const delivered = page.waitForResponse(session);
+  const delivered = network(page).waitForResponse(session);
   firstExit.resolve();
   await (await delivered).finished();
   await expect(logout).toBeDisabled();
   secondExit.resolve();
   await expect(page.getByText(/未能退出/)).toBeVisible();
   await expect(logout).toBeEnabled();
-  await expect(page).toHaveURL("/families");
+  await expect(page).toHaveURL(address("/families"));
   expect(await page.evaluate(() => sessionStorage.getItem("dayweave.session"))).toBe("b".repeat(43));
 });
 
 test("发码和验证期间只在对应按钮显示进度，失败后可重试", async ({ page }) => {
-  await page.goto("/login");
+  await visit(page, "/login");
   await page.getByLabel("测试邮箱").fill("one@example.test");
 
-  await page.route(api + "/auth/email/code", async (route) => {
+  await network(page).route(api + "/auth/email/code", async (route) => {
     await expect(button(page, "发送中…")).toBeDisabled();
     await expect(button(page, "登录")).toBeDisabled();
     await route.fulfill({ status: 204 });
@@ -239,7 +239,7 @@ test("发码和验证期间只在对应按钮显示进度，失败后可重试",
   await expect(page.getByLabel("邮箱验证码")).toBeFocused();
   await page.getByLabel("邮箱验证码").fill("123456");
 
-  await page.route(api + "/auth/email/login", async (route) => {
+  await network(page).route(api + "/auth/email/login", async (route) => {
     await expect(button(page, "登录中…")).toBeDisabled();
     await expect(page.getByLabel("测试邮箱")).toBeDisabled();
     await route.fulfill({ status: 401 });
@@ -253,13 +253,13 @@ test("发码和验证期间只在对应按钮显示进度，失败后可重试",
 test("窄屏登录可以发码、更换邮箱，并在验证失败后重试", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 640 });
 
-  await page.route(api + "/auth/email/code", (route) => {
+  await network(page).route(api + "/auth/email/code", (route) => {
     expect(route.request().method()).toBe("POST");
     expect(route.request().postDataJSON()).toEqual({ email: "one@example.test" });
     return route.fulfill({ status: 204 });
   });
 
-  await page.goto("/login");
+  await visit(page, "/login");
   const email = page.getByLabel("测试邮箱");
   const code = page.getByLabel("邮箱验证码");
   await email.fill("one@example.test");
@@ -271,7 +271,7 @@ test("窄屏登录可以发码、更换邮箱，并在验证失败后重试", as
   await expect(code).toHaveValue("");
   await expect(button(page, "获取验证码")).toBeEnabled();
   await expect(page.getByRole("status")).toHaveCount(0);
-  await page.route(api + "/auth/email/login", (route) => route.fulfill({ status: 401 }), { times: 1 });
+  await network(page).route(api + "/auth/email/login", (route) => route.fulfill({ status: 401 }), { times: 1 });
   await code.fill("000000");
   await button(page, "登录").click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("验证码无效");
@@ -282,20 +282,20 @@ test("窄屏登录可以发码、更换邮箱，并在验证失败后重试", as
 test("窄屏下同名家庭可按编号区分，普通成员看不到邀请入口", async ({ page }) => {
   const namesakes = families.map((item) => ({ ...item, name: first.name, role: "member" }));
   await page.setViewportSize({ width: 768, height: 720 });
-  await page.route(api + "/families", (route) => route.fulfill({ json: namesakes }));
+  await network(page).route(api + "/families", (route) => route.fulfill({ json: namesakes }));
 
   for (const family of namesakes) {
-    await page.route(api + "/families/" + family.familyId, (route) => route.fulfill({ json: family }));
+    await network(page).route(api + "/families/" + family.familyId, (route) => route.fulfill({ json: family }));
   }
 
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   await button(page, "切换家庭").click();
   await expect(page.getByRole("link", { name: "家庭概览" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("link", { name: "邀请管理" })).toHaveCount(0);
   const selected = page.getByRole("link", { name: new RegExp(second.familyId.slice(0, 8)) });
   await selected.click();
-  await expect(page).toHaveURL(familyPath);
+  await expect(page).toHaveURL(address(familyPath));
   await button(page, "切换家庭").click();
   await expect(selected).toHaveAttribute("aria-current", "true");
   await page.keyboard.press("Escape");
@@ -304,7 +304,7 @@ test("窄屏下同名家庭可按编号区分，普通成员看不到邀请入�
 });
 
 test("所有者移除无账号成员时可取消，确认后仅删除选中的成员", async ({ page }) => {
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   const url = `${api}/families/${first.familyId}/members`;
   const owner = {
@@ -313,7 +313,7 @@ test("所有者移除无账号成员时可取消，确认后仅删除选中的�
   const guest = { memberId: randomUUID(), displayName: "小满", role: "member", hasAccount: false };
   const writes: string[] = [];
 
-  await page.route(`${api}/**`, (route) => {
+  await network(page).route(`${api}/**`, (route) => {
     const request = route.request();
 
     if (request.method() !== "GET") {
@@ -357,23 +357,23 @@ test("普通成员退出只针对本人本次加入的记录", async ({ page }) 
     memberId: current.memberId, displayName: current.displayName, role: "member", hasAccount: true,
   };
 
-  await page.route(family, (route) => route.fulfill({ json: current }));
-  await page.route(family + "/members", (route) => route.fulfill({ json: [me] }));
-  await page.goto("/families");
+  await network(page).route(family, (route) => route.fulfill({ json: current }));
+  await network(page).route(family + "/members", (route) => route.fulfill({ json: [me] }));
+  await visit(page, "/families");
   await login(page);
   await button(page, "切换家庭").click();
   await page.getByRole("link", { name: "家庭成员" }).click();
   const leave = family + "/members/" + current.memberId + "/leave";
   const writes: string[] = [];
 
-  await page.route(leave, (route) => {
+  await network(page).route(leave, (route) => {
     const request = route.request();
     writes.push(request.method());
     expect(request.postData()).toBeNull();
     return route.fulfill({ status: 204 });
   });
 
-  await page.route(api + "/families", (route) => route.fulfill({ json: writes.length ? [second] : families }));
+  await network(page).route(api + "/families", (route) => route.fulfill({ json: writes.length ? [second] : families }));
   await button(page, "退出家庭").click();
   await expect(button(page, "取消")).toBeFocused();
   expect(writes).toEqual([]);
@@ -384,14 +384,14 @@ test("普通成员退出只针对本人本次加入的记录", async ({ page }) 
 
 test("桌面可添加无账号成员、取消改名并保存新称呼", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 720 });
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   const url = `${api}/families/${first.familyId}/members`;
   const memberId = randomUUID();
   const me = { memberId: first.memberId, displayName: first.displayName, role: first.role, hasAccount: true };
   const guest = { memberId, displayName: "", role: "member", hasAccount: false };
 
-  await page.route(url, (route) => {
+  await network(page).route(url, (route) => {
     const request = route.request();
 
     if (request.method() === "GET") {
@@ -404,7 +404,7 @@ test("桌面可添加无账号成员、取消改名并保存新称呼", async ({
     return route.fulfill({ status: 201, json: guest });
   });
 
-  await page.route(url + "/" + memberId, (route) => {
+  await network(page).route(url + "/" + memberId, (route) => {
     expect(route.request().method()).toBe("PATCH");
     expect(route.request().postDataJSON()).toEqual({ displayName: "雨点" });
     guest.displayName = "雨点";
@@ -432,8 +432,8 @@ test("桌面可添加无账号成员、取消改名并保存新称呼", async ({
 
 test("路由渲染失败时隐藏异常详情，切换语言后可重试并保留登录", async ({ page }) => {
   const invitation = { invitationId: randomUUID(), createdAt: new Date().toISOString(), expiresAt };
-  await page.route(`${api}/families/${first.familyId}/invitations`, (route) => route.fulfill({ json: [invitation] }));
-  await page.goto("/families");
+  await network(page).route(`${api}/families/${first.familyId}/invitations`, (route) => route.fulfill({ json: [invitation] }));
+  await visit(page, "/families");
   await login(page);
   await button(page, "切换家庭").click();
   await page.getByRole("link", { name: "邀请管理" }).click();
@@ -451,17 +451,17 @@ test("路由渲染失败时隐藏异常详情，切换语言后可重试并保�
   await page.getByRole("combobox", { name: "语言" }).selectOption("en");
   await button(page, "Reload").click();
   await expect(button(page, "View active invitations")).toBeVisible();
-  await expect(page).toHaveURL(`/families/${first.familyId}/invitations`);
+  await expect(page).toHaveURL(address(`/families/${first.familyId}/invitations`));
 });
 
 test("撤销邀请时可取消，确认后仅删除对应邀请", async ({ page }) => {
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   const url = `${api}/families/${first.familyId}/invitations`;
   const invitation = { invitationId: randomUUID(), createdAt: new Date().toISOString(), expiresAt };
   const writes: string[] = [];
 
-  await page.route(`${api}/**`, (route) => {
+  await network(page).route(`${api}/**`, (route) => {
     const request = route.request();
 
     if (request.method() !== "GET") {
@@ -502,7 +502,7 @@ test("撤销邀请时可取消，确认后仅删除对应邀请", async ({ page 
 test("关闭后立即清除邀请码，刷新摘要不会带回明文", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 768, height: 720 });
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   await button(page, "切换家庭").click();
   await page.getByRole("link", { name: new RegExp(second.name) }).click();
@@ -513,10 +513,10 @@ test("关闭后立即清除邀请码，刷新摘要不会带回明文", async ({
   await expect(page.locator("code")).toHaveCount(0);
   const url = api + familyPath + "/invitations";
   const item = { invitationId: randomUUID(), createdAt: new Date().toISOString(), expiresAt };
-  await page.route(url, (route) => route.fulfill({ json: [item] }));
+  await network(page).route(url, (route) => route.fulfill({ json: [item] }));
   await button(page, "查看有效邀请").click();
   await expect(button(page, "撤销邀请")).toBeVisible();
-  await page.route(url, (route) => route.fulfill({ json: [] }));
+  await network(page).route(url, (route) => route.fulfill({ json: [] }));
   await button(page, "刷新邀请").click();
   await expect(page.getByText("暂无有效邀请")).toBeVisible();
   await expect(page.locator("code")).toHaveCount(0);
@@ -527,13 +527,13 @@ test("收起加入表单会清空邀请码和称呼，重新填写后可以加�
   const joined = { ...second, role: "member" };
   let accepted = 0;
 
-  await page.route(api + "/families", (route) =>
+  await network(page).route(api + "/families", (route) =>
     route.fulfill({ json: accepted ? [first, joined] : [first] }),
   );
-  await page.route(api + familyPath, (route) =>
+  await network(page).route(api + familyPath, (route) =>
     accepted ? route.fulfill({ json: joined }) : route.fulfill({ status: 404 }),
   );
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   await button(page, "切换家庭").click();
   await expect(page.getByRole("link", { name: new RegExp(second.name) })).toHaveCount(0);
@@ -551,7 +551,7 @@ test("收起加入表单会清空邀请码和称呼，重新填写后可以加�
   await code.fill(token);
   await name.fill("小雨");
 
-  await page.route(api + "/family-invitations/accept", (route) => {
+  await network(page).route(api + "/family-invitations/accept", (route) => {
     accepted++;
     expect(route.request().method()).toBe("POST");
     expect(route.request().postDataJSON()).toEqual({ displayName: "小雨", token });
@@ -559,7 +559,7 @@ test("收起加入表单会清空邀请码和称呼，重新填写后可以加�
   });
 
   await button(page, "确认加入").click();
-  await expect(page).toHaveURL(familyPath);
+  await expect(page).toHaveURL(address(familyPath));
   await expect(page.getByRole("heading", { name: second.name })).toBeVisible();
   expect(accepted).toBe(1);
   await button(page, "切换家庭").click();
@@ -568,7 +568,7 @@ test("收起加入表单会清空邀请码和称呼，重新填写后可以加�
 });
 
 test("分类入口聚焦时立即输入，标题和所选分类都保留", async ({ page }) => {
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   await expect(button(page, "添加记事")).toBeEnabled();
   const title = page.getByLabel("记事标题");
@@ -593,7 +593,7 @@ test("分类添加、勾选、取消完成与切换家庭", async ({ page }) => 
   let loads = 0;
   const reply = Promise.withResolvers<void>();
 
-  await page.route(url, async (route) => {
+  await network(page).route(url, async (route) => {
     if (route.request().method() === "GET") {
       loads++;
       return route.fulfill({ json: [] });
@@ -604,16 +604,16 @@ test("分类添加、勾选、取消完成与切换家庭", async ({ page }) => 
     return route.fulfill({ status: 201, json: task });
   });
 
-  await page.route(url + "/" + task.taskId, (route) =>
+  await network(page).route(url + "/" + task.taskId, (route) =>
     route.fulfill({ json: { ...task, ...route.request().postDataJSON() } }),
   );
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   await button(page, "添加采购记事").click();
   await expect(page.getByLabel("分类", { exact: true })).toHaveValue("采购");
   await page.getByLabel("安排日期").fill("");
   await page.getByLabel("记事标题").fill(draft.title);
-  const saving = page.waitForRequest(url);
+  const saving = network(page).waitForRequest(url);
   await button(page, "添加记事").click();
   await saving;
   await button(page, "搜索").click();
@@ -635,7 +635,7 @@ test("分类添加、勾选、取消完成与切换家庭", async ({ page }) => 
 });
 
 test("键盘切换生活空间，可收起卡片再切回今天", async ({ page }) => {
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   await page.setViewportSize({ width: 1440, height: 840 });
   await button(page, "切换侧栏").click();
@@ -656,15 +656,15 @@ test("按分类筛选仍提示其他分类的同刻安排，切换语言后完�
   const shopping = { ...slot, taskId: randomUUID(), category: "采购", title: "取生日蛋糕" };
   const pickup = { ...slot, taskId: randomUUID(), category: "孩子", title: "接小星放学" };
   const done = { ...slot, taskId: randomUUID(), category: "家务", title: "给花浇水", completed: true };
-  await page.route(url, (route) => route.fulfill({ json: [shopping, pickup, done] }));
+  await network(page).route(url, (route) => route.fulfill({ json: [shopping, pickup, done] }));
 
-  await page.route(url + "/" + shopping.taskId, (route) => {
+  await network(page).route(url + "/" + shopping.taskId, (route) => {
     expect(route.request().postDataJSON()).toEqual({ completed: true });
     shopping.completed = true;
     return route.fulfill({ json: shopping });
   });
 
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   await button(page, "家庭采购 1").click();
   await expect(button(page, "编辑记事：接小星放学")).toHaveCount(0);
@@ -697,15 +697,15 @@ test("改期冲突保留编辑内容，转交也必须使用原版本", async ({
   const writes: unknown[] = [];
   const latest = { ...task, version: 8, assigneeId: randomUUID() };
   const member = { memberId: first.memberId, displayName: "待认领", role: "owner", hasAccount: true };
-  await page.route(api + "/families/" + first.familyId + "/members", (route) => route.fulfill({ json: [member] }));
-  await page.route(url, (route) => route.fulfill({ json: [writes.length ? latest : task] }));
+  await network(page).route(api + "/families/" + first.familyId + "/members", (route) => route.fulfill({ json: [member] }));
+  await network(page).route(url, (route) => route.fulfill({ json: [writes.length ? latest : task] }));
 
-  await page.route(url + "/**", (route) => {
+  await network(page).route(url + "/**", (route) => {
     writes.push(route.request().postDataJSON());
     return route.fulfill({ status: 409 });
   });
 
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   await page.getByRole("button", { name: /^稍后安排/ }).click();
   await button(page, "编辑记事：买燕麦").click();
@@ -736,10 +736,10 @@ test("调整指令只生成改期和转交预览，撤销建议保留手填内�
   const text = "改到明天下午四点，交给小雨";
   const url = path + "/task-drafts";
   const methods: string[] = [];
-  page.on("request", (request) => methods.push(request.method()));
-  await page.route(path + "/tasks", (route) => route.fulfill({ json: [task] }));
-  await page.route(url, (route) => route.fulfill({ status: 201, json: { date: "2027-01-12", time: "16:00" } }));
-  await page.goto("/families");
+  network(page).on("request", (request) => methods.push(request.method()));
+  await network(page).route(path + "/tasks", (route) => route.fulfill({ json: [task] }));
+  await network(page).route(url, (route) => route.fulfill({ status: 201, json: { date: "2027-01-12", time: "16:00" } }));
+  await visit(page, "/families");
   await login(page);
   await page.getByRole("button", { name: /^稍后安排/ }).click();
   await button(page, "编辑记事：买菜").click();
@@ -750,7 +750,7 @@ test("调整指令只生成改期和转交预览，撤销建议保留手填内�
   await instruction.fill("选字中");
   await instruction.dispatchEvent("keydown", { key: "Enter", keyCode: 229 });
   await instruction.fill(text);
-  const request = page.waitForRequest(url);
+  const request = network(page).waitForRequest(url);
   await instruction.press("Enter");
   expect((await request).postDataJSON()).toEqual({ kind: "adjust", text, today: expect.any(String) });
   await expect(preview).toContainText("2027-01-12");
@@ -760,7 +760,7 @@ test("调整指令只生成改期和转交预览，撤销建议保留手填内�
   await expect(dialog.getByLabel("记事标题")).toHaveValue("买水果");
   await expect(dialog.getByLabel("安排日期")).toHaveValue("");
   await expect(dialog.getByLabel("负责人", { exact: true })).toHaveValue("");
-  await page.route(url, (route) => route.fulfill({ status: 201, json: { date: null, time: "15:30" } }));
+  await network(page).route(url, (route) => route.fulfill({ status: 201, json: { date: null, time: "15:30" } }));
   await dialog.getByLabel("安排日期").fill("2027-02-01");
   await instruction.fill("改到下午三点半");
   await button(page, "生成调整建议").click();
@@ -772,11 +772,11 @@ test("调整指令只生成改期和转交预览，撤销建议保留手填内�
 test("长清单滚动时可直接取消编辑，不改变原记事", async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 600 });
   const methods: string[] = [];
-  page.on("request", (request) => methods.push(request.method()));
+  network(page).on("request", (request) => methods.push(request.method()));
   const steps = Array.from({ length: 20 }, (_, index) => ({ stepId: randomUUID(), title: "清单项" + index, done: false }));
   const task = { title: "采购", taskId: randomUUID(), category: "采购", date: null, completed: false, version: 1, steps };
-  await page.route(api + "/families/" + first.familyId + "/tasks", (route) => route.fulfill({ json: [task] }));
-  await page.goto("/families");
+  await network(page).route(api + "/families/" + first.familyId + "/tasks", (route) => route.fulfill({ json: [task] }));
+  await visit(page, "/families");
   await login(page);
   await page.getByRole("button", { name: /^稍后安排/ }).click();
   const open = button(page, "编辑记事：采购");
@@ -810,16 +810,16 @@ test("撤销使用保存后的版本，不能覆盖随后发生的编辑", async
   const latest = { ...task, title: "家人改过", version: 3 };
   const writes: unknown[] = [];
 
-  await page.route(url, (route) => route.fulfill({ json: [writes.length ? latest : task] }));
+  await network(page).route(url, (route) => route.fulfill({ json: [writes.length ? latest : task] }));
 
-  await page.route(url + "/" + task.taskId, (route) => {
+  await network(page).route(url + "/" + task.taskId, (route) => {
     writes.push(route.request().postDataJSON());
     return route.fulfill(writes.length === 1
       ? { json: { ...task, title: "买水果", version: 2 } }
       : { status: 409 });
   });
 
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   await page.getByRole("button", { name: /^稍后安排/ }).click();
   await button(page, "编辑记事：买菜").click();
@@ -836,15 +836,15 @@ test("切换后到达的旧列表不会覆盖当前家庭", async ({ page }) => 
   const reply = Promise.withResolvers<void>();
   const old = { taskId: randomUUID(), title: "旧家庭", category: "家务", date: null, version: 1, completed: false };
 
-  await page.route(url, async (route) => {
+  await network(page).route(url, async (route) => {
     await reply.promise;
     await route.fulfill({ json: [old] });
   });
 
   const note = { text: "旧家庭便签", version: 1, editorMemberId: first.memberId };
-  await page.route(api + "/families/" + first.familyId + "/note", (route) => route.fulfill({ json: note }));
-  const loading = page.waitForRequest(url);
-  await page.goto("/families");
+  await network(page).route(api + "/families/" + first.familyId + "/note", (route) => route.fulfill({ json: note }));
+  const loading = network(page).waitForRequest(url);
+  await visit(page, "/families");
   await login(page);
   await loading;
   await expect(page.getByLabel("家庭便签")).toHaveValue(note.text);
@@ -854,7 +854,7 @@ test("切换后到达的旧列表不会覆盖当前家庭", async ({ page }) => 
   await page.getByRole("link", { name: new RegExp(second.name) }).click();
   await expect(page.getByRole("heading", { name: second.name })).toBeVisible();
   await page.getByLabel("记事标题").fill("新家庭草稿");
-  const received = page.waitForResponse(url);
+  const received = network(page).waitForResponse(url);
   reply.resolve();
   await (await received).finished();
   await expect(page.getByText(old.title)).toHaveCount(0);
@@ -869,7 +869,7 @@ test("生成失败保留手填，重试后可撤销，确认前不会保存", as
   let writes = 0;
   let generations = 0;
 
-  page.on("request", (request) => {
+  network(page).on("request", (request) => {
     if (request.url() === path + "/task-drafts") {
       generations++;
     }
@@ -879,11 +879,11 @@ test("生成失败保留手填，重试后可撤销，确认前不会保存", as
     }
   });
 
-  await page.route(path + "/task-drafts", (route) =>
+  await network(page).route(path + "/task-drafts", (route) =>
     route.fulfill({ status: 201, json: { title: "买牛奶", date: null, category: "采购" } }),
   );
-  await page.route(path + "/task-drafts", (route) => route.fulfill({ status: 503 }), { times: 1 });
-  await page.goto("/families");
+  await network(page).route(path + "/task-drafts", (route) => route.fulfill({ status: 503 }), { times: 1 });
+  await visit(page, "/families");
   await login(page);
   await expect(button(page, "智能生成")).toHaveCount(1);
   await expect(page.getByRole("button", { name: /智能添加|生成.+草稿/ })).toHaveCount(0);
@@ -896,7 +896,7 @@ test("生成失败保留手填，重试后可撤销，确认前不会保存", as
   await step.fill("不发给模型");
   const assignee = page.getByLabel("负责人", { exact: true });
   await assignee.selectOption(first.memberId);
-  const generate = page.waitForRequest(path + "/task-drafts");
+  const generate = network(page).waitForRequest(path + "/task-drafts");
   await title.press("Enter");
   expect((await generate).postDataJSON()).toEqual({ text: "去超市\n买牛奶", today: expect.any(String) });
   await expect(page.getByRole("alert").filter({ hasText: "未能生成" })).toBeVisible();
@@ -926,14 +926,14 @@ test("便签转待办可撤销时间，周末留空，手填优先于重试和�
   const weekend = { title: "去湖边野餐", category: "出游", date: null, time: null };
   let writes = 0;
 
-  page.on("request", (request) => {
+  network(page).on("request", (request) => {
     if (request.method() === "POST" && request.url() === path + "/tasks") {
       writes++;
     }
   });
 
-  await page.route(url, (route) => route.fulfill({ status: 201, json: draft }));
-  await page.goto("/families");
+  await network(page).route(url, (route) => route.fulfill({ status: 201, json: draft }));
+  await visit(page, "/families");
   await login(page);
   await note.fill(text);
   await button(page, "转为待办").click();
@@ -945,7 +945,7 @@ test("便签转待办可撤销时间，周末留空，手填优先于重试和�
   await expect(time).toHaveValue("");
   await expect(note).toHaveValue(text);
 
-  await page.route(url, (route) => route.fulfill({ status: 201, json: weekend }), { times: 1 });
+  await network(page).route(url, (route) => route.fulfill({ status: 201, json: weekend }), { times: 1 });
   await title.fill("周末去湖边野餐");
   await button(page, "智能生成").click();
   await expect(title).toHaveValue(weekend.title);
@@ -963,12 +963,12 @@ test("便签转待办可撤销时间，周末留空，手填优先于重试和�
 
   const reply = Promise.withResolvers<void>();
 
-  await page.route(url, async (route) => {
+  await network(page).route(url, async (route) => {
     await reply.promise;
     await route.fulfill({ status: 201, json: weekend });
   });
 
-  const loading = page.waitForRequest(url);
+  const loading = network(page).waitForRequest(url);
   await button(page, "智能生成").click();
   await loading;
   await title.fill("临时改去菜市场");
@@ -983,16 +983,16 @@ test("便签末尾的明确分工留在本地，撤销生成可找回全文", as
   const task = "今天18:00去超市买牛奶和鸡蛋";
   const text = task + "，负责人：小雨";
 
-  await page.route(path + "/note", (route) =>
+  await network(page).route(path + "/note", (route) =>
     route.fulfill({ json: { text, version: 1, editorMemberId: first.memberId } }),
   );
 
-  await page.route(path + "/task-drafts", (route) => {
+  await network(page).route(path + "/task-drafts", (route) => {
     expect(route.request().postDataJSON()).toEqual({ text: task, today: expect.any(String) });
     return route.fulfill({ status: 201, json: { title: "买牛奶和鸡蛋", date: null, category: "采购" } });
   });
 
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   await button(page, "转为待办").click();
   await expect(page.getByLabel("负责人", { exact: true })).toHaveValue(first.memberId);
@@ -1014,12 +1014,12 @@ test("从原文预选负责人和生成子项，可撤销，确认时保留手�
   const task = { ...confirmed, taskId: randomUUID(), version: 1, completed: false, steps };
   const writes: unknown[] = [];
 
-  await page.route(path + "/task-drafts", (route) => {
+  await network(page).route(path + "/task-drafts", (route) => {
     expect(route.request().postDataJSON()).toEqual({ text, today: expect.any(String) });
     return route.fulfill({ status: 201, json: draft });
   });
 
-  await page.route(path + "/tasks", (route) => {
+  await network(page).route(path + "/tasks", (route) => {
     if (route.request().method() === "GET") {
       return route.fulfill({ json: [] });
     }
@@ -1028,7 +1028,7 @@ test("从原文预选负责人和生成子项，可撤销，确认时保留手�
     return route.fulfill({ status: 201, json: task });
   });
 
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   await title.fill(text);
   await button(page, "智能生成").click();
@@ -1052,7 +1052,7 @@ test("从原文预选负责人和生成子项，可撤销，确认时保留手�
   await expect(title).toHaveValue("");
   expect(writes).toEqual([{ ...confirmed, submissionId: expect.stringMatching(/^[a-f0-9-]{36}$/) }]);
 
-  await page.route(`${path}/tasks/${task.taskId}/steps/${steps[1].stepId}`, (route) => {
+  await network(page).route(`${path}/tasks/${task.taskId}/steps/${steps[1].stepId}`, (route) => {
     expect(route.request().method()).toBe("PATCH");
     expect(route.request().postDataJSON()).toEqual({ done: true });
     return route.fulfill({ json: { ...task, steps: [{ ...steps[1], done: true }, steps[0]] } });
@@ -1068,11 +1068,11 @@ test("读取失败先重试，跨日后新建使用本地今天", async ({ page 
   const url = api + "/families/" + first.familyId + "/tasks";
   const time = new Date(2025, 11, 31, 23, 59);
   await page.clock.install({ time });
-  await page.route(api + "/auth/email/login", (route) =>
+  await network(page).route(api + "/auth/email/login", (route) =>
     route.fulfill({ json: { token, expiresAt: new Date(time.getTime() + 3600_000).toISOString() } }),
   );
-  await page.route(url, (route) => route.fulfill({ status: 503 }), { times: 1 });
-  await page.goto("/families");
+  await network(page).route(url, (route) => route.fulfill({ status: 503 }), { times: 1 });
+  await visit(page, "/families");
   await login(page);
   await expect(button(page, "重新加载记事")).toBeEnabled();
   await expect(button(page, "添加记事")).toHaveCount(0);
@@ -1090,7 +1090,7 @@ test.describe("跨年逾期", () => {
   test("按本地午夜移入逾期，完成后移出，取消完成后回到原日期", async ({ page }) => {
     // 此时 UTC 已经进入新年，不能把当地今天已过钟点的记事提前算进逾期。
     await page.clock.install({ time: new Date("2025-12-31T23:59:00-08:00") });
-    await page.route(api + "/auth/email/login", (route) =>
+    await network(page).route(api + "/auth/email/login", (route) =>
       route.fulfill({ json: { token, expiresAt: "2026-01-02T00:00:00Z" } }),
     );
     const url = api + "/families/" + first.familyId + "/tasks";
@@ -1101,17 +1101,17 @@ test.describe("跨年逾期", () => {
       { title: "买燕麦", date: null },
       { title: "取面包", date: "2025-12-29", completed: true },
     ].map((item) => ({ taskId: randomUUID(), category: "采购", version: 1, completed: false, ...item }));
-    await page.route(url, (route) => route.fulfill({ json: tasks }));
+    await network(page).route(url, (route) => route.fulfill({ json: tasks }));
 
     for (const task of tasks) {
-      await page.route(url + "/" + task.taskId, (route) => {
+      await network(page).route(url + "/" + task.taskId, (route) => {
         expect(route.request().postDataJSON()).toEqual({ completed: !task.completed });
         task.completed = !task.completed;
         return route.fulfill({ json: task });
       });
     }
 
-    await page.goto("/families");
+    await visit(page, "/families");
     await login(page);
     await button(page, "逾期 1").click();
     const rows = page.getByRole("checkbox");
@@ -1146,7 +1146,7 @@ test("共享便签冲突保留草稿，核对新版后手动保存", async ({ pa
   const text = "我的草稿";
   let saves = 0;
 
-  await page.route(url, (route) => {
+  await network(page).route(url, (route) => {
     if (route.request().method() === "GET") {
       return saves ? route.fulfill({ json: note }) : route.fallback();
     }
@@ -1155,7 +1155,7 @@ test("共享便签冲突保留草稿，核对新版后手动保存", async ({ pa
     return saves === 1 ? route.fulfill({ status: 409 }) : route.fulfill({ json: { ...note, version: 2, text } });
   });
 
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   const editor = page.getByLabel("家庭便签");
   await editor.fill(text);
@@ -1173,7 +1173,7 @@ test.describe("英文浏览器", () => {
   test.use({ locale: "en-GB", timezoneId: "America/Los_Angeles" });
 
   test("手选语言优先于浏览器，保留登录表单并支持恢复自动", async ({ page }) => {
-    await page.goto("/login");
+    await visit(page, "/login");
     await page.getByLabel("Test email").fill("one@example.test");
     await page.getByLabel("Email code").fill("123456");
     await page.getByRole("combobox", { name: "Language" }).selectOption("zh");
@@ -1190,8 +1190,8 @@ test.describe("英文浏览器", () => {
     const invitation = {
       invitationId: randomUUID(), createdAt: "2030-12-31T02:30:00.000Z", expiresAt: "2031-01-01T02:30:00.000Z",
     };
-    await page.route(`${api}/families/${first.familyId}/invitations`, (route) => route.fulfill({ json: [invitation] }));
-    await page.goto("/login");
+    await network(page).route(`${api}/families/${first.familyId}/invitations`, (route) => route.fulfill({ json: [invitation] }));
+    await visit(page, "/login");
     await page.getByLabel("Test email").fill("one@example.test");
     await page.getByLabel("Email code").fill("123456");
     await button(page, "Sign in").click();
@@ -1209,7 +1209,7 @@ test.describe("英文浏览器", () => {
     const url = api + "/families/" + first.familyId + "/tasks";
     const draft = { title: "周末野餐", category: "采购", date: "2028-02-29", time: "16:00" };
 
-    await page.route(url, (route) => {
+    await network(page).route(url, (route) => {
       if (route.request().method() === "GET") {
         return route.fulfill({ json: [] });
       }
@@ -1218,7 +1218,7 @@ test.describe("英文浏览器", () => {
       return route.fulfill({ status: 201, json: { ...draft, taskId: randomUUID(), version: 1, completed: false } });
     });
 
-    await page.goto("/login");
+    await visit(page, "/login");
     await page.getByLabel("Test email").fill("one@example.test");
     await page.getByLabel("Email code").fill("123456");
     await button(page, "Sign in").click();
@@ -1246,8 +1246,8 @@ test("存储不可用时仍可切换，已有报错随界面翻译", async ({ pa
     Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } });
   });
 
-  await page.route(api + "/auth/email/login", (route) => route.fulfill({ status: 401 }));
-  await page.goto("/login");
+  await network(page).route(api + "/auth/email/login", (route) => route.fulfill({ status: 401 }));
+  await visit(page, "/login");
   await page.getByLabel("测试邮箱").fill("one@example.test");
   await page.getByLabel("邮箱验证码").fill("123456");
   await button(page, "登录").click();
@@ -1262,7 +1262,7 @@ test.describe("未支持的浏览器语言", () => {
 
   test("忽略失效的偏好并回退简体中文", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("dayweave.language", "unknown"));
-    await page.goto("/login");
+    await visit(page, "/login");
     await expect(page.getByRole("combobox", { name: "语言" })).toHaveValue("auto");
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   });
@@ -1272,9 +1272,9 @@ test("前台定时刷新不回滚刚完成的勾选，断网提示过期，重�
   const path = api + "/families/" + first.familyId;
   const task = { title: "拿钥匙", taskId: randomUUID(), category: "家务", date: null, completed: false, version: 1 };
   await page.clock.install();
-  await page.route(path + "/tasks", (route) => route.fulfill({ json: [task] }));
-  await page.route(path + "/tasks/" + task.taskId, (route) => route.fulfill({ json: { ...task, completed: true } }));
-  await page.goto("/families");
+  await network(page).route(path + "/tasks", (route) => route.fulfill({ json: [task] }));
+  await network(page).route(path + "/tasks/" + task.taskId, (route) => route.fulfill({ json: { ...task, completed: true } }));
+  await visit(page, "/families");
   await login(page);
   await button(page, "全部安排").click();
   const checkbox = page.getByRole("checkbox", { name: task.title });
@@ -1283,7 +1283,7 @@ test("前台定时刷新不回滚刚完成的勾选，断网提示过期，重�
   const started = Promise.withResolvers<void>();
   let reads = 0;
 
-  await page.route(path + "/tasks", async (route) => {
+  await network(page).route(path + "/tasks", async (route) => {
     reads++;
     started.resolve();
     await gate.promise;
@@ -1291,7 +1291,7 @@ test("前台定时刷新不回滚刚完成的勾选，断网提示过期，重�
   });
 
   const person = { memberId: first.memberId, displayName: "新称呼", role: "owner", hasAccount: true };
-  await page.route(path + "/members", (route) => route.fulfill({ json: [person] }));
+  await network(page).route(path + "/members", (route) => route.fulfill({ json: [person] }));
   await page.evaluate(() => Object.defineProperty(document, "hidden", { configurable: true, value: true }));
   await page.clock.fastForward(30_000);
   expect(reads).toBe(0);
@@ -1305,16 +1305,16 @@ test("前台定时刷新不回滚刚完成的勾选，断网提示过期，重�
   await expect(checkbox).toBeChecked();
 
   const focus = () => page.evaluate(() => { window.dispatchEvent(new Event("focus")); });
-  await page.route(path + "/tasks", (route) => route.abort());
+  await network(page).route(path + "/tasks", (route) => route.abort());
   await focus();
   await expect(page.getByText(/内容可能已过期/)).toBeVisible();
   await expect(checkbox).toBeChecked();
   const delayed = Promise.withResolvers<void>();
-  await page.route(path + "/tasks", (route) => delayed.promise.then(() => route.abort()), { times: 1 });
-  const reading = page.waitForResponse(path + "/members");
+  await network(page).route(path + "/tasks", (route) => delayed.promise.then(() => route.abort()), { times: 1 });
+  const reading = network(page).waitForResponse(path + "/members");
   await focus();
   await reading;
-  await page.route(path + "/members", (route) => route.fulfill({ json: [{ ...person, memberId: randomUUID() }] }));
+  await network(page).route(path + "/members", (route) => route.fulfill({ json: [{ ...person, memberId: randomUUID() }] }));
   await focus();
   delayed.resolve();
   await expect(page.getByText(/家庭或成员已不可访问/)).toBeVisible();
@@ -1324,14 +1324,14 @@ test("前台定时刷新不回滚刚完成的勾选，断网提示过期，重�
 test("重新聚焦时发现记事版本变化，保留未提交的编辑", async ({ page }) => {
   const path = api + "/families/" + first.familyId + "/tasks";
   const task = { title: "打扫厨房", taskId: randomUUID(), category: "家务", date: null, completed: false, version: 1 };
-  await page.route(path, (route) => route.fulfill({ json: [task] }));
-  await page.goto("/families");
+  await network(page).route(path, (route) => route.fulfill({ json: [task] }));
+  await visit(page, "/families");
   await login(page);
   await button(page, "全部安排").click();
   await button(page, "编辑记事：打扫厨房").click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("记事标题").fill("擦灶台");
-  await page.route(path, (route) => route.fulfill({ json: [{ ...task, title: "洗锅", version: 2 }] }));
+  await network(page).route(path, (route) => route.fulfill({ json: [{ ...task, title: "洗锅", version: 2 }] }));
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(dialog.getByRole("alert")).toContainText("记事已更新");
   await expect(dialog.getByLabel("记事标题")).toHaveValue("擦灶台");
@@ -1343,17 +1343,17 @@ test("保存响应迟到时，已被刷新读到的记事不会重复出现", as
   const path = api + "/families/" + first.familyId;
   const task = { title: "散步", taskId: randomUUID(), category: "其他", date: null, completed: false, version: 1 };
   const gate = Promise.withResolvers<void>();
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   await expect(button(page, "添加记事")).toBeEnabled();
-  await page.route(path + "/tasks", (route) => route.request().method() === "GET"
+  await network(page).route(path + "/tasks", (route) => route.request().method() === "GET"
     ? route.fulfill({ json: [task] })
     : gate.promise.then(() => route.fulfill({ status: 201, json: task })));
   await page.getByLabel("记事标题").fill(task.title);
   await button(page, "添加记事").click();
   await expect(button(page, "添加记事")).toBeDisabled();
   const note = { text: "已同步", version: 1, editorMemberId: first.memberId };
-  await page.route(path + "/note", (route) => route.fulfill({ json: note }));
+  await network(page).route(path + "/note", (route) => route.fulfill({ json: note }));
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(page.getByLabel("家庭便签")).toHaveValue(note.text);
   gate.resolve();
@@ -1363,10 +1363,10 @@ test("保存响应迟到时，已被刷新读到的记事不会重复出现", as
 
 test("每周安排需有首日，手选次数与日期不被生成、撤销或语言切换覆盖", async ({ page }) => {
   await page.setViewportSize({ width: 1050, height: 760 });
-  await page.route(api + "/families/" + first.familyId + "/task-drafts", (route) =>
+  await network(page).route(api + "/families/" + first.familyId + "/task-drafts", (route) =>
     route.fulfill({ json: { title: "钢琴课", category: "孩子", date: null } }),
   );
-  await page.goto("/login");
+  await visit(page, "/login");
   await login(page);
   await expect(button(page, "添加记事")).toBeEnabled();
   await page.getByLabel("记事标题").fill("上钢琴课");
@@ -1394,8 +1394,8 @@ test("轮值成员离组后保留草稿，切换语言、改回固定负责人�
   const me = { memberId: first.memberId, displayName: "小雨", role: "owner", hasAccount: true };
   const child = { memberId: randomUUID(), displayName: "小星", role: "member", hasAccount: false };
   const roster = [me, child];
-  await page.route(api + "/families/" + first.familyId + "/members", (route) => route.fulfill({ json: roster }));
-  await page.goto("/login");
+  await network(page).route(api + "/families/" + first.familyId + "/members", (route) => route.fulfill({ json: roster }));
+  await visit(page, "/login");
   await login(page);
   await expect(button(page, "添加记事")).toBeEnabled();
   await page.getByLabel("记事标题").fill("浇花");
@@ -1423,15 +1423,15 @@ test("个人空间拒绝迟到的旧列表，同时保留旧请求的会话过�
   const saved = { ...plan, version: 2, completed: true };
   let current = snapshot;
 
-  await page.route(path, (route) => route.fulfill({ json: current }));
+  await network(page).route(path, (route) => route.fulfill({ json: current }));
 
-  await page.route(api + "/personal-plans/" + plan.planId, (route) => {
+  await network(page).route(api + "/personal-plans/" + plan.planId, (route) => {
     current = { ...snapshot, plans: [{ ...saved, grants: [] }] };
     return route.fulfill({ json: saved });
   });
 
   await page.addInitScript((value) => sessionStorage.setItem("dayweave.session", value), token);
-  await page.goto("/personal");
+  await visit(page, "/personal");
   await button(page, "全部安排").click();
   const box = page.getByRole("checkbox", { name: plan.title });
   await expect(box).toBeVisible();
@@ -1441,12 +1441,12 @@ test("个人空间拒绝迟到的旧列表，同时保留旧请求的会话过�
   const refresh = button(page, "刷新列表");
 
   for (const gate of [expired, stale]) {
-    await page.route(path, async (route) => {
+    await network(page).route(path, async (route) => {
       await gate.promise;
       await route.fulfill(gate === stale ? { json: snapshot } : { status: 401 });
     }, { times: 1 });
 
-    const started = page.waitForRequest(path);
+    const started = network(page).waitForRequest(path);
     await refresh.click();
     await started;
   }
@@ -1455,13 +1455,13 @@ test("个人空间拒绝迟到的旧列表，同时保留旧请求的会话过�
   await page.getByRole("button", { name: /^已完成/ }).click();
   await expect(box).toBeChecked();
   await expect(box).toBeEnabled();
-  const delivered = page.waitForResponse(path);
+  const delivered = network(page).waitForResponse(path);
   stale.resolve();
   await (await delivered).finished();
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await expect(box).toBeChecked();
   expired.resolve();
-  await expect(page).toHaveURL("/login");
+  await expect(page).toHaveURL(address("/login"));
 });
 
 test("个人计划写入冲突不自动重试，恢复页面时重新读取并清除提示", async ({ page }) => {
@@ -1470,17 +1470,17 @@ test("个人计划写入冲突不自动重试，恢复页面时重新读取并�
   let writes = 0;
   let changed = false;
 
-  await page.route(path, (route) => route.fulfill({
+  await network(page).route(path, (route) => route.fulfill({
     json: { plans: [{ ...plan, grants: [], completed: changed, version: changed ? 2 : 1 }], people: [], received: [] },
   }));
 
-  await page.route(api + "/personal-plans/" + plan.planId, (route) => {
+  await network(page).route(api + "/personal-plans/" + plan.planId, (route) => {
     writes++;
     return route.fulfill({ status: 409 });
   });
 
   await page.addInitScript((value) => sessionStorage.setItem("dayweave.session", value), token);
-  await page.goto("/personal");
+  await visit(page, "/personal");
   await button(page, "全部安排").click();
   const box = page.getByRole("checkbox", { name: plan.title });
   await box.click();
@@ -1489,12 +1489,12 @@ test("个人计划写入冲突不自动重试，恢复页面时重新读取并�
   await expect(box).not.toBeChecked();
   const resume = Promise.withResolvers<void>();
 
-  await page.route(path, async (route) => {
+  await network(page).route(path, async (route) => {
     await resume.promise;
     await route.fallback();
   });
 
-  const started = page.waitForRequest(path);
+  const started = network(page).waitForRequest(path);
   await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
   await started;
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -1511,20 +1511,20 @@ for (const status of [401, 403, 404]) {
   test(`通知接口 ${status} 直接清除桌面，即使其余读取仍成功`, async ({ page }) => {
     const release = Promise.withResolvers<void>();
 
-    await page.route("**/changes*", async (route) => {
+    await network(page).route("**/changes*", async (route) => {
       await release.promise;
       const after = new URL(route.request().url()).searchParams.has("after");
       await route.fulfill(after ? { status } : { json: { revision: randomUUID() } });
     });
 
-    await page.goto("/families");
+    await visit(page, "/families");
     await login(page);
     await expect(button(page, "添加记事")).toBeEnabled();
     release.resolve();
     await expect(page.locator("[data-desk]")).toHaveCount(0);
 
     if (status === 401) {
-      await expect(page).toHaveURL("/login");
+      await expect(page).toHaveURL(address("/login"));
     } else {
       await expect(page.getByText(status === 403 ? /当前账号无权操作/ : /家庭或成员已不可访问/)).toBeVisible();
     }
@@ -1537,7 +1537,7 @@ test("订阅成功后保存期间失去家庭权限，重连首次 404 也清除
   const watching = Promise.withResolvers<void>();
   let removed = false;
 
-  await page.route("**/changes*", async (route) => {
+  await network(page).route("**/changes*", async (route) => {
     if (new URL(route.request().url()).searchParams.has("after")) {
       watching.resolve();
       await release.promise;
@@ -1547,7 +1547,7 @@ test("订阅成功后保存期间失去家庭权限，重连首次 404 也清除
     return route.fulfill(removed ? { status: 404 } : { json: { revision: randomUUID() } });
   });
 
-  await page.route(api + "/families/" + first.familyId + "/tasks", async (route) => {
+  await network(page).route(api + "/families/" + first.familyId + "/tasks", async (route) => {
     if (route.request().method() === "GET") {
       return route.fulfill({ json: [] });
     }
@@ -1556,7 +1556,7 @@ test("订阅成功后保存期间失去家庭权限，重连首次 404 也清除
     return route.fulfill({ status: 201, json: task });
   });
 
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   await watching.promise;
   await page.getByLabel("记事标题").fill(task.title);
@@ -1569,14 +1569,14 @@ test("订阅成功后保存期间失去家庭权限，重连首次 404 也清除
 });
 
 test("偏好保存失败可重试，版本冲突不会自动覆盖其他设备", async ({ page }) => {
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   await button(page, "设置").click();
   const panel = page.getByRole("dialog");
   await expect(panel.getByRole("status")).toHaveText("已同步");
   let writes = 0;
 
-  await page.route("**/api/auth/profile", (route) => {
+  await network(page).route("**/api/auth/profile", (route) => {
     if (route.request().method() === "PATCH") {
       writes++;
 
@@ -1607,18 +1607,18 @@ test("偏好保存失败可重试，版本冲突不会自动覆盖其他设备",
 });
 
 test("保存响应迟到时保留昵称中正在输入的空格", async ({ page }) => {
-  await page.goto("/families");
+  await visit(page, "/families");
   await login(page);
   await button(page, "个人中心").click();
   const input = page.getByLabel("昵称", { exact: true });
   const release = Promise.withResolvers<void>();
 
-  await page.route("**/api/auth/profile", async (route) => {
+  await network(page).route("**/api/auth/profile", async (route) => {
     await release.promise;
     return route.fallback();
   });
 
-  const saving = page.waitForRequest((req) => req.url().endsWith("/auth/profile") && req.method() === "PATCH");
+  const saving = network(page).waitForRequest((req) => req.url().endsWith("/auth/profile") && req.method() === "PATCH");
   await input.fill("L");
   await saving;
   await input.fill("Li ");

@@ -1,7 +1,7 @@
 import { webOrigin } from "../fixtures/web-origin";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, visit, network } from "../fixtures/client";
 
 export const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 export const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
@@ -26,7 +26,7 @@ export async function routeStack(page: Page) {
   }
 
   // 保留客户端固定的来源和 API 地址，仅把网络请求转到测试进程。
-  await page.route("**/*", (route) => {
+  await network(page).route("**/*", (route) => {
     const url = new URL(route.request().url());
 
     if (url.origin === "http://localhost:3000") {
@@ -45,7 +45,7 @@ export async function routeStack(page: Page) {
 
 export async function login(page: Page, email: string) {
   const inbox = await routeStack(page);
-  await page.goto("/login");
+  await visit(page, "/login");
   await page.getByLabel("测试邮箱").fill(email);
   await button(page, "获取验证码").click();
   await expect(page.getByRole("status")).toContainText("收件箱");

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createInstance } from "i18next";
+import { familyIdSchema, memberIdSchema } from "@dayweave/contracts/identifiers";
 import { planSharing } from "@dayweave/contracts/personal-plans";
-import { recipientLabels, scopeLabel } from "../../../../packages/workspace/src/features/personal/utils/shareLabels.ts";
+import { audienceKey, recipientLabels, scopeLabel } from "../../../../packages/workspace/src/features/personal/utils/shareLabels.ts";
 
 test("分享对象按规范化名称消歧，编号覆盖全名单且不改变原有顺序", () => {
   const { people } = planSharing.parse({
@@ -34,4 +35,17 @@ test("分享范围按字段顺序显示，只有忙闲分享在清空时间时�
   assert.equal(scopeLabel({
     mode: "details", completed: true, schedule: false, title: true,
   }, key, false), "title · shareCompletion");
+});
+
+test("单个分享对象无需编号，任一方重新入户后旧授权选择失效", () => {
+  const person = {
+    familyId: familyIdSchema.parse(crypto.randomUUID()), familyName: "春日小屋",
+    senderId: memberIdSchema.parse(crypto.randomUUID()), senderName: "小林",
+    recipientId: memberIdSchema.parse(crypto.randomUUID()), recipientName: "小满",
+  };
+  assert.equal(recipientLabels([person]).get(person.recipientId), "春日小屋 · 小满");
+  const selected = audienceKey(person);
+  assert.equal(audienceKey({ ...person, recipientName: "小月" }), selected);
+  assert.notEqual(audienceKey({ ...person, senderId: memberIdSchema.parse(crypto.randomUUID()) }), selected);
+  assert.notEqual(audienceKey({ ...person, recipientId: memberIdSchema.parse(crypto.randomUUID()) }), selected);
 });

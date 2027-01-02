@@ -14,6 +14,8 @@ Web 和 Electron 都从 `@dayweave/workspace` 加载业务界面，从 `@dayweav
 
 在仓库根目录运行 `bun run check` 检查两端类型、模块边界、Web 浏览器和全栈流程。图形环境下额外运行 `bun run --filter @dayweave/desktop test` 验证 Electron 构建和窗口交互。共享包单测用 `bun run test:packages`。应用适配及页面测试保留在 Web 工程。双账号联调用 `bun run test:desktop:stack`，需图形桌面、Chrome 和测试数据库。
 
+Web 和 Electron 共用的 Playwright 场景放在 [test](test/calendar.mts)，通过 `@dayweave/workspace/test/calendar` 导入。两端各自准备登录和家庭数据，再传入 Playwright 的 Page。共享场景只操作界面、断言业务结果。以周历为例，两端都检查视图保留、空档预填和时间校验，Web 全栈测试继续验证真实保存与多账号同步，桌面测试单独验证窗口隔离、协议和路由。
+
 ## 示例：给家庭日程增加新展示字段
 
 1. 在 contracts 对应的 Schema 约定字段，服务端按当前家庭和分享权限返回。日期与区间运算复用 core。

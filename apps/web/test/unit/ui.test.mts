@@ -31,6 +31,7 @@ test("家庭列表与桌面使用相同的角色名称和同名家庭编号", ()
   assert.equal(label(families[0]), "小家 · 编号 " + families[0].familyId.slice(0, 8));
   assert.equal(label(families[1]), "小家 · 编号 " + families[1].familyId.slice(0, 8));
   assert.equal(label(families[2]), "外婆家");
+  assert.equal(label({ ...families[2], name: "新加入的家庭" }), "新加入的家庭");
   assert.equal(roleLabels.owner, "所有者");
   assert.equal(roleLabels.member, "普通成员");
 });

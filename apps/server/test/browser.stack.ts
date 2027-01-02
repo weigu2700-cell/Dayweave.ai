@@ -4,8 +4,8 @@ import { ConfigService } from '@nestjs/config';
 import { type LocalAuthFixture, withLocalAuth } from './fixtures/local-auth.js';
 
 async function runStack(fixtures: LocalAuthFixture[]) {
-  const { PATH, HOME, TMPDIR, CI } = process.env;
-  const env: NodeJS.ProcessEnv = { PATH, HOME, TMPDIR, CI };
+  const { PATH, HOME, TMPDIR, CI, DAYWEAVE_CLIENT } = process.env;
+  const env: NodeJS.ProcessEnv = { PATH, HOME, TMPDIR, CI, DAYWEAVE_CLIENT };
 
   for (const [index, { app, inbox }] of fixtures.entries()) {
     // 固定验证模型不可用时的手填流程，不调用开发机的模型服务。
@@ -31,6 +31,10 @@ async function runStack(fixtures: LocalAuthFixture[]) {
 
 // 每个 worker 独占数据库连接、临时 schema 和收件箱，避免并发事务互相影响。
 it('runs Playwright against isolated HTTP applications', () =>
-  withLocalAuth((first) =>
-    withLocalAuth((second) => runStack([first, second])),
-  ));
+  withLocalAuth((first) => {
+    if (process.env.DAYWEAVE_CLIENT === 'electron') {
+      return runStack([first]);
+    }
+
+    return withLocalAuth((second) => runStack([first, second]));
+  }));

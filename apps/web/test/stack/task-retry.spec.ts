@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, network } from "../fixtures/client";
 import { button, createHome, login, stackApi } from "./family-helpers";
 
 test("创建成功后丢失响应，聚焦同步再重试不重复，主动新建同名记事仍保留", async ({ page }) => {
@@ -10,7 +10,7 @@ test("创建成功后丢失响应，聚焦同步再重试不重复，主动新�
   await title.fill("取快递");
 
   // route.fetch 不经过登录助手的转发规则。只向隔离服务写入，提交成功后再截断响应。
-  await page.route("**/tasks", async (route) => {
+  await network(page).route("**/tasks", async (route) => {
     const request = route.request();
     expect(request.method()).toBe("POST");
     const result = await route.fetch({ url: stackApi() + new URL(request.url()).pathname });
@@ -30,7 +30,7 @@ test("创建成功后丢失响应，聚焦同步再重试不重复，主动新�
   await expect(button(page, "另存为新记事")).toBeVisible();
   await title.fill("取快递");
 
-  const retry = page.waitForResponse((response) =>
+  const retry = network(page).waitForResponse((response) =>
     response.request().method() === "POST" && response.url().endsWith("/tasks"),
   );
 

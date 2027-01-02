@@ -1,3 +1,4 @@
+import { checkCalendarDraft } from "@dayweave/workspace/test/calendar";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -98,9 +99,10 @@ async function mockWorkspace(app: ElectronApplication) {
 
 async function verifyProtocol(app: ElectronApplication) {
   // 用 Electron 的网络栈访问真实协议。无凭据的合法请求由模拟服务返回 401，本地拒绝应返回 403。
-  const statuses = await app.evaluate(async ({ net }) => {
+  const statuses = await app.evaluate(async ({ BrowserWindow }) => {
+    const target = BrowserWindow.getAllWindows()[0].webContents.session;
     const api = "dayweave://app/api/auth/profile";
-    const status = async (url: string, init?: RequestInit) => (await net.fetch(url, init)).status;
+    const status = async (url: string, init?: RequestInit) => (await target.fetch(url, init)).status;
     return {
       valid: await status(api),
       host: await status("dayweave://other/api/auth/profile"),
@@ -128,16 +130,23 @@ test("桌面本地协议隔离渲染，登录后可访问家庭日历并同步�
   });
 
   let page: Page;
+  let email: string;
 
   try {
-    app = await _electron.launch({ chromiumSandbox: true, args: [".", "--user-data-dir=" + directory] });
+    app = await _electron.launch({ chromiumSandbox: true, args: ["out/test/main/hidden.js", "--user-data-dir=" + directory] });
+    email = await mockWorkspace(app);
+
+    await app.evaluate(async ({ app }) => {
+      await app.whenReady();
+      app.emit("dayweave:test-open");
+    });
+
     page = await app.firstWindow({ timeout: 10000 });
   } catch (cause) {
     throw new Error("未执行桌面交互验收，Electron 窗口未就绪，请检查图形会话和 Electron 安装", { cause });
   }
 
   page.setDefaultTimeout(5000);
-  const email = await mockWorkspace(app);
   await page.setViewportSize({ width: 1120, height: 760 });
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await page.getByRole("combobox").selectOption("en");
@@ -145,6 +154,7 @@ test("桌面本地协议隔离渲染，登录后可访问家庭日历并同步�
   assert.equal(page.url(), "dayweave://app/#/login");
   assert.equal(await page.evaluate(() => "require" in window || "process" in window), false);
   const win = await app.browserWindow(page);
+  assert.equal(await win.evaluate((window) => window.isVisible()), false);
   const prefs = await win.evaluate((window) => window.webContents.getLastWebPreferences());
   assert.equal(prefs?.sandbox, true);
   assert.equal(prefs?.contextIsolation, true);
@@ -159,6 +169,11 @@ test("桌面本地协议隔离渲染，登录后可访问家庭日历并同步�
   await subscribed;
   await expect(page.getByRole("heading", { name: "桌面测试之家" })).toBeVisible();
   assert.equal(page.url(), "dayweave://app/#/families");
+
+  await t.test("周历保留视图，预填空档并拦截无效结束时间", async () => {
+    await checkCalendarDraft(page);
+  });
+
   await button("家庭日历").click();
   await expect(page.getByRole("region", { name: "家庭日历" })).toBeVisible();
 
