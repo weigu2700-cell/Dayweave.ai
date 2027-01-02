@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { button, createHome, invite, joinHome, login } from "./family-helpers";
+import { button, createHome, invite, joinHome, login, stackApi } from "./family-helpers";
 
 
 const shares = "**/api/plan-shares";
@@ -87,7 +87,7 @@ test("个人分享只显示授权字段，原件改名随刷新同步，读取�
     const held = Promise.withResolvers<void>();
 
     await member.route(shares, async (route) => {
-      const response = await route.fetch({ url: process.env.STACK_API + "/api/plan-shares" });
+      const response = await route.fetch({ url: stackApi() + "/api/plan-shares" });
       expect(await response.text()).toContain(renamed);
       held.resolve();
       await release.promise;

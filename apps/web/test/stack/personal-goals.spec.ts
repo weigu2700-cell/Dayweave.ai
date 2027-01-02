@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { button, login } from "./family-helpers";
+import { button, login, stackApi } from "./family-helpers";
 
 test("无家庭目标重试不重复，累计用时允许超额更正，冲突保留草稿且切换账号隔离", async ({ page }) => {
   await login(page, "study@example.test");
@@ -15,7 +15,7 @@ test("无家庭目标重试不重复，累计用时允许超额更正，冲突�
       return route.fallback();
     }
 
-    const saved = await route.fetch({ url: process.env.STACK_API + "/api/personal-goals" });
+    const saved = await route.fetch({ url: stackApi() + "/api/personal-goals" });
     expect(saved.status()).toBe(201);
     await route.abort();
   }, { times: 1 });
@@ -41,7 +41,7 @@ test("无家庭目标重试不重复，累计用时允许超额更正，冲突�
   await expect(hours).toHaveValue("2");
 
   await page.route("**/api/personal-goals/*", async (route) => {
-    const url = process.env.STACK_API + new URL(route.request().url()).pathname;
+    const url = stackApi() + new URL(route.request().url()).pathname;
     const saved = await route.fetch({ url, postData: { version: 2, completedMinutes: 195 } });
     expect(saved.status()).toBe(200);
     await route.fallback();

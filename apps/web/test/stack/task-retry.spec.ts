@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { button, createHome, login } from "./family-helpers";
+import { button, createHome, login, stackApi } from "./family-helpers";
 
 test("创建成功后丢失响应，聚焦同步再重试不重复，主动新建同名记事仍保留", async ({ page }) => {
   await login(page, "task-retry@example.test");
@@ -13,7 +13,7 @@ test("创建成功后丢失响应，聚焦同步再重试不重复，主动新�
   await page.route("**/tasks", async (route) => {
     const request = route.request();
     expect(request.method()).toBe("POST");
-    const result = await route.fetch({ url: process.env.STACK_API + new URL(request.url()).pathname });
+    const result = await route.fetch({ url: stackApi() + new URL(request.url()).pathname });
     expect(result.status()).toBe(201);
     await route.abort();
   }, { times: 1 });

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { switchLanguage } from "../fixtures/profile";
-import { button, createHome, invite, joinHome, login } from "./family-helpers";
+import { button, createHome, invite, joinHome, login, stackApi } from "./family-helpers";
 
 const focusDesk = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event("focus")));
 const pending = (page: Page) => page.getByRole("button", { name: /待协调\s*1/ });
@@ -40,7 +40,7 @@ test("出游日期单选可改，未投计入待协调，结束后显示并列�
     const release = Promise.withResolvers<void>();
 
     await guest.route("**/polls/*", async (route) => {
-      const response = await route.fetch({ url: process.env.STACK_API + new URL(route.request().url()).pathname });
+      const response = await route.fetch({ url: stackApi() + new URL(route.request().url()).pathname });
       saved.resolve();
       await release.promise;
       await route.fulfill({ response });

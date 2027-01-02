@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { button, createHome, invite, joinHome, login } from "./family-helpers";
+import { button, createHome, invite, joinHome, login, stackApi } from "./family-helpers";
 
 // 保留真实事务，只截断浏览器收到的创建响应。
 async function loseSaveResponse(owner: Page) {
   await owner.route("**/tasks", async (route) => {
-    const result = await route.fetch({ url: process.env.STACK_API + new URL(route.request().url()).pathname });
+    const result = await route.fetch({ url: stackApi() + new URL(route.request().url()).pathname });
     expect(result.status()).toBe(201);
     await route.abort();
   }, { times: 1 });

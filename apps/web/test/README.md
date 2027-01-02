@@ -14,3 +14,5 @@
 全栈测试由服务端创建[测试数据库](../../../docs/development.zh-CN.md#本地验收)中的临时 schema，执行迁移并启动随机端口的 HTTP 服务。验证码写入临时收件箱。结束后关闭应用并清理数据。同一轮用不同的 `.test` 邮箱区分账号，禁止记录验证码、邀请码或会话令牌。
 
 单测以 `.test.mts` 结尾，浏览器用例以 `.spec.ts` 结尾。跨组复用的辅助函数和演示数据放在 [fixtures](fixtures/)，单组专用工具留在对应目录。Playwright 配置集中在本目录，运行产物写入 Web 的 `.next/`。
+
+全栈测试按文件分给两个 Playwright worker，共用 Web 服务。每个 worker 独占 NestJS 实例、数据库连接、临时 schema 和验证码收件箱。模拟请求丢失时用 `stackApi()` 获取当前服务地址。同一用例中的多个账号必须连接同一实例。
