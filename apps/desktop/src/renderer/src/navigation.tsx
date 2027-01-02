@@ -1,3 +1,5 @@
+import type { CheckedNavigation } from "@dayweave/workspace/navigation";
+
 import { useSyncExternalStore, type ComponentProps } from "react";
 
 function subscribe(update: () => void) {
@@ -49,3 +51,5 @@ export class Redirect {
 export function redirect(path: string): never {
   throw new Redirect(path);
 }
+
+export type NavigationAdapter = CheckedNavigation<typeof import("./navigation")>;

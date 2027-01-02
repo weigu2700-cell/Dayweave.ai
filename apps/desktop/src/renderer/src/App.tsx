@@ -1,5 +1,5 @@
 import { Component, Suspense, useLayoutEffect, type ReactNode } from "react";
-import { routes } from "@/config/routes";
+import { routes } from "@dayweave/workspace/routes";
 import {
   DashboardLayout,
   FamilyInvitations,
