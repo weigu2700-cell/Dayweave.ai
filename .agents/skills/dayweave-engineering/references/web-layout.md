@@ -1,11 +1,11 @@
 # DayWeave Web 入口和组件归属
 
-适用 apps/web/src。Next.js App Router 规定 page.tsx、layout.tsx 等特殊文件。以下业务目录和命名是本项目约定。修改前阅读 apps/web/AGENTS.md 和安装版本的 next/dist/docs/app/getting-started/project-structure.md。
+路由相对 apps/web/src，业务组件和 Hook 相对 packages/workspace/src。Next.js App Router 规定 page.tsx、layout.tsx 等特殊文件。以下业务目录和命名是本项目约定。修改前阅读 apps/web/AGENTS.md 和安装版本的 next/dist/docs/app/getting-started/project-structure.md。
 
 ## 先从 URL 找入口
 
 1. 从 app 下对应的 page.tsx 往下看业务组件，往上看各级 layout.tsx。路由组括号不出现在 URL 中。保留服务端和客户端边界，不能为方便导入全页添加 use client。
-2. 页面用目录路径导入 features/<业务>。打开该目录先看 index.tsx 的实际组件、JSX 子树和调用的 Hook。一个业务包含多个独立路由时，次级页面放 pages/ 并以业务名命名。
+2. Web 路由与桌面导航从 @dayweave/workspace 导入页面。沿 packages/workspace/src/Pages.tsx 找到 features/<业务>。打开该目录先看 index.tsx 的实际组件、JSX 子树和调用的 Hook。一个业务包含多个独立路由时，次级页面放 pages/ 并以业务名命名。
 3. 例：/personal → app/(dashboard)/personal/page.tsx → features/personal/index.tsx → components/goal/GoalBoard/index.tsx → GoalForm.tsx。目标数据沿 hooks/useGoals.ts → api/goals.ts → lib/api/client.ts。
 4. 例：/families/[familyId] → features/families/index.tsx → components/workspace/index.tsx 与 components/task/index.tsx → Desk → Composer。家庭成员页由 pages/FamilyMembers.tsx 组装 Workspace 和 features/members。
 
@@ -16,7 +16,7 @@
 - lib/api/client.ts 是浏览器请求入口。仅当有真实服务端调用时再引入 server.ts，并隔离服务端凭据。公共 Hook 统一放 lib/hooks，功能专用 Hook 保留在 features/<业务>/hooks。
 - 功能根只保留真实 index.tsx。禁止创建只有转发导出的入口。保留组件名以便 IDE 查找引用。按实际渲染关系归档，简单叶子用 PascalCase.tsx，拥有私有子件或私有样式时升级为 PascalCase/index.tsx，子件和 index.module.css 就近放置。不要给每个叶子再套目录。
 - 同一父组件下复用的控件归最近公共父级。禁止平级组件导入对方私有子件和样式。跨功能组装使用公开入口，必要的具名例外需同步 eslint.config.mjs。共享业务类型归 types.ts，常量归 constants.ts，纯函数用 camelCase.ts，只有实际复用才提到 utils。
-- 请求路径、方法、请求体与响应契约归 api/。调用现有 lib/api/client。异步状态、竞态和失效处理归 hooks/useXxx.ts。视图只触发领域操作，不拼装 HTTP。保留不同的认证、撤权及冲突语义。
+- 请求路径、方法与响应校验归 packages/api-client，契约归 packages/contracts，工作区各域 api/ 通过 lib/api/client 绑定宿主。异步状态、竞态和失效处理归 hooks/useXxx.ts。视图只触发领域操作，不拼装 HTTP。保留不同的认证、撤权及冲突语义。
 - 跨域公共组件归 src/components，公共 Hook 归 src/lib/hooks，平台能力归 src/lib。共享层禁止依赖业务或路由。跨端契约和 UI 仍走 packages 的公开导出。
 
 ## 迁移验收

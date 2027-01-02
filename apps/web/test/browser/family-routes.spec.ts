@@ -1,3 +1,4 @@
+import { webOrigin } from "../fixtures/web-origin";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { mockProfile, switchLanguage } from "../fixtures/profile";
@@ -16,7 +17,7 @@ test.beforeEach(async ({ page }) => {
   // 保留联调要求的浏览器来源，同时避开开发中的 3000 端口。
   await page.route("**/*", (route) => route.abort());
   await page.route("http://localhost:3000/**", (route) =>
-    route.continue({ url: route.request().url().replace("localhost:3000", "127.0.0.1:4300") }),
+    route.continue({ url: route.request().url().replace("http://localhost:3000", webOrigin()) }),
   );
 
   await page.route(`${api}/**`, async (route) => {

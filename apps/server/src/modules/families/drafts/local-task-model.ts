@@ -1,5 +1,5 @@
 import { type IncomingMessage, request } from 'node:http';
-import { shiftDay } from '@dayweave/contracts/days';
+import { shiftDay } from '@dayweave/core/days';
 import { generatedTaskDraftSchema, maxTaskSteps, taskAdjustmentSchema, taskDraftSchema } from '@dayweave/contracts';
 import { z } from 'zod';
 import { reconcileAdjustment, reconcileDraft } from './reconcile-draft.js';

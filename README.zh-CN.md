@@ -123,7 +123,9 @@ _本机演示 · 虚构家庭数据_
 
 </details>
 
-用 `bun run dev:desktop` 单独启动 [Electron 桌面端](apps/desktop/README.md)。当前仅提供预览窗口，尚未接入家庭数据。
+用 `bun run dev:desktop` 启动 [Electron 桌面端](apps/desktop/README.md)。桌面端与 Web 共用业务页面，可独立连接本机后端。[多端共享工程重构计划](docs/engineering/shared-architecture-plan.zh-CN.md)
+
+运行 `bun run dev:mobile` 可体验离线日程示例，支持中英文和明暗主题切换。示例不连接真实账号。
 
 ## 产品愿景
 

@@ -6,7 +6,7 @@
 
 | Layer              | Available today                                                                                                                                                                                                                                                                                                                                               |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web and mobile     | [Web](../apps/web/README.md) supports local email sign-in, family switching, a shared family note, task boards, task editing with change previews and one-step undo, scheduling, assignment, checklists and local AI drafts and suggestions for rescheduling or reassignment, members, invitations, joining and leaving. Mobile still shows a startup screen. |
+| Web and mobile     | [Web](../apps/web/README.md) supports local email sign-in, family switching, a shared family note, task boards, task editing with change previews and one-step undo, scheduling, assignment, checklists and local AI drafts and suggestions for rescheduling or reassignment, members, invitations, joining and leaving. Mobile shows an offline sample calendar with language and theme controls. It does not access family data. |
 | HTTP API           | Only `GET /api/health` is enabled by default. [Local email sign-in and session authentication](../apps/server/README.md#本机邮箱登录) require explicit opt-in. A local session enables [family creation, queries, member management, invitations, joining, leaving, a shared note and shared tasks](./product/family-http.zh-CN.md).                          |
 | Local AI           | With an explicitly configured [on-device model](../apps/server/README.md#本机记事模型), members can draft a task with a title, category, date, optional time and checklist via HTTP. Web preselects an assignee locally only for an explicit, unique match. Generation does not save tasks.                                                                   |
 | Email sign-in      | A single transaction consumes a valid six-digit code, creates or reuses the account and issues a seven-day session. Only an isolated test inbox is connected. Live mail and mobile sign-in are pending.                                                                                                                                                       |
@@ -66,9 +66,15 @@ Run `bun run dev` for all three apps, or choose one command below.
 | Workspace                                   | Responsibilities                                                                                                  |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | [apps/web](../apps/web)                     | Browser UI with Next.js App Router, React and Tailwind CSS                                                        |
+| [apps/desktop](../apps/desktop) | Electron window, local navigation and fixed backend proxy |
 | [apps/mobile](../apps/mobile)               | Native screens and navigation with React Native and Expo Router                                                   |
 | [apps/server](../apps/server)               | NestJS on Fastify, input validation, access control and Drizzle transactions                                      |
 | [packages/contracts](../packages/contracts) | Family request and response schemas, inferred types and distinct IDs for users, families, members and invitations |
+| [packages/workspace](../packages/workspace/README.md) | Business pages, session logic and styles shared by Web and Electron. [Refactoring plan in Chinese](engineering/shared-architecture-plan.zh-CN.md) |
+| [packages/core](../packages/core) | Pure calendar and overlap calculations |
+| [packages/api-client](../packages/api-client) | API functions with injected transport and response validation |
+| [packages/design-tokens](../packages/design-tokens) | Semantic colors and generated CSS |
+| [packages/i18n](../packages/i18n) | Chinese and English messages, language fallback and calendar formatting |
 | [packages/ui](../packages/ui)               | Shared brand and task palette. Import platform components from `@dayweave/ui/web/*` or `@dayweave/ui/native/*`.   |
 | [infra/postgres](../infra/postgres)         | Separate PostgreSQL instances for development and tests                                                           |
 
@@ -78,7 +84,7 @@ Each app declares its own dependencies and keeps its own strict TypeScript confi
 
 Run `bun run check` after setup. It stops at the first failure. Server E2E tests use the test instance above and read `POSTGRES_TEST_PASSWORD` from the environment or `infra/postgres/.env`. They ignore the inherited `DATABASE_URL`. Expo Doctor requires network access.
 
-`bun run test` runs Web unit tests, Server unit and HTTP tests, then `bun run test:e2e`. The latter builds Web and runs both Playwright suites in sequence, first with simulated responses and then against NestJS and PostgreSQL in a temporary test schema. Install Google Chrome and keep loopback port 4300 free.
+`bun run test` runs Web unit tests, Server unit and HTTP tests, then `bun run test:e2e`. The latter builds Web and runs both Playwright suites in sequence, first with simulated responses and then against NestJS and PostgreSQL in a temporary test schema. Install Google Chrome. Playwright discovers the temporary loopback port assigned to each Next.js process.
 
 | Check                         | Individual commands                               |
 | ----------------------------- | ------------------------------------------------- |
@@ -175,3 +181,9 @@ Apply changes with `bun run --filter @dayweave/server db:migrate`. Use the exact
 ## License
 
 No project-wide license has been selected. The [Expo template notice](../apps/mobile/LICENSE) applies to the template code.
+
+## Shared packages and desktop checks
+
+Run `bun run test:packages` and `bun run lint:boundaries`. After editing color tokens, run `bun run --filter @dayweave/design-tokens generate` and include the generated CSS.
+
+Run `bun run --filter @dayweave/desktop test` in a graphical session. With Chrome and the isolated test database available, run `bun run test:desktop:stack` to verify two-way synchronization. It rebuilds both clients, so run it separately from other builds.

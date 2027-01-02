@@ -123,7 +123,9 @@ _中国語版のデモ画面です。データは架空のものです。_
 
 </details>
 
-`bun run dev:desktop` で [Electron デスクトップ版](apps/desktop/README.md) を単独で起動できます。現在はプレビューのみで、家族データとは連携していません。
+`bun run dev:desktop` で [Electron デスクトップ版](apps/desktop/README.md) を起動できます。Web 版と画面を共有し、ローカルのバックエンドに独立して接続します。[共通基盤の再構成計画（中国語）](docs/engineering/shared-architecture-plan.zh-CN.md)
+
+`bun run dev:mobile` でオフラインの予定サンプルを確認できます。言語とテーマを切り替えられます。実際のアカウントには接続しません。
 
 ## これからの機能
 

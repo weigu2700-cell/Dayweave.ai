@@ -1,0 +1,19 @@
+{
+  "name": "@dayweave/i18n",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/messages.ts",
+    "./calendar": "./src/calendarDay.ts",
+    "./language": "./src/language.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.3"
+  }
+}

@@ -11,6 +11,9 @@
     "./web/agent-icon": "./src/web/agent-icon.tsx",
     "./web/brand": "./src/web/brand.tsx",
     "./web/category-icon": "./src/web/category-icon.tsx",
+    "./web/button": "./src/web/button.tsx",
+    "./native/button": "./src/native/button.tsx",
+    "./native/avatar": "./src/native/avatar.tsx",
     "./web/avatar": "./src/web/avatar.tsx",
     "./web/confirm-action": "./src/web/confirm-action.tsx",
     "./web/schedule-fields": "./src/web/tasks/schedule-fields.tsx",
@@ -31,6 +34,7 @@
     "react-native": { "optional": true }
   },
   "dependencies": {
+    "@dayweave/design-tokens": "workspace:*",
     "@dayweave/contracts": "workspace:*"
   },
   "devDependencies": {

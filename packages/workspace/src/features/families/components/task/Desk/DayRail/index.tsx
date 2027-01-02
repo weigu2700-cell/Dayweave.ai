@@ -1,7 +1,7 @@
 import type { TaskOverlapIndex } from "@dayweave/contracts/task-overlap";
 import { useText } from "@/lib/i18n";
 import { categoryColors } from "@dayweave/ui";
-import { shiftDay } from "@dayweave/contracts/days";
+import { shiftDay } from "@dayweave/core/days";
 import { CalendarDays, ChartNoAxesColumn } from "lucide-react";
 import type { SyncNote } from "../../../../api/note";
 import { FamilyNoteCard } from "./FamilyNoteCard";

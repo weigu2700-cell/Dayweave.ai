@@ -1,11 +1,6 @@
-import en from "./en.json";
-import zh from "./zh.json";
+import type { resources } from "@dayweave/i18n";
 
-export type Message = keyof typeof zh;
-export const resources = {
-  zh: { translation: zh },
-  en: { translation: en satisfies Record<Message, string> },
-};
+export { resources, type Message } from "@dayweave/i18n";
 
 declare module "i18next" {
   interface CustomTypeOptions {

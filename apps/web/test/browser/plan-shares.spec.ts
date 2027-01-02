@@ -1,3 +1,4 @@
+import { webOrigin } from "../fixtures/web-origin";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { mockProfile, switchLanguage } from "../fixtures/profile";
@@ -7,7 +8,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/personal-goals", (route) => route.fulfill({ json: [] }));
   await page.addInitScript(() => sessionStorage.setItem("dayweave.session", "a".repeat(43)));
   await page.route("http://localhost:3000/**", (route) =>
-    route.continue({ url: route.request().url().replace("localhost:3000", "127.0.0.1:4300") }),
+    route.continue({ url: route.request().url().replace("http://localhost:3000", webOrigin()) }),
   );
 
   await page.route("**/api/auth/session", (route) =>

@@ -123,7 +123,9 @@ In task details, add, remove or reorder up to 20 items, preview the changes and 
 
 </details>
 
-Run `bun run dev:desktop` for the standalone [Electron preview](apps/desktop/README.md). The desktop shell does not yet connect to family data.
+Run `bun run dev:desktop` to start the [Electron app](apps/desktop/README.md). It shares pages with Web and connects to the local backend independently. [Shared architecture roadmap (Chinese)](docs/engineering/shared-architecture-plan.zh-CN.md)
+
+Run `bun run dev:mobile` to try the offline schedule sample, with language and theme controls. It does not connect to an account.
 
 ## Product vision
 

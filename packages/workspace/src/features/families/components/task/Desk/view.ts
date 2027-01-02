@@ -1,5 +1,5 @@
 import { taskDraftSchema } from "@dayweave/contracts";
-import { isOverdue, shiftDay } from "@dayweave/contracts/days";
+import { isOverdue, shiftDay } from "@dayweave/core/days";
 import type { Item } from "./types";
 
 const views = ["today", "overdue", "week", "unscheduled", "all", "review", "done", "search"] as const;

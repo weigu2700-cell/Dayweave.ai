@@ -3,7 +3,7 @@ import type { Message } from "@/lib/i18n/messages";
 import type { TaskOverlapIndex } from "@dayweave/contracts/task-overlap";
 import { useText } from "@/lib/i18n";
 import { editableTask, maxTaskSteps, taskEditSchema, type TaskEdit, type TaskHandoff } from "@dayweave/contracts";
-import { isOverdue, shiftDay } from "@dayweave/contracts/days";
+import { isOverdue, shiftDay } from "@dayweave/core/days";
 import { StepEditor } from "@dayweave/ui/web/step-editor";
 import { TaskFields } from "@dayweave/ui/web/task-fields";
 import { useListMotion } from "@/lib/hooks/useListMotion";

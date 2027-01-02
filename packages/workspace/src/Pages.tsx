@@ -13,6 +13,7 @@ import { FamilyInvitations } from "@/features/families/pages/FamilyInvitations";
 import { FamilyMembers } from "@/features/families/pages/FamilyMembers";
 import { PersonalSpace } from "@/features/personal";
 
+export { AccountProvider } from "@/components/AccountPanel";
 export { default as RouteError } from "./components/RouteError";
 export { OpeningWorkspace } from "@/lib/i18n";
 export { Login, FamilyOverview, FamilyInvitations, FamilyMembers, SessionProvider };

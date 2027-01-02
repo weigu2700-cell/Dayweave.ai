@@ -16,7 +16,7 @@
 
 [国际化计划](../../docs/product/internationalization-plan.zh-CN.md)覆盖 Web、英文 AI 和后续语言。Web 在会话和演示入口上层使用 react-i18next。i18next-browser-languagedetector 按浏览器偏好匹配中文或英文，未匹配时回退中文。手选值保存在当前源的 localStorage 键 `dayweave.language`，可选 `zh`、`en` 或 `auto`。存储不可用时仍可切换，刷新可能重置。
 
-在 `packages/workspace/src/lib/i18n/{zh,en}.json` 同步添加完整句子，通过 `useText()` 获取翻译函数。用稳定标识记录筛选和错误状态，渲染时才翻译。共享控件由调用方传入文案。运行 `bun run --filter @dayweave/web test` 检查两种语言的键和插值参数。
+在 `packages/i18n/src/{zh,en}.json` 同步添加完整句子，通过 `useText()` 获取翻译函数。用稳定标识记录筛选和错误状态，渲染时才翻译。共享控件由调用方传入文案。运行 `bun run --filter @dayweave/web test` 检查两种语言的键和插值参数。
 
 ## 本机登录
 

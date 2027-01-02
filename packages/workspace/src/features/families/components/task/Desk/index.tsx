@@ -1,10 +1,10 @@
-import { useAccount } from "@/components/AccountPanel";
+import { useCalendarView } from "./useCalendarView";
 import { Completion } from "@/components/Completion";
 import { useText } from "@/lib/i18n";
 import { categoryLabels } from "./shared/labels";
 import { Dialog } from "@base-ui/react/dialog";
 import { taskOverlapIndex } from "@dayweave/contracts/task-overlap";
-import { isOverdue } from "@dayweave/contracts/days";
+import { isOverdue } from "@dayweave/core/days";
 import type { CreateTask } from "@dayweave/contracts";
 import { LayoutGrid, List } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
@@ -60,12 +60,7 @@ export function Desk({ votes, note, trash, stale, title, items, today, people, b
   const overlaps = useMemo(() => taskOverlapIndex(items), [items]);
   const { counts, visible, done, category } = deskView(items, today, selected, query, demo ? undefined : people[0]?.id);
   counts.review += votes?.polls?.filter((poll) => !poll.closed && !poll.choice).length ?? 0;
-  const [anchor, setAnchor] = useState(today);
-  const { profile } = useAccount();
-  const [calendarMode, setMembers] = useState<{ members: boolean; initial: typeof defaultMode }>();
-  const defaultMode = profile?.calendarView ?? "week";
-  const members = calendarMode?.initial === defaultMode ? calendarMode.members : defaultMode === "members";
-  const [excluded, exclude] = useState<string[]>([]);
+  const calendarView = useCalendarView(today);
   const calendar = selected === "calendar";
   const reviewing = !demo && selected === "review";
   const date = /^\d{4}-/.test(selected) ? selected : today;
@@ -80,9 +75,7 @@ export function Desk({ votes, note, trash, stale, title, items, today, people, b
 
   function choose(key: string, focusDate?: string) {
     if (focusDate) {
-      setAnchor(focusDate);
-      setMembers({ members: false, initial: defaultMode });
-      exclude([]);
+      calendarView.focusDate(focusDate);
     }
 
     if (window.matchMedia("(width < 1040px)").matches) {
@@ -102,7 +95,7 @@ export function Desk({ votes, note, trash, stale, title, items, today, people, b
   }
 
   function schedule(date: string, time?: string, endTime?: string) {
-    setAnchor(date);
+    calendarView.setAnchor(date);
     choose(date);
     setSeed({ text: "", date, category: "其他", calendar: { time, endTime } });
   }
@@ -188,8 +181,8 @@ export function Desk({ votes, note, trash, stale, title, items, today, people, b
         <div className="col-start-3 -col-end-1 row-start-1 flex min-h-0 min-w-0 flex-col bg-white">
           <DeskHeader title={title} people={people} demo={demo} toggle={() => setHidden(!hidden)} action={action} />
           {stale && <p role="status" className="text-sm text-amber-800">{t("deskStale")}</p>}
-          <FamilyCalendar disabled={busy || !!stale} add={schedule} date={anchor} select={setAnchor}
-            members={members} setMembers={(members) => setMembers({ members, initial: defaultMode })} hidden={excluded} hide={exclude}
+          <FamilyCalendar disabled={busy || !!stale} add={schedule} date={calendarView.anchor} select={calendarView.setAnchor}
+            members={calendarView.members} setMembers={calendarView.setMembers} hidden={calendarView.excluded} hide={calendarView.exclude}
             items={items} people={people} today={today} inspect={inspect} />
         </div>
       )}

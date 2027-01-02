@@ -1,10 +1,22 @@
+import { dark, light } from "@dayweave/design-tokens";
 import { Text } from "react-native";
 import { brand } from "../index";
 
-export function Brand() {
+export function Brand({ darkMode = false }: { darkMode?: boolean }) {
+  const colors = darkMode ? dark : light;
   return (
-    <Text accessibilityRole="header" style={{ fontSize: 36, fontWeight: "600", letterSpacing: -0.9, color: "#020617" }}>
-      {brand.name}<Text style={{ color: brand.accent }}>{brand.suffix}</Text>
+    <Text
+      style={{
+        fontSize: 19,
+        fontWeight: "600",
+        letterSpacing: -0.5,
+        color: colors.ink,
+      }}
+    >
+      {brand.name}
+      <Text style={{ color: darkMode ? dark["calendar-green"] : brand.accent }}>
+        {brand.suffix}
+      </Text>
     </Text>
   );
 }

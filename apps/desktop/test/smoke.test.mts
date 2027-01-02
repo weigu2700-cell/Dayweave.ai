@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { _electron, type ElectronApplication } from "playwright";
+import { _electron, type ElectronApplication, type Page } from "playwright";
 import { expect } from "playwright/test";
 
 async function mockWorkspace(app: ElectronApplication) {
@@ -96,18 +96,49 @@ async function mockWorkspace(app: ElectronApplication) {
   return email;
 }
 
-test("桌面本地协议隔离渲染，登录后可访问家庭日历并同步设置", async (t) => {
-  const directory = mkdtempSync(join(tmpdir(), "dw-desktop-"));
-  const app = await _electron.launch({ args: [".", "--user-data-dir=" + directory] });
-
-  t.after(async () => {
-    await app.close();
-    rmSync(directory, { recursive: true, force: true });
+async function verifyProtocol(app: ElectronApplication) {
+  // 用 Electron 的网络栈访问真实协议。无凭据的合法请求由模拟服务返回 401，本地拒绝应返回 403。
+  const statuses = await app.evaluate(async ({ net }) => {
+    const api = "dayweave://app/api/auth/profile";
+    const status = async (url: string, init?: RequestInit) => (await net.fetch(url, init)).status;
+    return {
+      valid: await status(api),
+      host: await status("dayweave://other/api/auth/profile"),
+      origin: await status(api, { headers: { Origin: "https://example.test" } }),
+      method: await status(api, { method: "PUT" }),
+      body: await status(api, { method: "POST", body: "text" }),
+      path: await status("dayweave://app/api/auth%2Fprofile"),
+      file: await status("dayweave://app/package.json"),
+    };
   });
 
-  const page = await app.firstWindow({ timeout: 10000 });
+  assert.deepEqual(statuses, { valid: 401, host: 403, origin: 403, method: 403, body: 403, path: 403, file: 403 });
+}
+
+test("桌面本地协议隔离渲染，登录后可访问家庭日历并同步设置", async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "dw-desktop-"));
+  let app: ElectronApplication | undefined;
+
+  t.after(async () => {
+    try {
+      await app?.close();
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  let page: Page;
+
+  try {
+    app = await _electron.launch({ chromiumSandbox: true, args: [".", "--user-data-dir=" + directory] });
+    page = await app.firstWindow({ timeout: 10000 });
+  } catch (cause) {
+    throw new Error("未执行桌面交互验收，Electron 窗口未就绪，请检查图形会话和 Electron 安装", { cause });
+  }
+
   page.setDefaultTimeout(5000);
   const email = await mockWorkspace(app);
+  await page.setViewportSize({ width: 1120, height: 760 });
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await page.getByRole("combobox").selectOption("en");
   await expect(page.getByRole("heading", { name: "Sign in to DayWeave" })).toBeVisible();
@@ -118,6 +149,7 @@ test("桌面本地协议隔离渲染，登录后可访问家庭日历并同步�
   assert.equal(prefs?.sandbox, true);
   assert.equal(prefs?.contextIsolation, true);
   assert.equal(prefs?.nodeIntegration, false);
+  await verifyProtocol(app);
 
   await page.getByRole("combobox").selectOption("zh");
   await page.getByLabel("测试邮箱").fill(email);
@@ -136,7 +168,8 @@ test("桌面本地协议隔离渲染，登录后可访问家庭日历并同步�
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await dialog.getByLabel("语言").selectOption("en");
   await expect(dialog.getByRole("status")).toHaveText("Synced");
-  await page.keyboard.press("Escape");
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(dialog).toBeHidden();
   await expect(page.getByRole("region", { name: "Family calendar" })).toBeVisible();
   await page.getByRole("link", { name: "Me", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Personal space" })).toBeVisible();

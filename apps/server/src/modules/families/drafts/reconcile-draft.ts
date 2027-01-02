@@ -6,7 +6,7 @@ import {
   type TaskAdjustment,
 } from '@dayweave/contracts';
 import { splitAdjustment } from '@dayweave/contracts/draft-assignee';
-import { shiftDay } from '@dayweave/contracts/days';
+import { shiftDay } from '@dayweave/core/days';
 
 // 只在首个日期之后检查备选日期。到 3 号楼、2 号航站楼等属于地点。
 function hasAnotherDate(rest: string) {

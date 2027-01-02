@@ -1,3 +1,4 @@
+import { overlaps } from '@dayweave/core/overlap';
 import type { CreateTask, FamilyTask } from '@dayweave/contracts/tasks';
 
 type Schedule = Pick<CreateTask, 'date' | 'time' | 'endTime' | 'assigneeId'> & { completed?: boolean };
@@ -40,16 +41,10 @@ export function taskOverlapIndex(tasks: readonly FamilyTask[]) {
       return [];
     }
 
-    // 旧记录只有时点，不补默认时长。区间左闭右开，首尾相接不冲突。
     const start = schedule.time;
-
-    return [...group.values()].filter(({ time, endTime }) => {
-      if (!time || time === start) {
-        return time === start;
-      }
-
-      return time < start ? !!endTime && start < endTime : !!schedule.endTime && time < schedule.endTime;
-    });
+    return [...group.values()].filter(({ time, endTime }) =>
+      time && overlaps(start, schedule.endTime, time, endTime),
+    );
   }
 
   function others(task: FamilyTask, assigneeId = task.assigneeId) {

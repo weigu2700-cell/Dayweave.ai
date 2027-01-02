@@ -5,6 +5,7 @@ import { LanguagePicker, useText } from "@/lib/i18n";
 import { LoaderCircle } from "lucide-react";
 import { redirect } from "@platform/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@dayweave/ui/web/button";
 import { Brand } from "@dayweave/ui/web/brand";
 import { routes } from "@/config/routes";
 import { useSession } from "./session/SessionProvider";
@@ -119,15 +120,15 @@ function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) {
             <div>
               <label htmlFor="code">{t("emailCode")}</label>
               <div className="relative mt-2">
-                <button
+                <Button
                   className="absolute inset-y-0.5 right-0.5 bg-transparent px-3 font-medium text-blue-700
                     tabular-nums outline-blue-600 enabled:hover:bg-blue-50 disabled:text-slate-500 disabled:opacity-100"
-                  type="button"
+                  busy={pending === "code"}
                   disabled={!email.trim() || sent}
                   onClick={() => submit(false)}
                 >
                   {pending === "code" ? t("sendingCode") : sent ? t("resend", { seconds: wait }) : t("sendCode")}
-                </button>
+                </Button>
                 <input
                   id="code"
                   ref={codeInput}
@@ -143,14 +144,15 @@ function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) {
                 />
               </div>
             </div>
-            <button
+            <Button
               className="mt-2 flex h-12 items-center justify-center gap-2 rounded-[10px] bg-[#366bea] text-base
                 text-white outline-blue-600 enabled:hover:bg-[#295dd3] enabled:active:bg-blue-800"
               type="submit"
+              busy={pending === "login"}
             >
               {pending === "login" && <LoaderCircle aria-hidden size={17} className="motion-safe:animate-spin" />}
               {pending === "login" ? t("signingIn") : t("signIn")}
-            </button>
+            </Button>
           </fieldset>
           <div className="mt-4 min-h-11 text-center">
             {error ? (

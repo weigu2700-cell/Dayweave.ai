@@ -10,7 +10,8 @@
 
 ## 应用职责
 
-- apps/web 使用 Next.js App Router 和 Tailwind CSS，负责浏览器界面、导航和交互。
+- apps/web 负责 Next.js 路由和浏览器适配，apps/desktop 负责 Electron 窗口、本地导航和协议限制。两端从 @dayweave/workspace 公开入口加载同一套业务页面。
+- 业务组件和页面状态放在 packages/workspace/src/features；基础控件分 ui/web 和 ui/native。共享计算放 core，传输契约放 contracts，接口函数放 api-client，设计变量放 design-tokens，双语词表放 i18n。遵循[共享包边界](docs/engineering/shared-architecture-plan.zh-CN.md)，通过 bun run lint:boundaries 核验。
 - apps/mobile 使用 Expo Router 和 React Native，负责移动端界面、导航和设备交互。
 - apps/server 使用 Node.js、NestJS 和 Fastify，统一管理业务规则、权限校验、数据一致性和事务。客户端可以做输入提示，最终校验和业务决策由 Server 执行。
 - 应用之间通过明确的 API 契约通信，不跨应用导入内部实现。共享类型或工具经 packages 下的包公开导出。即使依赖被提升，也必须在使用方显式声明。

@@ -2,9 +2,9 @@ import { createInstance } from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import { resources } from "./messages";
 
-export function preference(value: unknown) {
-  return value === "en" || value === "zh" ? value : "auto";
-}
+import { preference } from "@dayweave/i18n/language";
+
+export { preference };
 
 export function createLanguage(choice: ReturnType<typeof preference>) {
   const instance = createInstance();

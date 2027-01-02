@@ -1,8 +1,9 @@
 "use client";
 
-import { createContext, use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, use, useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, CircleUserRound, CloudCheck, Monitor, Moon, Settings, Sun, X } from "lucide-react";
 import { useLocalLanguage, WorkspaceLanguage, useText } from "@/lib/i18n";
+import { useAccountTheme } from "@/lib/hooks/useAccountTheme";
 import { useProfile } from "@/lib/hooks/useProfile";
 import styles from "./index.module.css";
 
@@ -32,28 +33,7 @@ export function AccountProvider({ token, expire, children }: { token?: string; e
   const local = useLocalLanguage();
   const language = profile?.language ?? local;
   const [page, open] = useState<Page>();
-  const theme = profile?.theme ?? "system";
-
-  useLayoutEffect(() => {
-    const { dataset } = document.documentElement;
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-
-    const apply = () => {
-      dataset.theme = theme === "system" ? (media.matches ? "dark" : "light") : theme;
-      dataset.accent = profile?.accent ?? "indigo";
-      dataset.reduceMotion = String(!!profile?.reduceMotion);
-    };
-
-    apply();
-    media.addEventListener("change", apply);
-
-    return () => {
-      media.removeEventListener("change", apply);
-      delete dataset.theme;
-      delete dataset.accent;
-      delete dataset.reduceMotion;
-    };
-  }, [theme, profile?.accent, profile?.reduceMotion]);
+  useAccountTheme(profile);
 
   return (
     <Context value={{ ...state, language, open, demo: !token }}>
