@@ -1,4 +1,4 @@
-import { shiftDay } from "@dayweave/contracts/days";
+import { shiftDay } from "@dayweave/core/days";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useText } from "@/lib/i18n";

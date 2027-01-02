@@ -1,19 +1,9 @@
-import { z } from 'zod';
-import type { FamilyTask } from '@dayweave/contracts/tasks';
+import { z } from "zod";
 
-export const calendarDate = z.iso.date().refine((day) => !day.startsWith('0000'));
-
-// 按查看者本地自然日判断，今天的钟点即使已过也不算逾期。
-export function isOverdue(task: Pick<FamilyTask, 'date' | 'completed'>, today: string) {
-  return !task.completed && task.date !== null && task.date < today;
-}
-
-export function shiftDay(iso: string, offset: number): string | null {
-  const day = new Date(iso + "T00:00:00Z");
-  day.setUTCDate(day.getUTCDate() + offset);
-  const year = day.getUTCFullYear();
-  return year >= 1 && year <= 9999 ? day.toISOString().slice(0, 10) : null;
-}
+export { isOverdue, shiftDay } from "@dayweave/core/days";
+export const calendarDate = z.iso
+  .date()
+  .refine((day) => !day.startsWith("0000"));
 
 // 浏览器和移动端都以本地自然日作为日历入口，不能直接截取 UTC 日期。
 export function localDay(date: Date): string {

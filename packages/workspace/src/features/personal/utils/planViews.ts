@@ -1,4 +1,4 @@
-import { shiftDay } from "@dayweave/contracts/days";
+import { shiftDay } from "@dayweave/core/days";
 import type { PlanSharing } from "@dayweave/contracts/personal-plans";
 
 export const filters = ["today", "allOpen", "overdue", "planWeek", "unscheduled", "done"] as const;

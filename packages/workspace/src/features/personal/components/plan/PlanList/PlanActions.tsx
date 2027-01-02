@@ -1,6 +1,6 @@
 import { Popover } from "@base-ui/react/popover";
 import { ConfirmAction } from "@dayweave/ui/web/confirm-action";
-import { shiftDay } from "@dayweave/contracts/days";
+import { shiftDay } from "@dayweave/core/days";
 import type { PlanSharing } from "@dayweave/contracts/personal-plans";
 import { CalendarDays, CalendarPlus, Clock3, Ellipsis, Share2 } from "lucide-react";
 import { useState } from "react";

@@ -1,4 +1,4 @@
-import { shiftDay } from "@dayweave/contracts/days";
+import { shiftDay } from "@dayweave/core/days";
 import type { PersonalPlan } from "@dayweave/contracts/personal-plans";
 import { CalendarClock, Target } from "lucide-react";
 import { formatCalendarDay } from "@/lib/i18n/calendarDay";

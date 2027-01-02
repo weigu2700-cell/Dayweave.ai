@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { calendarDate as taskDate, shiftDay } from '@dayweave/contracts/days';
+import { shiftDay } from '@dayweave/core/days';
+import { calendarDate as taskDate } from '@dayweave/contracts/days';
 import { memberIdSchema } from '@dayweave/contracts/identifiers';
 import { shortText, validName } from '@dayweave/contracts/text';
 

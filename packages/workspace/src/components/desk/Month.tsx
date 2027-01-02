@@ -1,6 +1,7 @@
 import { useText } from "@/lib/i18n";
 import { categoryColors } from "@dayweave/ui";
-import { localDay, shiftDay } from "@dayweave/contracts/days";
+import { shiftDay } from "@dayweave/core/days";
+import { localDay } from "@dayweave/contracts/days";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import styles from "./dayRail.module.css";

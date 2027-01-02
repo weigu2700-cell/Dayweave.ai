@@ -65,6 +65,7 @@
       "version": "0.0.1",
       "dependencies": {
         "@dayweave/contracts": "workspace:*",
+        "@dayweave/core": "workspace:*",
         "@nestjs/common": "^12.0.1",
         "@nestjs/config": "^12.1.1",
         "@nestjs/core": "^12.0.1",
@@ -129,9 +130,18 @@
       "name": "@dayweave/contracts",
       "version": "0.0.1",
       "dependencies": {
+        "@dayweave/core": "workspace:*",
         "zod": "^4.6.7",
       },
       "devDependencies": {
+        "typescript": "~6.0.3",
+      },
+    },
+    "packages/core": {
+      "name": "@dayweave/core",
+      "version": "0.0.1",
+      "devDependencies": {
+        "@types/node": "^24.0.0",
         "typescript": "~6.0.3",
       },
     },
@@ -163,6 +173,7 @@
       "dependencies": {
         "@base-ui/react": "1.10.0",
         "@dayweave/contracts": "workspace:*",
+        "@dayweave/core": "workspace:*",
         "@dayweave/ui": "workspace:*",
         "@formkit/auto-animate": "0.11.0",
         "i18next": "27.2.17",
@@ -357,6 +368,8 @@
     "@colors/colors": ["@colors/colors@1.5.0", "", {}, "sha512-ooWCrlZP11i8GImSjTHYHLkvFDP48nS4+204nGb1RiX/WXYHmJA2III9/e2DWVabCESdW7hBAEzHRqUn9OUVvQ=="],
 
     "@dayweave/contracts": ["@dayweave/contracts@workspace:packages/contracts"],
+
+    "@dayweave/core": ["@dayweave/core@workspace:packages/core"],
 
     "@dayweave/desktop": ["@dayweave/desktop@workspace:apps/desktop"],
 

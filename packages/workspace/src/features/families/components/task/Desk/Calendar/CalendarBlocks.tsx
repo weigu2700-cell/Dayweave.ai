@@ -1,7 +1,8 @@
 import { Popover } from "@base-ui/react/popover";
 import { useText } from "@/lib/i18n";
 import type { Item } from "../types";
-import { arrange, bands, clock, pointConflicts } from "./layout";
+import { bands, pointConflicts } from "@dayweave/core/overlap";
+import { arrange, clock } from "./layout";
 import styles from "./index.module.css";
 
 type Owner = { id: string; name: string; color: string };

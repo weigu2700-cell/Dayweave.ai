@@ -7,6 +7,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@dayweave/core": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
