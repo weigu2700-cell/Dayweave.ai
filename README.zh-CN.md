@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="#开始体验">本机演示</a> · <a href="#家庭桌面">功能</a> · <a href="#产品愿景">愿景</a> · <a href="docs/development.zh-CN.md">开发指南</a>
+  <a href="#开始体验">本机演示</a> · <a href="#家庭桌面">功能</a> · <a href="#产品愿景">愿景</a> · <a href="#工程架构">架构</a> · <a href="docs/development.zh-CN.md">开发指南</a>
 </p>
 
 ![家庭桌面按分类展示今天的记事、负责人和子清单，右侧是今日简报、日历和家庭便签](docs/assets/family-desk.png)
@@ -172,3 +172,17 @@ _本机演示 · 虚构家庭数据_
 </details>
 
 [阅读完整产品构想](docs/product/product-overview.zh-CN.md) · [查看开发路线图](docs/product/development-plan.zh-CN.md)
+
+## 工程架构
+
+Web 和 Electron 共用一套业务页面。移动端目前提供离线日程示例，复用基础组件和部分共享逻辑，尚未接入真实登录。
+
+- **[workspace](packages/workspace)** — 业务页面、交互与会话状态
+- **[ui](packages/ui) + [design-tokens](packages/design-tokens)** — 平台基础组件和主题色
+- **[core](packages/core) + [i18n](packages/i18n)** — 自然日与日程冲突计算、翻译和日期格式
+- **[contracts](packages/contracts) + [api-client](packages/api-client)** — 请求与响应契约、客户端请求和响应校验
+- **[server](apps/server)** — 权限、业务写入和数据库事务
+
+例如，调整家庭日历的成员分列，改 workspace 里的 [calendarView.ts](packages/workspace/src/features/families/components/task/Desk/Calendar/calendarView.ts) 即可。调整重叠判定时，改 core 中的规则并补单元测试。
+
+[本地启动与测试](docs/development.zh-CN.md)

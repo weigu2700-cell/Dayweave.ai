@@ -3,6 +3,7 @@ import { useText } from "@/lib/i18n";
 import type { Item } from "../types";
 import { bands, pointConflicts } from "@dayweave/core/overlap";
 import { arrange, clock } from "./layout";
+import { ownerId } from "./calendarView";
 import styles from "./index.module.css";
 
 type Owner = { id: string; name: string; color: string };
@@ -12,10 +13,6 @@ type Props = {
   owners: Owner[];
   inspect: (item: Item) => void;
 };
-
-export function ownerId(item: Item) {
-  return item.person?.id ?? item.assigneeId ?? "";
-}
 
 const span = (start: number, end: number) =>
   clock(start) + (end > start ? "–" + clock(end) : "");

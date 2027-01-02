@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="#try-dayweave">Demo</a> · <a href="#the-family-dashboard">Features</a> · <a href="#product-vision">Vision</a> · <a href="docs/development.md">Docs</a>
+  <a href="#try-dayweave">Demo</a> · <a href="#the-family-dashboard">Features</a> · <a href="#product-vision">Vision</a> · <a href="#architecture">Architecture</a> · <a href="docs/development.md">Docs</a>
 </p>
 
 ![Family dashboard with task cards, assignees, checklists, a daily summary, a calendar and a shared note](docs/assets/family-desk.en.png)
@@ -172,3 +172,17 @@ Review the changes and choose which ones to confirm. In this scenario, a family 
 </details>
 
 Read the [full product vision](docs/product/product-overview.zh-CN.md) and [roadmap](docs/product/development-plan.zh-CN.md) in Chinese.
+
+## Architecture
+
+Web and Electron share the same screens. The mobile app demonstrates an offline agenda with shared primitives and logic. It does not sign in to a live account.
+
+- **[workspace](packages/workspace)** — Screens, interactions and session state
+- **[ui](packages/ui) + [design-tokens](packages/design-tokens)** — Platform controls and theme colors
+- **[core](packages/core) + [i18n](packages/i18n)** — Calendar dates, overlap rules, translations and date formatting
+- **[contracts](packages/contracts) + [api-client](packages/api-client)** — Request and response schemas, client requests and response validation
+- **[server](apps/server)** — Authorization, writes and database transactions
+
+For example, change [calendarView.ts](packages/workspace/src/features/families/components/task/Desk/Calendar/calendarView.ts) in workspace to group the family calendar by member differently. Change overlap rules in core and cover them with unit tests.
+
+[Local setup and tests](docs/development.md)

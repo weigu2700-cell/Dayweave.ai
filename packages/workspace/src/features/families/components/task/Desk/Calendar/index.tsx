@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { useText } from "@/lib/i18n";
 import { formatCalendarDay } from "@/lib/i18n/calendarDay";
 import type { Item, Person } from "../types";
-import { clock, minutes, openSlots, weekOf } from "./layout";
-import { CalendarBlocks, ownerId } from "./CalendarBlocks";
+import { clock, openSlots } from "./layout";
+import { calendarView, ownerId } from "./calendarView";
+import { CalendarBlocks } from "./CalendarBlocks";
 
 type Props = {
   items: Item[];
@@ -21,8 +22,6 @@ type Props = {
   add: (date: string, time?: string, endTime?: string) => void;
   inspect: (item: Item) => void;
 };
-
-const colors = ["purple", "green", "amber", "blue", "rose"].map((tone) => `var(--calendar-${tone})`);
 
 export function FamilyCalendar({
   items,
@@ -50,11 +49,8 @@ export function FamilyCalendar({
     day: string;
     start: number;
   }>();
-  const dates = members ? [date] : weekOf(date);
-  const tasks = items.filter(
-    (item) => item.date && dates.includes(item.date) && !item.completed,
-  );
-  const sameDay = tasks.filter((item) => item.date === date);
+  const { sameDay, owners, selected, excluded, visible, columns, first, hours } =
+    calendarView({ items, people, date, members, hidden, locale, unassigned: t("unassigned") });
   const earliest =
     date === today ? now.getHours() * 60 + now.getMinutes() + 1 : 480;
   const preview =
@@ -64,46 +60,6 @@ export function FamilyCalendar({
     openSlots(sameDay, suggestion.start)[0] === suggestion.start
       ? suggestion.start
       : undefined;
-  const owners = people.map((p, i) => ({
-    ...p,
-    color: colors[i % colors.length],
-  }));
-
-  for (const { person } of tasks) {
-    if (person && !owners.some((owner) => owner.id === person.id)) {
-      owners.push({ ...person, color: "var(--muted)" });
-    }
-  }
-
-  // 仅查看待认领时，翻到没有匹配记事的日期仍保留空列。
-  if (items.some((item) => !item.completed && !ownerId(item))) {
-    owners.push({ id: "", name: t("unassigned"), color: "var(--muted)" });
-  }
-
-  const shown = owners.filter((p) => !hidden.includes(p.id));
-  const active = shown.length ? shown : owners;
-  const excluded = shown.length ? hidden : [];
-  const selected = active.map((p) => p.id);
-  const visible = tasks.filter((task) => selected.includes(ownerId(task)));
-  const columns = members
-    ? active.map((p) => ({
-        key: p.id,
-        label: p.name,
-        entries: visible.filter((task) => ownerId(task) === p.id),
-      }))
-    : dates.map((day) => ({
-        key: day,
-        label:
-          formatCalendarDay(day, locale, "weekday") +
-          " " +
-          Number(day.slice(-2)),
-        entries: visible.filter((task) => task.date === day),
-      }));
-  const times = visible.flatMap((task) =>
-    task.time ? [minutes(task.time), minutes(task.endTime || task.time)] : [],
-  );
-  const first = Math.floor(Math.min(480, ...times) / 60);
-  const hours = Math.floor(Math.max(1200, ...times) / 60) - first + 1;
   const position = (now.getHours() - first) * 60 + now.getMinutes();
   const previous = shiftDay(date, members ? -1 : -7);
   const next = shiftDay(date, members ? 1 : 7);
