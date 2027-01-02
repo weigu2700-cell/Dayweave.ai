@@ -1,10 +1,4 @@
-import { profileSchema, type ProfileUpdate } from "@dayweave/contracts/auth";
-import { request } from "./client";
+import { createProfileApi } from "@dayweave/api-client/profile";
+import { request } from "./client.ts";
 
-export function fetchProfile(token: string, signal: AbortSignal) {
-  return request("auth/profile", { token, signal, schema: profileSchema });
-}
-
-export function saveProfile(token: string, body: ProfileUpdate, signal: AbortSignal) {
-  return request("auth/profile", { method: "PATCH", token, body, signal, schema: profileSchema });
-}
+export const { fetchProfile, saveProfile } = createProfileApi(request);

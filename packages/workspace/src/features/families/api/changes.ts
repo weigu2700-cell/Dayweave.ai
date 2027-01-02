@@ -1,7 +1,7 @@
-import { familyChangeSchema } from "@dayweave/contracts";
+import { readChanges } from "./families";
 import type { FamilyId } from "@dayweave/contracts/identifiers";
 import { needsFamilyAccessCheck } from "./access";
-import { type ApiError, request } from "@/lib/api/client";
+import type { ApiError } from "@/lib/api/client";
 
 export function watchChanges(token: string, familyId: FamilyId, subscribed: { current: boolean }, refresh: () => void, deny: (error: ApiError) => Promise<void>) {
   let pending: AbortController | undefined;
@@ -11,10 +11,7 @@ export function watchChanges(token: string, familyId: FamilyId, subscribed: { cu
   async function watch(signal: AbortSignal) {
     while (!signal.aborted) {
       try {
-        const query = cursor ? "?after=" + cursor : "";
-        const { revision } = await request("families/" + familyId + "/changes" + query, {
-          token, signal, timeoutMs: 25_000, schema: familyChangeSchema,
-        });
+        const { revision } = await readChanges(token, familyId, cursor, signal);
 
         if (!signal.aborted && cursor !== revision) {
           // 第一次拿到游标也重读，覆盖首屏请求和订阅建立之间的窗口。

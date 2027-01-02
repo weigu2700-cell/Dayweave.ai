@@ -126,6 +126,18 @@
         "typescript": "^5",
       },
     },
+    "packages/api-client": {
+      "name": "@dayweave/api-client",
+      "version": "0.1.0",
+      "dependencies": {
+        "@dayweave/contracts": "workspace:*",
+        "zod": "^4.6.7",
+      },
+      "devDependencies": {
+        "@types/node": "^24.0.0",
+        "typescript": "~6.0.3",
+      },
+    },
     "packages/contracts": {
       "name": "@dayweave/contracts",
       "version": "0.0.1",
@@ -189,6 +201,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@base-ui/react": "1.10.0",
+        "@dayweave/api-client": "workspace:*",
         "@dayweave/contracts": "workspace:*",
         "@dayweave/core": "workspace:*",
         "@dayweave/design-tokens": "workspace:*",
@@ -385,6 +398,8 @@
     "@cacheable/utils": ["@cacheable/utils@2.5.0", "", { "dependencies": { "hashery": "^1.5.1", "keyv": "^5.6.0" } }, "sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA=="],
 
     "@colors/colors": ["@colors/colors@1.5.0", "", {}, "sha512-ooWCrlZP11i8GImSjTHYHLkvFDP48nS4+204nGb1RiX/WXYHmJA2III9/e2DWVabCESdW7hBAEzHRqUn9OUVvQ=="],
+
+    "@dayweave/api-client": ["@dayweave/api-client@workspace:packages/api-client"],
 
     "@dayweave/contracts": ["@dayweave/contracts@workspace:packages/contracts"],
 

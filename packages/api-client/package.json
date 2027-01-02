@@ -1,0 +1,32 @@
+{
+  "name": "@dayweave/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mts"
+  },
+  "exports": {
+    ".": "./src/client.ts",
+    "./session": "./src/session.ts",
+    "./profile": "./src/profile.ts",
+    "./families": "./src/families.ts",
+    "./access": "./src/access.ts",
+    "./members": "./src/members.ts",
+    "./invitations": "./src/invitations.ts",
+    "./tasks": "./src/tasks.ts",
+    "./note": "./src/note.ts",
+    "./polls": "./src/polls.ts",
+    "./plans": "./src/plans.ts",
+    "./goals": "./src/goals.ts"
+  },
+  "dependencies": {
+    "@dayweave/contracts": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.3"
+  }
+}
