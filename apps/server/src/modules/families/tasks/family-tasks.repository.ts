@@ -4,6 +4,8 @@ import {
   taskAssigneeAt,
   weeklyDates,
   type CreateTaskRequest,
+  type FamilyTask,
+  type TaskHandoff,
   type WeeklyTimeChange,
   type TaskTrashChange,
 } from '@dayweave/contracts';
@@ -13,6 +15,7 @@ import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { TaskChange } from '../persistence/family-unit-of-work.js';
 import { familyTasks as tasks } from '../../../database/schema/families.js';
+import { closeRequests, recordHandoff } from './handoff-notifications.js';
 import { editTaskSteps } from './edit-task-steps.js';
 import { byOccurrence, listTasks, publicTask, summary } from './task-queries.js';
 import { replaySubmission, submission } from './task-submission.js';
@@ -83,13 +86,17 @@ export class DrizzleTasksRepository {
     return task && publicTask(task);
   }
 
-  async setHandoff(familyId: FamilyId, taskId: string, handoffTo: MemberId | null, assigneeId?: MemberId) {
+  async setHandoff(familyId: FamilyId, task: FamilyTask, change: TaskHandoff) {
+    const handoffTo = change.action === 'request' ? change.recipientId : null;
+    const assigneeId = change.action === 'accept' ? task.handoffTo : undefined;
     const [saved] = await this.db.update(tasks)
       .set({ handoffTo, assigneeId, removedSteps: [], version: sql`${tasks.version} + 1` })
-      .where(and(eq(tasks.familyId, familyId), eq(tasks.taskId, taskId), isNull(tasks.deletedAt)))
+      .where(and(eq(tasks.familyId, familyId), eq(tasks.taskId, task.taskId), isNull(tasks.deletedAt)))
       .returning(summary);
     assert(saved, '已锁定的交接记事更新未返回记录');
-    return publicTask(saved);
+    const updated = publicTask(saved);
+    await recordHandoff(this.db, familyId, change.action === 'request' ? updated : task, change.action);
+    return updated;
   }
 
   async setWeeklyTime(familyId: FamilyId, changes: WeeklyTimeChange) {
@@ -133,6 +140,7 @@ export class DrizzleTasksRepository {
       })
       .where(target)
       .returning(summary);
+    await closeRequests(this.db, familyId, saved.map((row) => row.taskId));
     return saved.map(publicTask).sort(byOccurrence);
   }
 
@@ -197,6 +205,11 @@ export class DrizzleTasksRepository {
       .set(values)
       .where(target)
       .returning(summary);
+
+    if (task && !task.handoffTo) {
+      await closeRequests(this.db, familyId, [taskId]);
+    }
+
     return task && publicTask(task);
   }
 }

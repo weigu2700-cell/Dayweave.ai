@@ -25,6 +25,7 @@ async function mockWorkspace(app: ElectronApplication) {
         [path + "/members", [{ ...member, hasAccount: true }]],
         [path + "/tasks", []],
         [path + "/polls", []],
+        [path + "/notifications", { items: [], unreadCount: 0, nextCursor: null }],
         ["/api/personal-goals", []],
         [path + "/note", { text: "", version: 0, editorMemberId: null }],
       ]);

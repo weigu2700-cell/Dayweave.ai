@@ -37,6 +37,10 @@ test.beforeEach(async ({ page }) => {
       return route.fulfill({ json: { userId: randomUUID(), expiresAt } });
     }
 
+    if (path.endsWith("/notifications")) {
+      return route.fulfill({ json: { items: [], unreadCount: 0, nextCursor: null } });
+    }
+
     if (path === "/personal-goals") {
       return route.fulfill({ json: [] });
     }
@@ -1630,3 +1634,76 @@ test("保存响应迟到时保留昵称中正在输入的空格", async ({ page 
   await expect(page.getByRole("dialog").getByRole("status")).toHaveText("已同步");
   await expect(input).toHaveValue("Li Ming");
 });
+
+test("消息被回收时核对列表并保留家庭草稿", async ({ page }) => {
+  let removed = false;
+  const message = {
+    id: randomUUID(), taskId: randomUUID(), actorName: "小满", title: "接送",
+    date: null, time: null, createdAt: new Date().toISOString(), readAt: null,
+    requestVersion: 2, taskVersion: 3, kind: "accepted", status: "accepted",
+  };
+  await network(page).route("**/notifications?*", (route) => route.fulfill({
+    json: { items: removed ? [] : [message], nextCursor: null, unreadCount: removed ? 0 : 1 },
+  }));
+
+  await network(page).route("**/notifications/*/read", (route) => {
+    removed = true;
+    return route.fulfill({ status: 404 });
+  });
+
+  await visit(page, "/families");
+  await login(page);
+  const title = page.getByLabel("记事标题");
+  await title.fill("未保存的晚餐计划");
+  await button(page, "消息中心").click();
+  await button(page, "标为已读").click();
+  await expect(page.getByText("还没有与你相关的消息")).toBeVisible();
+  await button(page, "消息中心").click();
+  await expect(title).toHaveValue("未保存的晚餐计划");
+});
+
+for (const total of [1, 10, 100]) {
+  test(`消息面板适应 ${total} 条记录，翻页不重复并保留键盘出口`, async ({ page }) => {
+    const items = Array.from({ length: total }, (_, i) => ({
+      id: randomUUID(), taskId: randomUUID(), actorName: "小满", title: i ? `接送 ${i}` : "接孩子".repeat(30),
+      date: null, time: null, createdAt: new Date().toISOString(), readAt: null,
+      requestVersion: 2, taskVersion: 3, kind: "accepted", status: "accepted",
+    }));
+
+    await network(page).route("**/notifications?*", (route) => {
+      const offset = Number(new URL(route.request().url()).searchParams.get("cursor"));
+      const end = offset + 20;
+      return route.fulfill({
+        json: { items: items.slice(offset, end), nextCursor: end < total ? String(end) : null, unreadCount: total },
+      });
+    });
+
+    await visit(page, "/families");
+    await login(page);
+    const bell = button(page, "消息中心");
+    await bell.click();
+    const rows = page.locator("[data-notification]");
+    await expect(rows).toHaveCount(Math.min(20, total));
+    await expect(bell.locator("[aria-hidden=true]").last()).toHaveText(total > 99 ? "99+" : String(total));
+    const panel = page.locator("#family-inbox");
+    const layout = await panel.evaluate((el) => ({
+      fraction: el.clientHeight / window.innerHeight,
+      fits: [...el.querySelectorAll("[data-notification]")].every((row) => row.scrollWidth <= row.clientWidth),
+    }));
+    expect(layout.fits).toBe(true);
+    expect(layout.fraction).toBeLessThan(total === 1 ? 0.6 : 1);
+
+    for (let offset = 20; offset < total; offset += 20) {
+      await button(page, "加载更多").click();
+      await expect(rows).toHaveCount(Math.min(offset + 20, total));
+      await expect(rows.nth(offset)).toBeFocused();
+    }
+
+    await expect(button(page, "加载更多")).toHaveCount(0);
+    expect(await rows.evaluateAll((list) => list.map((row) => row.getAttribute("data-notification"))))
+      .toEqual(items.map((item) => item.id));
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await expect(bell).toBeFocused();
+  });
+}

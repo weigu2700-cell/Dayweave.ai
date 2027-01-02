@@ -47,7 +47,7 @@ function QuickDates({ today, date, choose }: {
   );
 }
 
-export function TaskEditor({ items, overlaps, retime, handoff, scope, onScope, move, changed, open, item, today, finalFocus, people, busy, save, suggest, close, locate }: {
+export function TaskEditor({ blocked, items, overlaps, retime, handoff, scope, onScope, move, changed, open, item, today, finalFocus, people, busy, save, suggest, close, locate }: {
   today: string;
   overlaps: TaskOverlapIndex;
   items: Item[];
@@ -55,7 +55,8 @@ export function TaskEditor({ items, overlaps, retime, handoff, scope, onScope, m
   handoff?: (item: Item, change: TaskHandoff) => Promise<Message | "">;
   scope: string;
   onScope: (scope: string) => void;
-  finalFocus?: RefObject<HTMLElement | null>;
+  blocked?: boolean;
+  finalFocus?: RefObject<HTMLElement | null> | (() => HTMLElement | null);
   changed: boolean;
   move?: TaskTrash["move"];
   open: boolean;
@@ -73,6 +74,15 @@ export function TaskEditor({ items, overlaps, retime, handoff, scope, onScope, m
   const warning = changed ? "taskChanged" : error;
   const animateSteps = useListMotion<HTMLDivElement>(170);
   const batch = scope === "following" || scope === "series";
+
+  if (blocked) {
+    return (
+      <Dialog.Popup finalFocus={finalFocus} className={styles.popup}>
+        <Dialog.Title className="px-6 pt-5">{t("inboxError")}</Dialog.Title>
+        <Dialog.Close className="m-4 min-h-9 px-2">{t("close")}</Dialog.Close>
+      </Dialog.Popup>
+    );
+  }
 
   return (
     <Dialog.Popup finalFocus={finalFocus} inert={!open} className={`${styles.popup} ${motion.popup}`}>

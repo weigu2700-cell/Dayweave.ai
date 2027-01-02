@@ -13,6 +13,9 @@ import { FamilyCalendar } from "./Calendar";
 import { DeskHeader } from "./DeskHeader";
 import { Composer, type Seed } from "./Composer";
 import { Brief, DayRail } from "./DayRail";
+import { InboxPanel } from "./Inbox/InboxPanel";
+import { Inbox, InboxBell } from "./Inbox";
+import type { useDeskSync } from "../../../hooks/useDeskSync";
 import { Navigation } from "./Navigation";
 import { TaskEditor, type EditTask } from "./TaskEditor";
 import { SpaceMenu } from "./SpaceMenu";
@@ -27,6 +30,7 @@ import styles from "@/components/desk/desk.module.css";
 import motion from "./shared/motion.module.css";
 
 type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees" | "overlaps"> & {
+  inbox?: ReturnType<typeof useDeskSync>["inbox"];
   note?: SyncNote;
   votes?: ReturnType<typeof usePolls>;
   stale?: boolean;
@@ -47,7 +51,7 @@ type Props = Omit<ComponentProps<typeof Composer>, "seed" | "assignees" | "overl
   logout?: () => void;
 };
 
-export function Desk({ votes, note, trash, stale, title, items, today, people, busy, generate, save, change, step, edit, retime, handoff, suggest, undo, demo = false, controls, logout }: Props) {
+export function Desk({ inbox, votes, note, trash, stale, title, items, today, people, busy, generate, save, change, step, edit, retime, handoff, suggest, undo, demo = false, controls, logout }: Props) {
   const { t, locale } = useText();
   const names = categoryLabels(t);
   const [view, setView] = useState({ selected: "today", query: "" });
@@ -61,6 +65,23 @@ export function Desk({ votes, note, trash, stale, title, items, today, people, b
   const { counts, visible, done, category } = deskView(items, today, selected, query, demo ? undefined : people[0]?.id);
   counts.review += votes?.polls?.filter((poll) => !poll.closed && !poll.choice).length ?? 0;
   const calendarView = useCalendarView(today);
+  const [showInbox, setShowInbox] = useState(false);
+  const messages = showInbox && inbox;
+  const messageId = useRef<string>(undefined);
+
+  function closeInbox() {
+    setShowInbox(false);
+
+    if (messages) {
+      messages.collapse();
+    }
+  }
+
+  function returnToInbox() {
+    return document.querySelector<HTMLElement>(`[data-notification="${messageId.current}"] [data-inspect]:enabled`)
+      ?? document.querySelector<HTMLElement>("[data-notification-filter][aria-pressed=true]");
+  }
+
   const calendar = selected === "calendar";
   const reviewing = !demo && selected === "review";
   const date = /^\d{4}-/.test(selected) ? selected : today;
@@ -82,6 +103,7 @@ export function Desk({ votes, note, trash, stale, title, items, today, people, b
       setHidden(false);
     }
 
+    closeInbox();
     setView({ selected: key === today ? "today" : key, query: "" });
     setPanel("");
   }
@@ -152,12 +174,23 @@ export function Desk({ votes, note, trash, stale, title, items, today, people, b
     }
   }, [busy, overdue, visible]);
 
+  const bell = inbox && (
+    <InboxBell count={stale ? undefined : inbox.count} active={!!messages} open={() => {
+      if (messages) {
+        closeInbox();
+      } else {
+        setShowInbox(true);
+        void inbox.retry();
+      }
+    }} />
+  );
+
   const leftView = detail && (reviewing || (overdue && isOverdue(detail, today)))
     && !visible.some((task) => task.taskId === detail.taskId);
 
   return (
     <div className={`${styles.desk} ${motion.surface}`} data-desk data-hidden={hidden}>
-      <Navigation busy={busy} people={people} demo={demo} selected={selected} choose={choose} counts={counts} action={action}>
+      <Navigation notifications={bell} busy={busy} people={people} demo={demo} selected={selected} choose={choose} counts={counts} action={action}>
         {calendar ? (
           <div className="min-h-0 flex-1 overflow-auto px-1">
             <Brief items={items} today={today} overlaps={overlaps} busy={busy} inspect={inspect} />
@@ -177,6 +210,28 @@ export function Desk({ votes, note, trash, stale, title, items, today, people, b
           </div>
         ) : undefined}
       </Navigation>
+      {messages && (
+        <InboxPanel suspended={!!panel} close={closeInbox}>
+          <Inbox {...messages} family={title} close={() => {
+            closeInbox();
+            document.querySelector<HTMLButtonElement>("[data-inbox-bell]")?.focus();
+          }} today={today} busy={busy || messages.busy} error={!!stale || messages.error}
+            retry={messages.refreshDesk}
+            inspect={(message) => {
+              const item = items.find((task) => task.taskId === message.taskId);
+
+              // 撤回再发给同一人也必须按请求版本区分，不能用最新任务替换旧请求。
+              if (!item || item.version !== message.requestVersion || item.handoffTo !== people[0].id) {
+                messages.refreshDesk();
+                return;
+              }
+
+              messageId.current = message.id;
+              inspect(item);
+              void messages.read(message);
+            }} />
+        </InboxPanel>
+      )}
       {calendar && (
         <div className="col-start-3 -col-end-1 row-start-1 flex min-h-0 min-w-0 flex-col bg-white">
           <DeskHeader title={title} people={people} demo={demo} toggle={() => setHidden(!hidden)} action={action} />
@@ -250,7 +305,8 @@ export function Desk({ votes, note, trash, stale, title, items, today, people, b
           ) : detail && edit ? (
             <TaskEditor overlaps={overlaps} today={today} move={trash?.move}
               items={items} retime={retime} scope={panel} onScope={setPanel}
-              handoff={handoff} finalFocus={leftView ? headingRef : undefined}
+              handoff={handoff} blocked={!!messages && (stale || messages.error)}
+              finalFocus={messages ? returnToInbox : leftView ? headingRef : undefined}
               changed={items.some((task) => task.taskId === detail.taskId && task.version !== detail.version)}
               open={!!panel} key={detail.taskId} item={detail} busy={busy} people={people} save={edit}
               suggest={suggest} close={() => setPanel("")} locate={() => choose(detail.date ?? "unscheduled")} />

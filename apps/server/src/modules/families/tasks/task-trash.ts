@@ -3,6 +3,7 @@ import type { FamilyId, MemberId } from '@dayweave/contracts/identifiers';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { familyTasks as tasks } from '../../../database/schema/families.js';
+import { closeRequests } from './handoff-notifications.js';
 import { publicTask, summary } from './task-queries.js';
 
 const expiresAt = sql`${tasks.deletedAt} + interval '720 hours'`;
@@ -67,5 +68,10 @@ export async function moveTask(db: NodePgDatabase, familyId: FamilyId, member: M
     })
     .where(target)
     .returning(summary);
+
+  if (task && change.trashed) {
+    await closeRequests(db, familyId, [taskId]);
+  }
+
   return task && publicTask(task);
 }

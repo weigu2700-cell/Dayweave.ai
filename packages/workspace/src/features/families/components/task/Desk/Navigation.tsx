@@ -16,6 +16,7 @@ import styles from "@/components/desk/navigation.module.css";
 
 type NavigationProps = {
   children?: ReactNode;
+  notifications?: ReactNode;
   people: Person[];
   demo: boolean;
   selected: string;
@@ -39,7 +40,7 @@ export function Navigation(props: NavigationProps) {
 
   return (
     <>
-      <Dock active={selected} familyView={choose} all={() => choose("all")} search={() => action("search")} busy={props.busy}
+      <Dock notifications={props.notifications} active={selected} familyView={choose} all={() => choose("all")} search={() => action("search")} busy={props.busy}
         logout={() => action("signOut")} reset={demo ? () => action("resetDemo") : undefined} />
       <aside data-sidebar className={styles.sidebar}>
         <SpaceTabs>

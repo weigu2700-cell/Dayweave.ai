@@ -14,6 +14,7 @@ import {
   users,
 } from '../../../database/schema/families.js';
 import { familyPolls } from '../../../database/schema/polls.js';
+import { closeRequests } from '../tasks/handoff-notifications.js';
 import { activeUser } from '../../users/users.repository.js';
 
 const viewer = alias(familyMembers, 'viewer');
@@ -100,7 +101,8 @@ export class DrizzleMembersRepository {
         ),
       )
       .orderBy(familyMembers.id)
-      .for('update');
+      // 成员主键不变。允许交接结果写入时检查成员外键，避免离组持有成员锁反等记事锁。
+      .for('no key update');
     return {
       actor: rows.find((row) => row.userId === userId)?.member,
       members: new Map(rows.map(({ member }) => [member.memberId, member])),
@@ -139,7 +141,7 @@ export class DrizzleMembersRepository {
       .orderBy(familyTasks.taskId)
       .for('update');
 
-    await this.db
+    const changed = await this.db
       .update(familyTasks)
       .set({
         // 仅接收人离组时，原负责人仍然负责。
@@ -148,7 +150,9 @@ export class DrizzleMembersRepository {
         removedSteps: [],
         version: sql`${familyTasks.version} + 1`,
       })
-      .where(assigned);
+      .where(assigned)
+      .returning({ id: familyTasks.taskId });
+    await closeRequests(this.db, familyId, changed.map((task) => task.id));
 
     // 按投票 ID 锁定进行中的票，结束先提交则保留冻结的结果。
     const voted = and(

@@ -206,7 +206,7 @@ export function useTaskBoard(
     stale: sync.stale,
     failed,
     load,
-    actions: { votes: sync.votes, note, save, generate, suggest, edit, retime, handoff, change, step, trash: { list: api.trash, move, deny, members } },
+    actions: { inbox: sync.inbox, votes: sync.votes, note, save, generate, suggest, edit, retime, handoff, change, step, trash: { list: api.trash, move, deny, members } },
     undo,
   };
 }

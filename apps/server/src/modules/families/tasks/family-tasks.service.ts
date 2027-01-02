@@ -92,7 +92,7 @@ export class FamilyTasksService {
           throw new ConflictException();
         }
 
-        return tx.tasks.setHandoff(id, taskId, recipient.memberId);
+        return tx.tasks.setHandoff(id, task, change);
       }
 
       if (!task.handoffTo) {
@@ -105,7 +105,7 @@ export class FamilyTasksService {
         throw new ForbiddenException();
       }
 
-      return tx.tasks.setHandoff(id, taskId, null, change.action === 'accept' ? actor : undefined);
+      return tx.tasks.setHandoff(id, task, change);
     });
   }
 

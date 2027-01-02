@@ -235,3 +235,38 @@ export const familyNotes = pgTable(
     check('family_note_version', sql`${t.version} > 0`),
   ],
 );
+
+export const familyNotifications = pgTable(
+  'family_notifications',
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    familyId: uuid('family_id').$type<FamilyId>().notNull(),
+    taskId: uuid('task_id').notNull(),
+    recipientId: uuid('recipient_id').$type<MemberId>().notNull(),
+    actorId: uuid('actor_id').$type<MemberId>().notNull(),
+    requestVersion: integer('request_version').notNull(),
+    kind: text({ enum: ['request', 'accepted', 'rejected'] }).notNull(),
+    status: text({ enum: ['pending', 'accepted', 'rejected', 'withdrawn', 'invalid'] }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, precision: 3 }).default(sql`statement_timestamp()`).notNull(),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    closedAt: timestamp('closed_at', { withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      name: 'notification_task',
+      columns: [t.familyId, t.taskId],
+      foreignColumns: [familyTasks.familyId, familyTasks.taskId],
+    }).onDelete('cascade'),
+    ...[t.actorId, t.recipientId].map((member) => foreignKey({
+      name: 'notification_' + member.name,
+      columns: [t.familyId, member],
+      foreignColumns: [familyMembers.familyId, familyMembers.id],
+    })),
+    check('notification_identity', sql`${t.actorId} <> ${t.recipientId} AND ${t.requestVersion} > 0`),
+    check('notification_state', sql`(${t.status} = 'pending') = (${t.closedAt} IS NULL) AND (
+      (${t.kind} = 'request' AND ${t.status} IN ('pending','accepted','rejected','withdrawn','invalid')) OR
+      (${t.kind} IN ('accepted','rejected') AND ${t.status} = ${t.kind}))`),
+    unique('notification_instance').on(t.familyId, t.taskId, t.requestVersion, t.recipientId),
+    index('notification_inbox').on(t.familyId, t.recipientId, t.createdAt, t.id),
+  ],
+);
