@@ -20,7 +20,7 @@
   opacity: 0.18;
 }
 .stripe {
-  --stripe: #49477535;
+  --stripe: var(--calendar-stripe);
   background: repeating-linear-gradient(
     135deg,
     transparent 0 5px,
@@ -30,8 +30,8 @@
   place-items: center;
 }
 .stripe[data-conflict="true"] {
-  --stripe: #ce253549;
-  background-color: #ffe1df;
+  --stripe: var(--conflict-stripe);
+  background-color: var(--conflict-bg);
   box-shadow: inset 3px 0 #dc3748;
 }
 .stripe b {
@@ -55,6 +55,3 @@
 .block[aria-expanded="true"] .stripe b {
   display: block;
 }
-
-:global(html[data-theme="dark"]) .stripe[data-conflict=false] { --stripe: #dae1ff3d; }
-:global(html[data-theme="dark"]) .stripe[data-conflict=true] { --stripe: #ff889752; background-color: #591f2e; }
