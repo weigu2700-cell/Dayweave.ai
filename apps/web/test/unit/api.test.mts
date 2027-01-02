@@ -89,3 +89,10 @@ test("recovery rejects a session with server-only fields", async (t) => {
     return true;
   });
 });
+
+test("恢复会话沿用当前令牌，使用服务端到期时间且不携带用户资料", async (t) => {
+  const token = "x".repeat(43);
+  const expiresAt = "2030-01-01T00:00:00Z";
+  t.mock.method(globalThis, "fetch", async () => Response.json({ userId: crypto.randomUUID(), expiresAt }));
+  assert.deepEqual(await restore(token), { token, expiresAt });
+});

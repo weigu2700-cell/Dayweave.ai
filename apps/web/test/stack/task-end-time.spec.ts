@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures/client";
 import { button, createHome, login } from "./family-helpers";
 
 test("更正结束时间后清除错误，清空后可撤销并持久保存", async ({ page }) => {

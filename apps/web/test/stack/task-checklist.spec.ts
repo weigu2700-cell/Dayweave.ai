@@ -1,7 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures/client";
 import { button, createHome, invite, joinHome, login } from "./family-helpers";
 
-test("旧页面仍勾对牛奶，删除冲突保留草稿，撤销恢复原勾选", async ({ page: owner, browser }) => {
+test("旧页面仍勾对牛奶，删除冲突保留草稿，撤销恢复原勾选", async ({ page: owner, newPage }) => {
   await login(owner, "list-owner@example.test");
   await createHome(owner);
   const code = await invite(owner);
@@ -17,7 +17,7 @@ test("旧页面仍勾对牛奶，删除冲突保留草稿，撤销恢复原勾�
   await button(owner, "添加记事").click();
   const edit = button(owner, "编辑记事：早餐补货");
   await expect(edit).toBeVisible();
-  const member = await browser.newPage({ locale: "zh-CN" });
+  const member = await newPage();
 
   try {
     await login(member, "list-member@example.test");

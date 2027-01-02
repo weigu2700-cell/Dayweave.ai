@@ -41,3 +41,27 @@ test("remove and leave target different memberships without a body", async (t) =
     ["POST", `/api/families/${regular.familyId}/members/${regular.memberId}/leave`],
   ]);
 });
+
+test("新增和改名先校验称呼，只有合法名称去掉首尾空白后才发送", async (t) => {
+  const api = memberApi("token", owner);
+  const member = { memberId: unlinked.memberId, role: "member", hasAccount: false };
+  const calls: unknown[] = [];
+  const path = `/api/families/${owner.familyId}/members`;
+
+  t.mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
+    assert.ok(typeof options.body === "string");
+    calls.push([options.method, new URL(url).pathname, JSON.parse(options.body)]);
+    const displayName = options.method === "POST" ? "小夏" : "夏夏";
+    return Response.json({ ...member, displayName });
+  });
+
+  await assert.rejects(api.add("   "), { status: 400 });
+  await assert.rejects(api.rename(member.memberId, "夏".repeat(51)), { status: 400 });
+  assert.equal(calls.length, 0);
+  assert.deepEqual(await api.add(" 小夏 "), { ...member, displayName: "小夏" });
+  assert.deepEqual(await api.rename(member.memberId, " 夏夏 "), { ...member, displayName: "夏夏" });
+  assert.deepEqual(calls, [
+    ["POST", path, { displayName: "小夏" }],
+    ["PATCH", path + "/" + member.memberId, { displayName: "夏夏" }],
+  ]);
+});

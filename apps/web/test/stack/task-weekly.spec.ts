@@ -1,16 +1,16 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, network, selectPage } from "../fixtures/client";
 import { button, createHome, invite, joinHome, login, stackApi } from "./family-helpers";
 
 // 保留真实事务，只截断浏览器收到的创建响应。
 async function loseSaveResponse(owner: Page) {
-  await owner.route("**/tasks", async (route) => {
+  await network(owner).route("**/tasks", async (route) => {
     const result = await route.fetch({ url: stackApi() + new URL(route.request().url()).pathname });
     expect(result.status()).toBe(201);
     await route.abort();
   }, { times: 1 });
 }
 
-test("每周课程重试不重复，另一位家人可单独取消本周并恢复", async ({ page: owner, browser }) => {
+test("每周课程重试不重复，另一位家人可单独取消本周并恢复", async ({ page: owner, newPage }) => {
   const now = new Date();
   await owner.clock.setFixedTime(now);
   await login(owner, "weekly-owner@example.test");
@@ -39,7 +39,7 @@ test("每周课程重试不重复，另一位家人可单独取消本周并恢�
   await expect(button(owner, title)).toHaveCount(1);
   await button(owner, "全部安排").click();
   await expect(button(owner, title)).toHaveCount(4);
-  const member = await browser.newPage({ locale: "zh-CN" });
+  const member = await newPage();
 
   try {
     await member.clock.setFixedTime(now);
@@ -83,11 +83,11 @@ test("每周课程重试不重复，另一位家人可单独取消本周并恢�
   }
 });
 
-test("家人轮值按预览顺序保存，离组只解除本人的分配", async ({ page: owner, browser }) => {
+test("家人轮值按预览顺序保存，离组只解除本人的分配", async ({ page: owner, newPage }) => {
   await login(owner, "rotation-owner@example.test");
   await createHome(owner);
   const code = await invite(owner);
-  const member = await browser.newPage({ locale: "zh-CN" });
+  const member = await newPage();
 
   try {
     await login(member, "rotation-member@example.test");
@@ -127,14 +127,14 @@ test("家人轮值按预览顺序保存，离组只解除本人的分配", async
     // 便签仍在加载时，最新成员名单也必须能阻止误改轮值。
     const note = Promise.withResolvers<void>();
 
-    await owner.route("**/note", async (route) => {
+    await network(owner).route("**/note", async (route) => {
       await note.promise;
       await route.fallback();
     });
 
     try {
-      const reading = owner.waitForRequest("**/note");
-      await owner.bringToFront();
+      const reading = network(owner).waitForRequest("**/note");
+      await selectPage(owner);
       await owner.evaluate(() => window.dispatchEvent(new Event("focus")));
       await reading;
       await expect(order).toContainText("先重试");
@@ -196,4 +196,32 @@ test("新建时跨分类预览同刻安排，轮值换序实时更新且仍可�
   await button(page, "添加 3 次轮值").click();
   await expect(button(page, "编辑记事：接孩子")).toBeVisible();
   await expect(notices).toHaveCount(0);
+});
+
+test("每周采购的子清单独立保存，完成首周不改变下一周", async ({ page }) => {
+  await login(page, "weekly-checklist@example.test");
+  await createHome(page);
+  await button(page, "添加采购记事").click();
+  await page.getByLabel("记事标题").fill("每周补货");
+  await button(page, "添加子项").click();
+  await page.getByLabel("子项 1", { exact: true }).fill("燕麦");
+  await page.getByLabel("重复安排").selectOption("2");
+  await button(page, "添加 2 次").click();
+  const step = page.getByRole("checkbox", { name: "燕麦" });
+  const task = page.getByRole("checkbox", { name: "每周补货" });
+  await step.click();
+  await expect(step).toBeChecked();
+  await task.click();
+  await expect(task).toBeChecked();
+  await page.reload();
+  await button(page, "全部安排").click();
+  await expect(task).toHaveCount(2);
+  await expect(step).toHaveCount(2);
+  const rows = page.getByRole("listitem").filter({ has: task });
+  const first = rows.filter({ hasText: "1/2" });
+  const next = rows.filter({ hasText: "2/2" });
+  await expect(first.getByRole("checkbox", { name: "每周补货" })).toBeChecked();
+  await expect(first.getByRole("checkbox", { name: "燕麦" })).toBeChecked();
+  await expect(next.getByRole("checkbox", { name: "每周补货" })).not.toBeChecked();
+  await expect(next.getByRole("checkbox", { name: "燕麦" })).not.toBeChecked();
 });

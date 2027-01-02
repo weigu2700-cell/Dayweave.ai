@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, address, network } from "../fixtures/client";
 import { button, createHome, heading, login, stackApi } from "./family-helpers";
 
 test("无家庭也能安排个人计划，丢响应重试不重复，退出后其他账号看不到", async ({ page }) => {
@@ -14,7 +14,7 @@ test("无家庭也能安排个人计划，丢响应重试不重复，退出后�
   await page.getByLabel("安排日期").fill("2028-02-29");
   await page.getByLabel("安排时间").fill("17:30");
 
-  await page.route("**/personal-plans", async (route) => {
+  await network(page).route("**/personal-plans", async (route) => {
     if (route.request().method() !== "POST") {
       return route.fallback();
     }
@@ -48,7 +48,7 @@ test("无家庭也能安排个人计划，丢响应重试不重复，退出后�
   await expect(plan).not.toBeChecked();
   await expect(field).toHaveValue("");
   await button(page, "退出登录").click();
-  await expect(page).toHaveURL("/login");
+  await expect(page).toHaveURL(address("/login"));
   await expect(page.getByText(title)).toHaveCount(0);
   await login(page, "private-two@example.test");
   await expect(page.getByText("还没有个人计划")).toBeVisible();
@@ -71,7 +71,7 @@ test("个人计划编辑冲突保留草稿，核对后可清空日期、取消�
   await expect(dialog.getByLabel("安排时间")).toHaveValue("");
 
   // 让同账号另一份修改先落库，再提交仍持有旧版本的表单。
-  await page.route("**/personal-plans/*", async (route) => {
+  await network(page).route("**/personal-plans/*", async (route) => {
     const url = stackApi() + new URL(route.request().url()).pathname;
     const saved = await route.fetch({ url, postData: { version: 1, title: "练习音阶", date: null, time: null } });
     expect(saved.status()).toBe(200);
@@ -113,7 +113,7 @@ test("回收站保持打开时按服务端剩余时间隐藏到期计划，回�
   };
   let first = true;
 
-  await page.route("**/personal-plans/trash", async (route) => {
+  await network(page).route("**/personal-plans/trash", async (route) => {
     const json = first ? [item] : [{ ...item, title: "另一台设备删除的计划", remainingMs: 2592000000 }];
     first = false;
     await route.fulfill({ json });
@@ -137,7 +137,7 @@ test("从今天连续录入，快捷改期保留钟点，完成可撤销，过�
   await page.getByLabel("安排时间").fill("16:30");
   let posts = 0;
 
-  page.on("request", (request) => {
+  network(page).on("request", (request) => {
     if (request.method() === "POST" && request.url().endsWith("/personal-plans")) {
       posts++;
     }
@@ -159,9 +159,9 @@ test("从今天连续录入，快捷改期保留钟点，完成可撤销，过�
   await expect(plan).toBeVisible();
   expect(posts).toBe(1);
 
-  await page.route("**/api/plan-shares", async (route) => {
+  await network(page).route("**/api/plan-shares", async (route) => {
     const response = await route.fetch({ url: stackApi() + "/api/plan-shares" });
-    const refreshed = page.waitForResponse("**/api/plan-shares");
+    const refreshed = network(page).waitForResponse("**/api/plan-shares");
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await refreshed;
     await expect(page.getByText("今天的计划已完成")).toBeVisible();
@@ -177,7 +177,7 @@ test("从今天连续录入，快捷改期保留钟点，完成可撤销，过�
   await page.getByRole("dialog").getByRole("button", { name: "稍后安排" }).click();
   await expect(plan).toHaveCount(0);
 
-  await page.route("**/api/personal-plans/*", async (route) => {
+  await network(page).route("**/api/personal-plans/*", async (route) => {
     const url = stackApi() + new URL(route.request().url()).pathname;
     const saved = await route.fetch({ url, postData: { version: 6, completed: true } });
     expect(saved.status()).toBe(200);
@@ -188,4 +188,28 @@ test("从今天连续录入，快捷改期保留钟点，完成可撤销，过�
   await expect(page.locator("[data-space]").getByRole("alert")).toContainText(/计划已变更.*练习视唱.*稍后安排.*已完成/);
   await page.getByRole("button", { name: /^已完成/ }).click();
   await expect(plan).toBeChecked();
+});
+
+test("取消编辑时放弃标题和改期，刷新仍保留原计划的日期与钟点", async ({ page }) => {
+  await login(page, "discard-plan@example.test");
+  await button(page, "全部安排").click();
+  await page.getByLabel("标题", { exact: true }).fill("复习日语");
+  await page.getByLabel("安排日期").fill("2028-02-29");
+  await page.getByLabel("安排时间").fill("21:15");
+  await button(page, "添加计划").click();
+  const edit = button(page, "编辑计划：复习日语");
+  await edit.click();
+  const dialog = page.getByRole("dialog");
+  const title = dialog.getByLabel("标题", { exact: true });
+  await title.fill("临时改名");
+  await dialog.getByLabel("安排日期").fill("");
+  await expect(dialog.getByLabel("安排时间")).toHaveValue("");
+  await dialog.getByRole("button", { name: "取消", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  await button(page, "全部安排").click();
+  await edit.click();
+  await expect(title).toHaveValue("复习日语");
+  await expect(dialog.getByLabel("安排日期")).toHaveValue("2028-02-29");
+  await expect(dialog.getByLabel("安排时间")).toHaveValue("21:15");
 });

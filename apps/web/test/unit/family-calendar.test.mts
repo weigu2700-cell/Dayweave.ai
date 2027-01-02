@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { arrange, bands, openSlots, pointConflicts, weekOf } from "../../../../packages/workspace/src/features/families/components/task/Desk/Calendar/layout.ts";
+import { arrange, bands, clock, openSlots, pointConflicts, weekOf } from "../../../../packages/workspace/src/features/families/components/task/Desk/Calendar/layout.ts";
 
 test("家庭周视图周一开始，跨年保持自然日", () => {
   assert.deepEqual(weekOf("2027-01-03"), [
@@ -37,4 +37,48 @@ test("共同时间建议避开可见时点和区间，不推算时长，不返�
   const scheduled = [{ time: "09:00", endTime: "10:00" }, { time: "10:15" }];
   assert.deepEqual(openSlots(scheduled, 481).slice(0, 2), [510, 630]);
   assert.deepEqual(openSlots(scheduled, 1199), []);
+});
+
+test("不同人重叠不记冲突，同一人重复安排时冲突集合随区间变化", () => {
+  const ranges = [
+    { start: 540, end: 720, owner: "a" },
+    { start: 540, end: 720, owner: "b" },
+    { start: 570, end: 660, owner: "a" },
+    { start: 600, end: 690, owner: "b" },
+  ];
+  assert.deepEqual(bands(ranges), [
+    { start: 540, end: 570, conflicts: [] },
+    { start: 570, end: 600, conflicts: ["a"] },
+    { start: 600, end: 660, conflicts: ["a", "b"] },
+    { start: 660, end: 690, conflicts: ["b"] },
+    { start: 690, end: 720, conflicts: [] },
+  ]);
+});
+
+test("未认领时点不参与冲突，也不改变区间冲突集合", () => {
+  const unclaimed = { start: 600, end: 600, owner: "" };
+  const ownPoint = { start: 600, end: 600, owner: "a" };
+  assert.deepEqual(pointConflicts(unclaimed, [unclaimed, ownPoint]), []);
+  assert.deepEqual(pointConflicts(ownPoint, [unclaimed, ownPoint]), []);
+
+  const meeting = { start: 540, end: 600, owner: "a" };
+  const overlap = { start: 540, end: 600, owner: "b" };
+  assert.deepEqual(bands([meeting, overlap, { start: 570, end: 570, owner: "" }]),
+    [{ start: 540, end: 600, conflicts: [] }]);
+});
+
+test("相邻空档紧贴区间边界，候选止于当日最后半小时", () => {
+  const slots = openSlots([{ time: "10:00", endTime: "11:00" }], 0);
+  assert.ok(slots.includes(570));
+  assert.deepEqual(slots.filter((start) => start >= 600 && start <= 660), [660]);
+  assert.deepEqual(slots.slice(-2), [1140, 1170]);
+  assert.deepEqual(openSlots([{ time: "08:00", endTime: "20:00" }], 0), []);
+});
+
+test("clock 按 24 小时补零，覆盖午夜与晚间时刻", () => {
+  assert.equal(clock(0), "00:00");
+  assert.equal(clock(65), "01:05");
+  assert.equal(clock(600), "10:00");
+  assert.equal(clock(1170), "19:30");
+  assert.equal(clock(1199), "19:59");
 });

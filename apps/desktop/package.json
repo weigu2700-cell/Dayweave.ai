@@ -9,7 +9,8 @@
     "preview": "node -e \"require('electron')\" && electron-vite preview",
     "lint": "oxlint src test electron.vite.config.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.renderer.json",
-    "test": "bun run build && node --test test/smoke.test.mts"
+    "build:test": "electron-vite build --mode hidden-test --outDir out/test",
+    "test": "bun run build:test && node --test test/smoke.test.mts"
   },
   "dependencies": {
     "@dayweave/ui": "workspace:*",

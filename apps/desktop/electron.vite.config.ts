@@ -3,8 +3,15 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "electron-vite";
 import { resolve } from "node:path";
 
-export default defineConfig(({ command }) => ({
-  main: {},
+export default defineConfig(({ command, mode }) => ({
+  main: mode === "hidden-test" ? {
+    build: {
+      rolldownOptions: {
+        input: { hidden: resolve(__dirname, "test/hidden.ts") },
+        output: { entryFileNames: "[name].js" },
+      },
+    },
+  } : {},
   renderer: {
     plugins: [react(), tailwind()],
     resolve: {

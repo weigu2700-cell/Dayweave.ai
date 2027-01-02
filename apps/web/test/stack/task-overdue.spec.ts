@@ -1,7 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../fixtures/client";
 import { button, createHome, invite, joinHome, login } from "./family-helpers";
 
-test("逾期改到今天后移出，撤销恢复原日并保留家人刚勾选的子项", async ({ page: owner, browser }) => {
+test("逾期改到今天后移出，撤销恢复原日并保留家人刚勾选的子项", async ({ page: owner, newPage }) => {
   const now = new Date();
   await owner.clock.setFixedTime(now);
   await login(owner, "overdue-owner@example.test");
@@ -27,7 +27,7 @@ test("逾期改到今天后移出，撤销恢复原日并保留家人刚勾选�
   const preview = dialog.getByRole("region", { name: "变更预览" });
   await expect(preview).toContainText("2024-02-29");
   await expect(preview).toContainText(today);
-  const member = await browser.newPage({ locale: "zh-CN" });
+  const member = await newPage();
 
   try {
     await member.clock.setFixedTime(now);

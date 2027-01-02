@@ -1,11 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, network } from "../fixtures/client";
 import { button, createHome, invite, joinHome, login } from "./family-helpers";
 
-test("取消删除不改动记事，家人移入回收站后另一位持续在户成员可恢复", async ({ page: owner, browser }) => {
+test("取消删除不改动记事，家人移入回收站后另一位持续在户成员可恢复", async ({ page: owner, newPage }) => {
   await login(owner, "trash-owner@example.test");
   await createHome(owner);
   const code = await invite(owner);
-  const member = await browser.newPage({ locale: "zh-CN" });
+  const member = await newPage();
 
   try {
     await login(member, "trash-member@example.test");
@@ -18,7 +18,7 @@ test("取消删除不改动记事，家人移入回收站后另一位持续在�
     const item = button(member, "编辑记事：买鲜奶");
     await expect(item).toBeVisible();
     // 验证通知中断时仍可处理已删除记事的旧点击。
-    await owner.route("**/changes*", (route) => route.abort());
+    await network(owner).route("**/changes*", (route) => route.abort());
     await owner.getByRole("link", { name: "家庭概览" }).click();
     const stale = owner.getByRole("checkbox", { name: "买鲜奶" });
     await expect(stale).toBeVisible();

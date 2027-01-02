@@ -1,19 +1,19 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, network } from "../fixtures/client";
 import { switchLanguage } from "../fixtures/profile";
 import { button, createHome, invite, joinHome, login, stackApi } from "./family-helpers";
 
-test("按原序号批量改时间，家人刚完成时不覆盖，核对后可撤销各次钟点", async ({ page: owner, browser }) => {
+test("按原序号批量改时间，家人刚完成时不覆盖，核对后可撤销各次钟点", async ({ page: owner, newPage }) => {
   await login(owner, "time-owner@example.test");
   await createHome(owner);
   const code = await invite(owner);
-  const member = await browser.newPage({ locale: "zh-CN" });
+  const member = await newPage();
 
   try {
     await login(member, "time-member@example.test");
     await joinHome(member, code);
     await expect(button(member, "添加记事")).toBeEnabled();
     // 保留批量提交前的旧列表，专门验证写入冲突。
-    await owner.route("**/changes*", (route) => route.abort());
+    await network(owner).route("**/changes*", (route) => route.abort());
     await owner.getByRole("link", { name: "家庭概览" }).click();
     await expect(button(owner, "添加记事")).toBeEnabled();
     await button(owner, "添加采购记事").click();
@@ -62,7 +62,7 @@ test("按原序号批量改时间，家人刚完成时不覆盖，核对后可�
     await expect(last).toBeChecked();
 
     // 确认冲突后如果读取最新列表失败，不能让用户误把本地快照当成新安排。
-    await owner.route("**/tasks", (route) => route.abort(), { times: 1 });
+    await network(owner).route("**/tasks", (route) => route.abort(), { times: 1 });
     await button(owner, "确认修改 2 次").click();
     await expect(dialog.getByRole("alert")).toContainText("未能确认");
     await expect(button(owner, "核对最新安排")).toHaveCount(0);
@@ -87,7 +87,7 @@ test("按原序号批量改时间，家人刚完成时不覆盖，核对后可�
     const saved = Promise.withResolvers<void>();
     const release = Promise.withResolvers<void>();
 
-    await owner.route("**/tasks/weekly-time", async (route) => {
+    await network(owner).route("**/tasks/weekly-time", async (route) => {
       const response = await route.fetch({ url: stackApi() + new URL(route.request().url()).pathname });
       saved.resolve();
       await release.promise;

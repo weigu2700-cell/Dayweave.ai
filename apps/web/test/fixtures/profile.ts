@@ -1,5 +1,5 @@
 import type { Profile, ProfileUpdate } from "@dayweave/contracts/auth";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, network } from "./client";
 
 export async function mockProfile(page: Page) {
   const initial: Profile = {
@@ -8,7 +8,7 @@ export async function mockProfile(page: Page) {
   };
   const profiles = new Map<string, Profile>();
 
-  await page.route("**/api/auth/profile", (route) => {
+  await network(page).route("**/api/auth/profile", (route) => {
     const request = route.request();
     const session = request.headers().authorization;
 

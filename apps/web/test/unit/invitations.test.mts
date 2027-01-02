@@ -76,3 +76,12 @@ test("join keeps the invitation in JSON, independent of the session", async (t) 
   await assert.rejects(joinFamily("session", form), { status: 409 });
   assert.equal(submit.mock.callCount(), 1);
 });
+
+test("接受邀请后返回家庭编号，不能把成员编号当成跳转目标", async (t) => {
+  const familyId = randomUUID();
+  const form = new FormData();
+  form.set("displayName", "小林");
+  form.set("token", secret);
+  t.mock.method(globalThis, "fetch", async () => Response.json({ familyId, memberId: randomUUID() }));
+  assert.equal(await joinFamily("session", form), familyId);
+});

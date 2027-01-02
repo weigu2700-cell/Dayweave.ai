@@ -127,6 +127,8 @@ Run `bun run dev:desktop` to start the [Electron app](apps/desktop/README.md). I
 
 Run `bun run dev:mobile` to try the offline schedule sample, with language and theme controls. It does not connect to an account.
 
+Run `bun run test:desktop` with the test database for the shared Web scenarios in hidden Electron windows.
+
 ## Product vision
 
 Family finances, shared goals and habit tracking are planned features.

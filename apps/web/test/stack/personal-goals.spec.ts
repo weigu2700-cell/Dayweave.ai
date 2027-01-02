@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, address, network } from "../fixtures/client";
 import { button, login, stackApi } from "./family-helpers";
 
 test("无家庭目标重试不重复，累计用时允许超额更正，冲突保留草稿且切换账号隔离", async ({ page }) => {
@@ -10,7 +10,7 @@ test("无家庭目标重试不重复，累计用时允许超额更正，冲突�
   await page.getByLabel("小时", { exact: true }).fill("3");
   await page.getByLabel("期限（选填）").fill("2028-02-29");
 
-  await page.route("**/api/personal-goals", async (route) => {
+  await network(page).route("**/api/personal-goals", async (route) => {
     if (route.request().method() !== "POST") {
       return route.fallback();
     }
@@ -40,7 +40,7 @@ test("无家庭目标重试不重复，累计用时允许超额更正，冲突�
   await button(page, "搜索").click();
   await expect(hours).toHaveValue("2");
 
-  await page.route("**/api/personal-goals/*", async (route) => {
+  await network(page).route("**/api/personal-goals/*", async (route) => {
     const url = stackApi() + new URL(route.request().url()).pathname;
     const saved = await route.fetch({ url, postData: { version: 2, completedMinutes: 195 } });
     expect(saved.status()).toBe(200);
@@ -55,7 +55,7 @@ test("无家庭目标重试不重复，累计用时允许超额更正，冲突�
   await goal.getByRole("button", { name: "保存" }).click();
   await expect(goal).toContainText("剩余 1小时");
   await button(page, "退出登录").click();
-  await expect(page).toHaveURL("/login");
+  await expect(page).toHaveURL(address("/login"));
   await login(page, "second-study@example.test");
   await button(page, "目标").click();
   await expect(page.getByText("写下第一个目标", { exact: false })).toBeVisible();
@@ -65,7 +65,7 @@ test("无家庭目标重试不重复，累计用时允许超额更正，冲突�
 test("计划读取失败时，目标仍能搜索并返回计划重试", async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 800 });
   await login(page, "study-retry@example.test");
-  await page.route("**/api/plan-shares", (route) => route.abort());
+  await network(page).route("**/api/plan-shares", (route) => route.abort());
   await page.reload();
   await expect(page.locator("[data-space]").getByRole("alert")).toContainText("未能读取个人计划");
   await button(page, "切换侧栏").click();
@@ -73,7 +73,7 @@ test("计划读取失败时，目标仍能搜索并返回计划重试", async ({
   await button(page, "搜索").click();
   await expect(page.getByRole("searchbox")).toBeVisible();
   await button(page, "全部安排").click();
-  await page.unroute("**/api/plan-shares");
+  await network(page).unroute("**/api/plan-shares");
   await button(page, "刷新列表").click();
   await expect(button(page, "全部安排")).toBeEnabled();
 });

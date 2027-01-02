@@ -1,11 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, network } from "../fixtures/client";
 import { switchLanguage } from "../fixtures/profile";
 import { button, createHome, invite, joinHome, login, stackApi } from "./family-helpers";
 
 const focusDesk = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event("focus")));
 const pending = (page: Page) => page.getByRole("button", { name: /待协调\s*1/ });
 
-test("出游日期单选可改，未投计入待协调，结束后显示并列结果", async ({ page: owner, browser }) => {
+test("出游日期单选可改，未投计入待协调，结束后显示并列结果", async ({ page: owner, newPage }) => {
   await login(owner, "poll-owner@example.test");
   await createHome(owner);
   const code = await invite(owner);
@@ -23,7 +23,7 @@ test("出游日期单选可改，未投计入待协调，结束后显示并列�
   await owner.getByRole("radio", { name: /2027-04-03/ }).check();
   await button(owner, "投票").click();
   await expect(button(owner, "待协调")).toBeVisible();
-  const guest = await browser.newPage({ locale: "zh-CN" });
+  const guest = await newPage();
 
   try {
     await login(guest, "poll-member@example.test");
@@ -39,7 +39,7 @@ test("出游日期单选可改，未投计入待协调，结束后显示并列�
     const saved = Promise.withResolvers<void>();
     const release = Promise.withResolvers<void>();
 
-    await guest.route("**/polls/*", async (route) => {
+    await network(guest).route("**/polls/*", async (route) => {
       const response = await route.fetch({ url: stackApi() + new URL(route.request().url()).pathname });
       saved.resolve();
       await release.promise;
@@ -50,7 +50,7 @@ test("出游日期单选可改，未投计入待协调，结束后显示并列�
     const read = Promise.withResolvers<void>();
     const closed = Promise.withResolvers<void>();
 
-    await guest.route("**/polls", async (route) => {
+    await network(guest).route("**/polls", async (route) => {
       read.resolve();
       await closed.promise;
       await route.fallback();
@@ -78,8 +78,8 @@ test("出游日期单选可改，未投计入待协调，结束后显示并列�
     const preview = owner.getByRole("form", { name: "转为安排" });
     const assignee = preview.getByLabel("负责人", { exact: true });
     await assignee.selectOption({ label: "小满" });
-    await owner.route("**/polls/*/task", (route) => route.fulfill({ status: 404 }), { times: 2 });
-    await owner.route("**/polls", (route) => route.fulfill({ status: 503 }), { times: 1 });
+    await network(owner).route("**/polls/*/task", (route) => route.fulfill({ status: 404 }), { times: 2 });
+    await network(owner).route("**/polls", (route) => route.fulfill({ status: 503 }), { times: 1 });
     await button(owner, "确认创建").click();
     await expect(owner.getByText("投票未能同步")).toBeVisible();
     await button(owner, "确认创建").click();
@@ -95,4 +95,31 @@ test("出游日期单选可改，未投计入待协调，结束后显示并列�
   } finally {
     await guest.close();
   }
+});
+
+test("取消结束后仍可选择，零票结束后没有胜出日期也不能转为安排", async ({ page }) => {
+  await login(page, "empty-poll@example.test");
+  await createHome(page);
+  await button(page, "待协调").click();
+  await button(page, "发起投票").click();
+  await page.getByLabel("投票标题").fill("家庭野餐");
+  await page.getByLabel("候选日期 1").fill("2028-04-01");
+  await page.getByLabel("候选日期 2").fill("2028-04-02");
+  await button(page, "发布投票").click();
+  await button(page, "结束投票").click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "取消" }).click();
+  const option = page.getByRole("radio", { name: /2028-04-01/ });
+  await option.check();
+  await expect(button(page, "投票")).toBeEnabled();
+  await button(page, "结束投票").click();
+  await button(page, "确认结束").click();
+  await expect(page.getByText("暂无投票人")).toBeVisible();
+  await page.reload();
+  await button(page, "待协调").click();
+  await expect(page.getByText("暂无投票人")).toBeVisible();
+  await expect(option).toBeDisabled();
+  await expect(option).not.toBeChecked();
+  await expect(page.getByText("0 票", { exact: true })).toHaveCount(2);
+  await expect(page.getByText("并列最高")).toHaveCount(0);
+  await expect(button(page, "转为安排")).toHaveCount(0);
 });

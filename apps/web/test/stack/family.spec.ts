@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, visit, address, network } from "../fixtures/client";
 import { switchLanguage } from "../fixtures/profile";
 import { button, createHome, heading, invite, joinHome, login } from "./family-helpers";
 
@@ -6,13 +6,13 @@ test("退出后不能重放已经使用的验证码", async ({ page }) => {
   const email = "session@example.test";
   const code = await login(page, email);
   await button(page, "退出登录").click();
-  await expect(page).toHaveURL("/login");
+  await expect(page).toHaveURL(address("/login"));
   await page.getByLabel("测试邮箱").fill(email);
   await page.getByLabel("邮箱验证码").fill(code);
   await button(page, "登录").click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("验证码无效或已过期");
-  await page.goto("/families");
-  await expect(page).toHaveURL("/login");
+  await visit(page, "/families");
+  await expect(page).toHaveURL(address("/login"));
 });
 
 async function verifySharedNote(owner: Page, member: Page) {
@@ -44,17 +44,17 @@ async function verifySharedNote(owner: Page, member: Page) {
   await button(owner, "切换家庭").click();
 }
 
-test("成员加入后可协作编辑便签，退出后所有者列表同步更新", async ({ page: owner, browser }) => {
+test("成员加入后可协作编辑便签，退出后所有者列表同步更新", async ({ page: owner, newPage }) => {
   await login(owner, "owner@example.test");
   await createHome(owner);
   await owner.reload();
   const code = await invite(owner);
-  const member = await browser.newPage({ locale: "zh-CN" });
+  const member = await newPage();
 
   try {
     await login(member, "member@example.test");
     // 登录后再拦截通知，检验断线时基于旧版本保存仍能保留草稿。
-    await member.route("**/changes*", (route) => route.abort());
+    await network(member).route("**/changes*", (route) => route.abort());
     await joinHome(member, code);
     await expect(heading(member, "春日小屋")).toBeVisible();
 
@@ -99,7 +99,7 @@ test("家庭记事的钟点在刷新后保留，清除日期也会清除时间",
   const dialog = page.getByRole("dialog");
   const release = Promise.withResolvers<void>();
 
-  await page.route("**/tasks/*", async (route) => {
+  await network(page).route("**/tasks/*", async (route) => {
     await release.promise;
     await route.fallback();
   }, { times: 1 });

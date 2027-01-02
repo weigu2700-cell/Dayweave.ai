@@ -1,17 +1,17 @@
 import { webOrigin } from "../fixtures/web-origin";
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, test, visit, address, network } from "../fixtures/client";
 import { mockProfile, switchLanguage } from "../fixtures/profile";
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install();
-  await page.route("**/api/personal-goals", (route) => route.fulfill({ json: [] }));
+  await network(page).route("**/api/personal-goals", (route) => route.fulfill({ json: [] }));
   await page.addInitScript(() => sessionStorage.setItem("dayweave.session", "a".repeat(43)));
-  await page.route("http://localhost:3000/**", (route) =>
+  await network(page).route("http://localhost:3000/**", (route) =>
     route.continue({ url: route.request().url().replace("http://localhost:3000", webOrigin()) }),
   );
 
-  await page.route("**/api/auth/session", (route) =>
+  await network(page).route("**/api/auth/session", (route) =>
     route.fulfill({ json: { userId: randomUUID(), expiresAt: new Date(Date.now() + 3600000).toISOString() } }),
   );
   await mockProfile(page);
@@ -33,11 +33,11 @@ test("无时间不能分享忙闲，同名区分且重入后清除原有选择",
   const received = [{ mode: "details", familyName: "春日 · 小屋", senderName: "小满", title: "练琴" }];
   let removed = false;
 
-  await page.route("**/api/plan-shares", (route) =>
+  await network(page).route("**/api/plan-shares", (route) =>
     route.fulfill({ json: { plans, people: removed ? [] : [person, second], received: removed ? [] : received } }),
   );
 
-  await page.goto("/personal");
+  await visit(page, "/personal");
   await expect(page.getByText("练琴")).toBeVisible();
   await page.getByRole("button", { name: "全部安排" }).click();
   await page.getByRole("button", { name: "更多：理书架" }).click();
@@ -69,7 +69,7 @@ test("写入成功后读取失败保留本人结果，写后读取期间重新�
   let hold = false;
   let reads = 0;
 
-  await page.route("**/api/plan-shares", async (route) => {
+  await network(page).route("**/api/plan-shares", async (route) => {
     reads++;
 
     if (fail) {
@@ -85,13 +85,13 @@ test("写入成功后读取失败保留本人结果，写后读取期间重新�
     await route.fulfill({ json: { people: [], plans: [{ ...row, grants: [] }], received: [] } });
   });
 
-  await page.route("**/api/personal-plans/*", (route) => {
+  await network(page).route("**/api/personal-plans/*", (route) => {
     row.completed = !row.completed;
     row.version++;
     return route.fulfill({ json: row });
   });
 
-  await page.goto("/personal");
+  await visit(page, "/personal");
   await page.getByRole("button", { name: "全部安排" }).click();
   const checkbox = page.getByRole("checkbox", { name: row.title });
   await expect(checkbox).toBeEnabled();
@@ -101,7 +101,7 @@ test("写入成功后读取失败保留本人结果，写后读取期间重新�
   await page.getByRole("button", { name: /^已完成/ }).click();
   await expect(checkbox).toBeChecked();
   await expect(checkbox).toBeDisabled();
-  await page.route("**/api/personal-plans", (route) => route.abort());
+  await network(page).route("**/api/personal-plans", (route) => route.abort());
   await page.getByLabel("标题", { exact: true }).fill("另一笔");
   await page.getByRole("button", { name: "添加计划" }).click();
   await expect(page.getByText(/操作未确认/)).toBeVisible();
@@ -142,13 +142,13 @@ test("写入成功后读取失败保留本人结果，写后读取期间重新�
 });
 
 test("窄屏只显示下载引导，桌面跨年选日与家庭弹窗保留个人草稿", async ({ page }) => {
-  await page.route("**/api/families", (route) => route.fulfill({ json: [] }));
-  await page.route("**/api/plan-shares", (route) => route.fulfill({ json: { plans: [], people: [], received: [] } }));
+  await network(page).route("**/api/families", (route) => route.fulfill({ json: [] }));
+  await network(page).route("**/api/plan-shares", (route) => route.fulfill({ json: { plans: [], people: [], received: [] } }));
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.route("**/api/auth/session", (route) =>
+  await network(page).route("**/api/auth/session", (route) =>
     route.fulfill({ json: { userId: randomUUID(), expiresAt: new Date("2028-01-01T00:30:00").toISOString() } }));
   await page.clock.setSystemTime(new Date("2027-12-31T23:59:45"));
-  await page.goto("/families");
+  await visit(page, "/families");
   await expect(page.getByRole("heading", { name: "下载 DayWeave App" })).toBeVisible();
   await expect(page.getByLabel("标题", { exact: true })).toHaveCount(0);
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -156,7 +156,7 @@ test("窄屏只显示下载引导，桌面跨年选日与家庭弹窗保留个�
   const join = page.getByRole("button", { name: "加入家庭", exact: true });
   const code = page.getByRole("textbox", { name: "邀请码" });
 
-  await expect(page).toHaveURL("/personal");
+  await expect(page).toHaveURL(address("/personal"));
   const title = page.getByLabel("标题", { exact: true });
 
   await expect(page.locator("[aria-current=date]")).toContainText("31");
@@ -205,10 +205,10 @@ test("逾期优先，七天筛选包含今天，缩窗按 Escape 不会丢失编
   }));
 
   await page.clock.setSystemTime(new Date("2027-12-31T12:00:00"));
-  await page.route("**/api/auth/session", (route) =>
+  await network(page).route("**/api/auth/session", (route) =>
     route.fulfill({ json: { userId: randomUUID(), expiresAt: new Date("2027-12-31T12:30:00").toISOString() } }));
-  await page.route("**/api/plan-shares", (route) => route.fulfill({ json: { plans, people: [], received: [] } }));
-  await page.goto("/personal");
+  await network(page).route("**/api/plan-shares", (route) => route.fulfill({ json: { plans, people: [], received: [] } }));
+  await visit(page, "/personal");
   await page.getByRole("button", { name: "全部安排" }).click();
   await expect(page.getByRole("checkbox").first()).toHaveAccessibleName("逾期事项");
   await page.getByRole("button", { name: /未来 7 天/ }).click();
@@ -240,10 +240,10 @@ test("今天分开定时、当天、逾期和完成，切换保留草稿，分�
     grants: i === 1 ? [{ recipientId: person.recipientId, scope: { mode: "busy" } }] : [],
   }));
   await page.clock.setSystemTime(new Date(today + "T12:00:00"));
-  await page.route("**/api/auth/session", (route) =>
+  await network(page).route("**/api/auth/session", (route) =>
     route.fulfill({ json: { userId: randomUUID(), expiresAt: "2028-01-02T00:00:00.000Z" } }));
-  await page.route("**/api/plan-shares", (route) => route.fulfill({ json: { plans, people: [person], received: [] } }));
-  await page.goto("/personal");
+  await network(page).route("**/api/plan-shares", (route) => route.fulfill({ json: { plans, people: [person], received: [] } }));
+  await visit(page, "/personal");
   await expect(page.getByText("还剩 2 项")).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveCount(2);
   await expect(page.getByText("下一项")).toBeVisible();

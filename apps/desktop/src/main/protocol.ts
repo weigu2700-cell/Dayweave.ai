@@ -8,7 +8,7 @@ const methods = ["GET", "POST", "PATCH", "DELETE"];
 const allowed = ["authorization", "content-type"];
 const reject = () => new Response(null, { status: 403 });
 
-async function proxy(request: Request, url: URL, dev: boolean) {
+async function proxy(request: Request, url: URL, dev: boolean, send: typeof fetch) {
   const { method, headers } = request;
   const origin = headers.get("origin");
 
@@ -64,7 +64,7 @@ async function proxy(request: Request, url: URL, dev: boolean) {
   }
 
   try {
-    const response = await fetch("http://127.0.0.1:4000" + url.pathname + url.search, {
+    const response = await send("http://127.0.0.1:4000" + url.pathname + url.search, {
       method,
       headers: input,
       redirect: "error",
@@ -86,7 +86,7 @@ async function proxy(request: Request, url: URL, dev: boolean) {
   }
 }
 
-export async function handle(request: Request, dev: boolean) {
+export async function handle(request: Request, dev: boolean, send = fetch) {
   const url = new URL(request.url);
 
   if (!request.url.startsWith(appOrigin + "/") || url.host !== "app") {
@@ -95,7 +95,7 @@ export async function handle(request: Request, dev: boolean) {
 
   // API 路径仅由普通标识符组成，不解码或拼接来自页面的任意文件路径。
   if (/^\/api(?:\/[a-zA-Z0-9_-]+)+$/.test(url.pathname)) {
-    return proxy(request, url, dev);
+    return proxy(request, url, dev, send);
   }
 
   if (dev || request.method !== "GET") {
