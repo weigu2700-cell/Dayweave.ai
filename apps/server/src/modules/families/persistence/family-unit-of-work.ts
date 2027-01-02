@@ -7,6 +7,7 @@ import type {
   FamilyTask,
   CreateTaskRequest,
   TaskAssignment,
+  TaskHandoff,
   TaskTrashChange,
   WeeklyTimeChange,
   TrashedTask,
@@ -96,9 +97,8 @@ export interface FamilyTasksRepository {
   lockForHandoff(familyId: FamilyId, taskId: string): Promise<FamilyTask | undefined>;
   setHandoff(
     familyId: FamilyId,
-    taskId: string,
-    handoffTo: MemberId | null,
-    assigneeId?: MemberId,
+    task: FamilyTask,
+    change: TaskHandoff,
   ): Promise<FamilyTask>;
   trash(familyId: FamilyId, memberId: MemberId): Promise<TrashedTask[]>;
   move(
