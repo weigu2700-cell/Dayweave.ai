@@ -1,9 +1,7 @@
+import { waitForBlockedRequest } from './fixtures/request-lock.js';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createFamilyResponseSchema } from '@dayweave/contracts';
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { Pool } from 'pg';
-import { Database } from '../src/database/database.provider.js';
 import { sql } from 'drizzle-orm';
 import { withMigrationDatabase } from '../src/database/migrate.js';
 import { FamilyInvitationsService } from '../src/modules/families/invitations/family-invitations.service.js';
@@ -106,8 +104,8 @@ it.each(['close', 'vote'])('rechecks the poll after waiting on a concurrent %s',
     const { familyId, polls, draft, open, url, join } = await household(fixture);
     const guest = await join();
     expect((await owner('POST', polls, draft)).statusCode).toBe(201);
-    const [reader] = (await db.execute<{ name: string; pid: number }>(
-      sql`SELECT current_schema() AS name, pg_backend_pid() AS pid`,
+    const [reader] = (await db.execute<{ name: string }>(
+      sql`SELECT current_schema() AS name`,
     )).rows;
     assert(reader);
 
@@ -121,11 +119,7 @@ it.each(['close', 'vote'])('rechecks the poll after waiting on a concurrent %s',
           WHERE family_id = ${familyId} AND poll_id = ${draft.pollId}`);
         const pending = winner === 'close' ? other('PATCH', url, vote) : owner('PATCH', url, close);
 
-        await vi.waitFor(async () => {
-          const waiting = await tx.execute(sql`SELECT 1
-            WHERE pg_backend_pid() = ANY(pg_blocking_pids(${reader.pid}))`);
-          expect(waiting.rowCount).toBe(1);
-        });
+        await waitForBlockedRequest(tx);
 
         return { pending };
       });
@@ -175,27 +169,13 @@ it('creates one shared task when owner and creator confirm different tied dates 
     await other('PATCH', url, { ...vote, date: second });
     await other('PATCH', url, close);
     const plan = { date: first, time: null, assigneeId: null };
-    // 默认夹具复用单连接，两个事务会交错在同一会话。这里按生产方式分配连接。
-    const [schema] = (await fixture.db.execute<{ name: string }>(sql`SELECT current_schema() AS name`)).rows;
-    assert(schema && /^family_test_[a-f0-9-]+$/.test(schema.name));
-    const pool = new Pool({ connectionString: process.env.DATABASE_URL, options: '-c search_path="' + schema.name + '"' });
-    const database = fixture.app.get(Database);
-    const connection = Object.getOwnPropertyDescriptor(database, 'db');
-    assert(connection);
-    Object.defineProperty(database, 'db', { value: drizzle({ client: pool }) });
-
-    try {
-      const results = await Promise.all([
-        owner('POST', url + '/task', plan),
-        other('POST', url + '/task', { ...plan, date: second }),
-      ]);
-      expect(results.map((response) => response.statusCode).sort((a, b) => a - b)).toEqual([201, 409]);
-      const date = results[0].statusCode === 201 ? first : second;
-      expect((await owner('GET', base + '/tasks')).json()).toEqual([expect.objectContaining({ ...plan, date })]);
-    } finally {
-      Object.defineProperty(database, 'db', connection);
-      await pool.end();
-    }
+    const results = await Promise.all([
+      owner('POST', url + '/task', plan),
+      other('POST', url + '/task', { ...plan, date: second }),
+    ]);
+    expect(results.map((response) => response.statusCode).sort((a, b) => a - b)).toEqual([201, 409]);
+    const date = results[0].statusCode === 201 ? first : second;
+    expect((await owner('GET', base + '/tasks')).json()).toEqual([expect.objectContaining({ ...plan, date })]);
   }));
 
 it('rejects an empty result and a departed assignee without consuming the winning date', () =>

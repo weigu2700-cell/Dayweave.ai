@@ -1,3 +1,4 @@
+import { waitForBlockedRequest } from './fixtures/request-lock.js';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createFamilyResponseSchema, editableTask, familyTaskSchema } from '@dayweave/contracts';
@@ -122,8 +123,8 @@ it('rejects a stale schedule after waiting for a concurrent edit to commit', () 
     const url = `/api/families/${familyId}/tasks`;
     const task = familyTaskSchema.parse((await owner('POST', url, draft)).json());
     const change = { version: 1, date: '2028-03-01', time: '14:30' };
-    const { rows: [reader] } = await db.execute<{ name: string; pid: number }>(
-      sql`SELECT current_schema() AS name, pg_backend_pid() AS pid`,
+    const { rows: [reader] } = await db.execute<{ name: string }>(
+      sql`SELECT current_schema() AS name`,
     );
     assert(reader);
 
@@ -135,11 +136,7 @@ it('rejects a stale schedule after waiting for a concurrent edit to commit', () 
         const stale = { ...change, time: '16:00' };
         const pending = Promise.resolve(owner('PATCH', url + '/' + task.taskId, stale));
 
-        await vi.waitFor(async () => {
-          const blocked = await tx.execute(sql`SELECT 1
-            WHERE pg_backend_pid() = ANY(pg_blocking_pids(${reader.pid}))`);
-          expect(blocked.rowCount).toBe(1);
-        });
+        await waitForBlockedRequest(tx);
 
         return { pending };
       });
@@ -175,8 +172,8 @@ it.each(['once', 'weekly'])('waits for a concurrent %s create and replays only t
     const url = `/api/families/${familyId}/tasks`;
     const schedule = mode === 'weekly' ? { date: draft.date, weeklyCount: 12 } : { date: null };
     const input = { title: '买早餐', category: '采购' as const, ...schedule, steps: ['牛奶'], submissionId: randomUUID() };
-    const { rows: [reader] } = await db.execute<{ name: string; pid: number }>(
-      sql`SELECT current_schema() AS name, pg_backend_pid() AS pid`,
+    const { rows: [reader] } = await db.execute<{ name: string }>(
+      sql`SELECT current_schema() AS name`,
     );
     assert(reader);
 
@@ -187,11 +184,7 @@ it.each(['once', 'weekly'])('waits for a concurrent %s create and replays only t
         assert(task);
         const pending = Promise.resolve(owner('POST', url, input));
 
-        await vi.waitFor(async () => {
-          const blocked = await tx.execute(sql`SELECT 1
-            WHERE pg_backend_pid() = ANY(pg_blocking_pids(${reader.pid}))`);
-          expect(blocked.rowCount).toBe(1);
-        });
+        await waitForBlockedRequest(tx);
 
         return { pending, task };
       });
