@@ -1,6 +1,5 @@
 import {
   familyIdSchema,
-  memberIdSchema,
   type UserId,
   type FamilyId,
   type MemberId,
@@ -16,17 +15,14 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { z } from 'zod';
 import { parseRequest } from '../../../common/parse-request.js';
 import {
   FamilyUnitOfWork,
   type FamilyTransaction,
 } from '../persistence/family-unit-of-work.js';
+import { lockMembers, memberParams } from './member-lock.js';
+import { leaveFamily, removeMember } from './membership-exit.js';
 
-const memberParams = z.object({
-  familyId: familyIdSchema,
-  memberId: memberIdSchema,
-});
 const updateParams = memberParams.extend({
   input: updateMemberDisplayNameRequestSchema,
 });
@@ -116,7 +112,7 @@ export class FamilyMembersService {
 
     // 和离组、移除保持同一锁序，不能先锁操作者再单独锁负责人。
     return this.unitOfWork.transaction(async (tx) => {
-      const { actor, target } = await this.lockMembers(tx, userId, parsed, additionalIds);
+      const { actor, target } = await lockMembers(tx, userId, parsed, additionalIds);
       return run(tx, parsed.familyId, actor.memberId, actor.role, target);
     });
   }
@@ -136,7 +132,7 @@ export class FamilyMembersService {
     } = parsed;
 
     return this.unitOfWork.transaction(async (tx) => {
-      const { actor, target } = await this.lockMembers(tx, userId, parsed);
+      const { actor, target } = await lockMembers(tx, userId, parsed);
       const self = actor.memberId === target.memberId;
 
       if (!self && (actor.role !== 'owner' || target.hasAccount)) {
@@ -151,71 +147,12 @@ export class FamilyMembersService {
     });
   }
 
-  async removeMember(
-    userId: UserId,
-    familyId: unknown,
-    memberId: unknown,
-  ): Promise<void> {
-    const parsed = parseRequest(memberParams, { familyId, memberId });
-
-    await this.unitOfWork.transaction(async (tx) => {
-      const { actor, target } = await this.lockMembers(tx, userId, parsed);
-
-      if (actor.role !== 'owner' || target.role !== 'member') {
-        throw new ForbiddenException();
-      }
-
-      await tx.members.markRemoved(parsed.familyId, target.memberId);
-    });
+  removeMember(userId: UserId, familyId: unknown, memberId: unknown) {
+    return removeMember(this.unitOfWork, userId, familyId, memberId);
   }
 
-  async leaveFamily(
-    userId: UserId,
-    familyId: unknown,
-    memberId: unknown,
-  ): Promise<void> {
-    const parsed = parseRequest(memberParams, { familyId, memberId });
-
-    await this.unitOfWork.transaction(async (tx) => {
-      const { actor, target } = await this.lockMembers(tx, userId, parsed);
-
-      // 退出只针对本人这一次加入的关系，旧请求不能影响重新加入后的成员。
-      if (actor.memberId !== target.memberId) {
-        throw new NotFoundException();
-      }
-
-      if (actor.role !== 'member') {
-        throw new ForbiddenException();
-      }
-
-      await tx.members.markRemoved(parsed.familyId, actor.memberId);
-    });
-  }
-
-  private async lockMembers(
-    tx: FamilyTransaction,
-    userId: UserId,
-    { familyId, memberId }: z.infer<typeof memberParams>,
-    additionalIds: MemberId[] = [],
-  ): Promise<{ actor: FamilyMemberSummary; target: FamilyMemberSummary }> {
-    const user = await tx.users.findActiveForShare(userId);
-
-    if (!user) {
-      throw new ForbiddenException();
-    }
-
-    const { actor, members } = await tx.members.lockForUpdate(
-      user.id,
-      familyId,
-      [memberId, ...additionalIds],
-    );
-    const target = members.get(memberId);
-
-    if (!actor || !target || additionalIds.some((id) => !members.has(id))) {
-      throw new NotFoundException();
-    }
-
-    return { actor, target };
+  leaveFamily(userId: UserId, familyId: unknown, memberId: unknown) {
+    return leaveFamily(this.unitOfWork, userId, familyId, memberId);
   }
 
   async listMembers(
