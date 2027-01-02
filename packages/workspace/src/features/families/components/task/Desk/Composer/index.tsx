@@ -9,16 +9,17 @@ import { AgentIcon } from "@dayweave/ui/web/agent-icon";
 import { StepEditor } from "@dayweave/ui/web/step-editor";
 import { TaskFields } from "@dayweave/ui/web/task-fields";
 import { CalendarDays, Check, LoaderCircle, Plus, RotateCw, Undo2 } from "lucide-react";
-import { type SetStateAction, useEffect, useEffectEvent, useRef, useState } from "react";
-import type { Category, Person } from "../types";
+import { useState } from "react";
+import type { Person } from "../types";
+import { useComposerDraft, type Seed } from "./useComposerDraft";
 import { isGenerateKey } from "../shared/generateKey";
 import { rotationIssue } from "./RotationPicker";
 import { WeeklyField } from "./WeeklyField";
 import styles from "./index.module.css";
 import motion from "../shared/motion.module.css";
 
-export type Seed = { text: string; category: Category; date: string | null; calendar?: { time?: string; endTime?: string } };
-type ManualFields = Partial<Omit<CreateTask, "title">>;
+export type { Seed } from "./useComposerDraft";
+
 type ComposerProps = {
   overlaps: TaskOverlapIndex;
   seed?: Seed;
@@ -28,117 +29,13 @@ type ComposerProps = {
   save: (draft: CreateTask, submissionId: string) => Promise<Pick<CreateTask, "date"> | Message>;
 };
 
-const empty: CreateTask = { title: "", category: "其他", date: null };
-
 export function Composer({ overlaps, seed, busy, generate, save, assignees }: ComposerProps) {
   const { t } = useText();
-  const input = useRef<HTMLTextAreaElement>(null);
-  const revision = useRef(0);
-  const [draft, setDraft] = useState<CreateTask>(empty);
-  const calendarFields = useRef<ManualFields>({});
-  const manual = useRef<ManualFields>({});
-  const [undo, setUndo] = useState<CreateTask>();
-  const [expanded, setExpanded] = useState(false);
-  const [attempt, setAttempt] = useState<{ key: string; id: string; message: Message }>();
   const [saving, setSaving] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<Message | "" | number>("");
-
-  function edit(next: SetStateAction<CreateTask>) {
-    revision.current++;
-    setDraft(next);
-    setExpanded(next !== empty);
-    setPending(false);
-    setError("");
-  }
-
-  function changeFields(fields: ManualFields) {
-    // 手动清空的字段也要保留，不能被建议或入口默认值填回。
-    if (fields.endTime) {
-      // 手动选择的区间在撤销生成时也要成对保留。
-      fields = { date: draft.date, time: draft.time, ...fields };
-    }
-
-    manual.current = { ...manual.current, ...fields };
-    edit((current) => ({ ...current, ...fields }));
-  }
-
-  async function suggest(source: CreateTask) {
-    if (!source.title.trim()) {
-      input.current?.focus();
-      return;
-    }
-
-    const request = ++revision.current;
-    setError("");
-    setPending(true);
-    const result = await generate(source.title).catch(() => undefined);
-
-    if (request !== revision.current) {
-      return;
-    }
-
-    setPending(false);
-
-    if (!result) {
-      setError("generateFailed");
-      return;
-    }
-
-    setUndo(source);
-    edit({ ...result, ...calendarFields.current, ...manual.current });
-  }
-
-  const applySeed = useEffectEvent((value: Seed) => {
-    if (busy) {
-      return;
-    }
-
-    if (value.calendar) {
-      const editedCategory = manual.current.category && draft.category !== empty.category;
-
-      if (draft.title.trim() || draft.steps?.length || draft.assigneeId || draft.weeklyCount || attempt || undo ||
-          (manual.current.date && draft.date) || (manual.current.time && draft.time) || editedCategory) {
-        setError("finishDraft");
-      } else {
-        manual.current = {};
-        calendarFields.current = { date: value.date, ...(value.calendar.time && value.calendar) };
-        edit({ ...empty, ...calendarFields.current });
-      }
-
-      input.current?.focus();
-      return;
-    }
-
-    if (value.text && draft.title.trim() && value.text !== draft.title) {
-      setError("finishDraft");
-      input.current?.focus();
-      return;
-    }
-
-    if (value.text && draft.title.trim()) {
-      void suggest(draft);
-      return;
-    }
-
-    const next = value.text
-      ? { ...draft, title: value.text }
-      : { ...draft, category: value.category, date: value.date, time: undefined, endTime: undefined, ...calendarFields.current, ...manual.current };
-    setUndo(undefined);
-    edit(next);
-    input.current?.focus();
-
-    if (value.text) {
-      void suggest(next);
-    }
-  });
-
-  useEffect(() => {
-    if (seed) {
-      const frame = requestAnimationFrame(() => applySeed(seed));
-      return () => cancelAnimationFrame(frame);
-    }
-  }, [seed]);
+  const {
+    input, draft, edit, changeFields, suggest, undo, expanded, setExpanded,
+    attempt, setAttempt, pending, error, setError, beginSubmission,
+  } = useComposerDraft(seed, busy, generate);
 
   const { rotation, weeklyCount: times } = draft;
   const dates = times ? weeklyDates(draft.date, times) : [];
@@ -167,7 +64,7 @@ export function Composer({ overlaps, seed, busy, generate, save, assignees }: Co
       return;
     }
 
-    const submitted = ++revision.current;
+    const clearSubmittedDraft = beginSubmission();
     const id = retry ? attempt.id : crypto.randomUUID();
     setError("");
     setSaving(true);
@@ -181,12 +78,7 @@ export function Composer({ overlaps, seed, busy, generate, save, assignees }: Co
 
     setAttempt(undefined);
 
-    if (submitted === revision.current) {
-      setUndo(undefined);
-      manual.current = {};
-      calendarFields.current = {};
-      edit(empty);
-    }
+    clearSubmittedDraft();
   }
 
   return (
@@ -225,10 +117,7 @@ export function Composer({ overlaps, seed, busy, generate, save, assignees }: Co
           <CalendarDays size={15} />{expanded ? t("collapseDetails") : t("scheduleCategory")}
         </Collapsible.Trigger>
         {undo && (
-          <button onClick={() => {
-            edit({ ...undo, ...manual.current });
-            setUndo(undefined);
-          }}>
+          <button onClick={undo}>
             <Undo2 size={15} />{t("undoDraft")}
           </button>
         )}
