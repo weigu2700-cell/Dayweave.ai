@@ -6,7 +6,7 @@
 
 | 模块           | 当前能力                                                                                                                                                                                                                                                  |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web 与移动端   | [Web](../apps/web/README.md) 可在本机登录、创建及切换家庭、共享便签、分类记事、预览和撤销最近一次编辑、调整日期和时间、指定负责人、勾选子清单、生成可编辑的本机草稿、预览本机改期及转交建议、管理成员和邀请、加入及退出家庭。移动端仍为启动页。           |
+| Web 与移动端   | [Web](../apps/web/README.md) 可在本机登录、创建及切换家庭、共享便签、分类记事、预览和撤销最近一次编辑、调整日期和时间、指定负责人、勾选子清单、生成可编辑的本机草稿、预览本机改期及转交建议、管理成员和邀请、加入及退出家庭。移动端提供离线示例日程和语言、主题切换，不读写真实家庭。           |
 | HTTP API       | 默认仅开放健康检查 `GET /api/health`。可显式启用[本机邮箱登录与会话鉴权](../apps/server/README.md#本机邮箱登录)，登录后可[创建和查询家庭、管理成员和邀请、接受邀请、主动退出、读写共享便签以及创建、查看和勾选家庭记事](./product/family-http.zh-CN.md)。 |
 | 本机 AI        | 配置[本机模型](../apps/server/README.md#本机记事模型)后，家庭成员可通过接口生成带标题、分类、日期、可选钟点和子清单的草稿。Web 在本地匹配明确指定的唯一负责人。生成不写入记事。                                                                           |
 | 邮箱登录       | 服务端在同一事务中使用 6 位验证码、创建或复用账号，并签发 7 天会话。当前仅连接隔离测试收件箱，未接入真实邮件或移动端登录。                                                                                                                                |
@@ -66,9 +66,15 @@ bun run --filter @dayweave/server db:migrate
 | 目录                                        | 职责                                                                                                |
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | [apps/web](../apps/web)                     | 使用 Next.js App Router、React 和 Tailwind CSS 构建浏览器界面                                       |
+| [apps/desktop](../apps/desktop) | Electron 窗口、本地导航与固定服务代理 |
 | [apps/mobile](../apps/mobile)               | 使用 React Native 和 Expo Router 构建移动端界面与导航                                               |
 | [apps/server](../apps/server)               | 基于 NestJS 和 Fastify 处理输入校验、权限控制和 Drizzle 事务                                        |
 | [packages/contracts](../packages/contracts) | 家庭请求与响应的 Schema 和推导类型，以及用户、家庭、成员和邀请各自的 ID 类型                        |
+| [packages/workspace](../packages/workspace/README.md) | Web 与 Electron 共用的业务页面、会话逻辑和样式。[多端重构计划](engineering/shared-architecture-plan.zh-CN.md) |
+| [packages/core](../packages/core) | 纯日期和日程冲突计算 |
+| [packages/api-client](../packages/api-client) | 各端可注入传输的 API 函数及响应校验 |
+| [packages/design-tokens](../packages/design-tokens) | 语义颜色和生成的主题样式 |
+| [packages/i18n](../packages/i18n) | 中英资源、语言回退与自然日格式 |
 | [packages/ui](../packages/ui)               | Web 与 Expo 共享品牌和分类配色。按平台从 `@dayweave/ui/web/*` 或 `@dayweave/ui/native/*` 引入组件。 |
 | [infra/postgres](../infra/postgres)         | 分别提供开发和测试用的 PostgreSQL 实例                                                              |
 
@@ -78,7 +84,7 @@ bun run --filter @dayweave/server db:migrate
 
 完成环境配置后运行 `bun run check`，任一步失败都会停止。服务端 E2E 测试固定连接上表中的测试实例，从环境变量或 `infra/postgres/.env` 读取 `POSTGRES_TEST_PASSWORD`，忽略外部传入的 `DATABASE_URL`。Expo Doctor 需要联网。
 
-`bun run test` 运行 Web 单测、服务端单测和接口测试，再运行 `bun run test:e2e`。后者构建 Web，依次执行模拟接口的浏览器回归和连接真实 NestJS、PostgreSQL 的[全栈测试](../apps/web/README.md#浏览器回归)。本机需要 Google Chrome 和空闲的回环端口 4300。
+`bun run test` 运行 Web 单测、服务端单测和接口测试，再运行 `bun run test:e2e`。后者构建 Web，依次执行模拟接口的浏览器回归和连接真实 NestJS、PostgreSQL 的[全栈测试](../apps/web/README.md#浏览器回归)。本机需要 Google Chrome。Playwright 自动读取本轮 Next.js 实例的本机临时端口。
 
 | 检查项           | 单独执行的命令                                    |
 | ---------------- | ------------------------------------------------- |
@@ -175,3 +181,9 @@ bun run --filter @dayweave/server db:migrate
 ## 许可证
 
 项目尚未选定整体许可证。[Expo 模板许可声明](../apps/mobile/LICENSE) 适用于模板代码。
+
+## 共享包与双端验收
+
+从根目录运行 `bun run test:packages` 和 `bun run lint:boundaries`。调整设计变量后执行 `bun run --filter @dayweave/design-tokens generate`，同时提交生成的 CSS。详见[开发示例](../packages/workspace/README.md)。
+
+图形环境下运行 `bun run --filter @dayweave/desktop test` 检查 Electron 窗口和协议。具备 Chrome 和隔离测试数据库后，另运行 `bun run test:desktop:stack` 验证真实双向同步。此命令会重建 Web 与 Electron，请勿与使用同一构建目录的任务并发。
