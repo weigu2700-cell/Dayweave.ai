@@ -19,6 +19,7 @@
     "typecheck": "tsc --noEmit --strict --skipLibCheck --types node --module nodenext --allowImportingTsExtensions scripts/*.mts && bun run --filter \"./apps/*\" --filter \"./packages/*\" typecheck",
     "build:web": "bun run --filter @dayweave/web build",
     "build:server": "bun run --filter @dayweave/server build",
+    "test:desktop:stack": "bun run build:web && bun run build:desktop && cd apps/server && bun run vitest run --config vitest.config.desktop.ts",
     "test:server": "bun run --filter @dayweave/server test",
     "test:server:e2e": "bun run --filter @dayweave/server test:e2e",
     "test:e2e": "bun run build:web && bun run --filter @dayweave/web test:browser && bun run --filter @dayweave/server test:stack",

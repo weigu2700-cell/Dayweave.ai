@@ -1,3 +1,4 @@
+import { webOrigin } from "../fixtures/web-origin";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
@@ -29,7 +30,7 @@ export async function routeStack(page: Page) {
     const url = new URL(route.request().url());
 
     if (url.origin === "http://localhost:3000") {
-      return route.continue({ url: "http://127.0.0.1:4300" + url.pathname + url.search });
+      return route.continue({ url: webOrigin() + url.pathname + url.search });
     }
 
     if (url.origin === "http://127.0.0.1:4000") {
