@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="#試してみる">デモ</a> · <a href="#家族のダッシュボード">機能</a> · <a href="#これからの機能">構想</a> · <a href="docs/development.md">開発ガイド</a>
+  <a href="#試してみる">デモ</a> · <a href="#家族のダッシュボード">機能</a> · <a href="#これからの機能">構想</a> · <a href="#アーキテクチャ">構成</a> · <a href="docs/development.md">開発ガイド</a>
 </p>
 
 ![家族のタスク、担当者、チェックリスト、今日のまとめ、カレンダー、共有メモを並べた画面](docs/assets/family-desk.png)
@@ -172,3 +172,17 @@ _中国語版のデモ画面です。データは架空のものです。_
 </details>
 
 [製品構想（中国語）](docs/product/product-overview.zh-CN.md) · [開発計画（中国語）](docs/product/development-plan.zh-CN.md)
+
+## アーキテクチャ
+
+Web と Electron は同じ画面を共有します。モバイル版では共通の基本部品とロジックを使ったオフラインの予定表を試せます。実際のアカウントでのログインは未対応です。
+
+- **[workspace](packages/workspace)** — 画面、操作、セッション状態
+- **[ui](packages/ui) + [design-tokens](packages/design-tokens)** — 各環境の基本部品とテーマ色
+- **[core](packages/core) + [i18n](packages/i18n)** — 日付計算、予定の重複判定、翻訳、日付の書式
+- **[contracts](packages/contracts) + [api-client](packages/api-client)** — リクエストとレスポンスのスキーマ、通信と応答の検証
+- **[server](apps/server)** — 権限の確認、データの更新、トランザクション
+
+例えば、家族カレンダーのメンバー別の列を変更するときは workspace の [calendarView.ts](packages/workspace/src/features/families/components/task/Desk/Calendar/calendarView.ts) を編集します。重複判定を変更するときは core を編集し、単体テストを追加します。
+
+[起動とテスト（英語）](docs/development.md)
