@@ -1,5 +1,1 @@
-import { Login } from "@/features/auth";
-
-export default function LoginPage() {
-  return <Login />;
-}
+export { Login as default } from "@dayweave/workspace";

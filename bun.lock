@@ -14,10 +14,12 @@
       "version": "0.0.0",
       "dependencies": {
         "@dayweave/ui": "workspace:*",
+        "@dayweave/workspace": "workspace:*",
         "react": "19.3.0",
         "react-dom": "19.3.0",
       },
       "devDependencies": {
+        "@tailwindcss/vite": "4.3.3",
         "@types/node": "^24.0.0",
         "@types/react": "^19",
         "@types/react-dom": "^19",
@@ -100,6 +102,7 @@
         "@base-ui/react": "1.10.0",
         "@dayweave/contracts": "workspace:*",
         "@dayweave/ui": "workspace:*",
+        "@dayweave/workspace": "workspace:*",
         "@formkit/auto-animate": "0.11.0",
         "i18next": "27.2.17",
         "i18next-browser-languagedetector": "8.3.2",
@@ -153,6 +156,28 @@
         "lucide-react",
         "react-native",
       ],
+    },
+    "packages/workspace": {
+      "name": "@dayweave/workspace",
+      "version": "0.1.0",
+      "dependencies": {
+        "@base-ui/react": "1.10.0",
+        "@dayweave/contracts": "workspace:*",
+        "@dayweave/ui": "workspace:*",
+        "@formkit/auto-animate": "0.11.0",
+        "i18next": "27.2.17",
+        "i18next-browser-languagedetector": "8.3.2",
+        "lucide-react": "1.97.0",
+        "react-i18next": "18.0.5",
+        "zod": "^4.6.7",
+      },
+      "devDependencies": {
+        "tailwindcss": "4.3.3",
+      },
+      "peerDependencies": {
+        "react": "^19.3.0",
+        "react-dom": "^19.3.0",
+      },
     },
   },
   "trustedDependencies": [
@@ -339,6 +364,8 @@
     "@dayweave/ui": ["@dayweave/ui@workspace:packages/ui"],
 
     "@dayweave/web": ["@dayweave/web@workspace:apps/web"],
+
+    "@dayweave/workspace": ["@dayweave/workspace@workspace:packages/workspace"],
 
     "@drizzle-team/brocli": ["@drizzle-team/brocli@0.10.2", "", {}, "sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w=="],
 
@@ -925,6 +952,8 @@
     "@tailwindcss/oxide-win32-x64-msvc": ["@tailwindcss/oxide-win32-x64-msvc@4.3.3", "", { "os": "win32", "cpu": "x64" }, "sha512-yJ0pwIVc/nYeGoV02WtsN8KYyLQv7kyI2wDnkezyJlGGjkd4QLwDGAwl47YpPJeuI0M0ObaXGSPjvWDPeTPggw=="],
 
     "@tailwindcss/turbopack": ["@tailwindcss/turbopack@4.3.3", "", { "dependencies": { "@alloc/quick-lru": "^5.2.0", "@tailwindcss/node": "4.3.3", "@tailwindcss/oxide": "4.3.3", "tailwindcss": "4.3.3" } }, "sha512-FgL4wRgItNdXcDjcgYUSd59gNsWqNVK4GotjZimZMmt7OOIkRNqH2QEUcRXLdBDXvwTsi5rkYxDxzfrFUkmObQ=="],
+
+    "@tailwindcss/vite": ["@tailwindcss/vite@4.3.3", "", { "dependencies": { "@tailwindcss/node": "4.3.3", "@tailwindcss/oxide": "4.3.3", "tailwindcss": "4.3.3" }, "peerDependencies": { "vite": "^5.2.0 || ^6 || ^7 || ^8" } }, "sha512-yYU8cogLeSh/ms2jh8Fj7jaba/EWa7Ja6GoUqYZaraEuCI5YS6ms6ObZgjjedm+jm6XZjdNRWBpPP6Z86oOxcw=="],
 
     "@tokenizer/inflate": ["@tokenizer/inflate@0.6.1", "", { "dependencies": { "debug": "^4.4.3", "strtok3": "^10.8.0", "token-types": "^6.2.0" } }, "sha512-EuqSyHdOXN61cc5/rsW6uUn1TJZJGZr56jlkUbsLwVJ6uHgvwQyFkYfOCf+zzPFAYjftPk1WeJnEhpLVvzbm1A=="],
 

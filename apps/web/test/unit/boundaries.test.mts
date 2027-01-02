@@ -1,11 +1,17 @@
 import assert from "node:assert/strict";
+import { resolve } from "node:path";
 import test from "node:test";
 import { ESLint } from "eslint";
 
 test("route and feature boundaries apply to aliases and relative imports", async () => {
-  const eslint = new ESLint();
+  const web = new ESLint();
+  const shared = new ESLint({
+    cwd: resolve("../../packages/workspace"),
+    overrideConfigFile: resolve("eslint.config.mjs"),
+  });
 
   async function rules(filePath: string, code: string) {
+    const eslint = filePath.startsWith("src/app/") ? web : shared;
     const [result] = await eslint.lintText(code, { filePath });
     return result.messages.map((message) => message.ruleId);
   }
@@ -19,7 +25,7 @@ test("route and feature boundaries apply to aliases and relative imports", async
 
   const restricted = ["import/no-restricted-paths"];
   assert.deepEqual(await rules("src/app/api.ts", "export {};"), ["no-restricted-syntax"]);
-  assert.deepEqual(await rules("src/lib/api.ts", 'import "@/app/layout";'), restricted);
+  assert.deepEqual(await rules("src/lib/api.ts", 'import "../../../../apps/web/src/app/layout";'), restricted);
   assert.deepEqual(await rules("src/app/tool.mts", "export {};"), ["no-restricted-syntax"]);
   const personal = "src/features/personal";
   const entry = `${personal}/index.tsx`;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createInstance } from "i18next";
 import { planSharing } from "@dayweave/contracts/personal-plans";
-import { recipientLabels, scopeLabel } from "../../src/features/personal/utils/shareLabels.ts";
+import { recipientLabels, scopeLabel } from "../../../../packages/workspace/src/features/personal/utils/shareLabels.ts";
 
 test("分享对象按规范化名称消歧，编号覆盖全名单且不改变原有顺序", () => {
   const { people } = planSharing.parse({

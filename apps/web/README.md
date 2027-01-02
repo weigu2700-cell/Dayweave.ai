@@ -1,7 +1,7 @@
 # @dayweave/web
 
 在仓库根目录执行 `bun run dev:web`，访问 [Web 首页](http://localhost:3000)。
-首页转至 `/families`，未登录时转至 `/login`。路由组 `(auth)` 和 `(dashboard)` 共用标签页会话，全局样式从 `src/app/globals.css` 引入 Tailwind CSS。
+首页转至 `/families`，未登录时转至 `/login`。路由组 `(auth)` 和 `(dashboard)` 共用标签页会话，全局样式从 `packages/workspace/src/styles/globals.css` 引入 Tailwind CSS。
 
 生产构建使用 `bun run build:web`，随后用 `bun run --filter @dayweave/web start` 启动。
 依赖和类型检查约定见[开发指南](../../docs/development.zh-CN.md#仓库结构)。
@@ -16,7 +16,7 @@
 
 [国际化计划](../../docs/product/internationalization-plan.zh-CN.md)覆盖 Web、英文 AI 和后续语言。Web 在会话和演示入口上层使用 react-i18next。i18next-browser-languagedetector 按浏览器偏好匹配中文或英文，未匹配时回退中文。手选值保存在当前源的 localStorage 键 `dayweave.language`，可选 `zh`、`en` 或 `auto`。存储不可用时仍可切换，刷新可能重置。
 
-在 `src/lib/i18n/{zh,en}.json` 同步添加完整句子，通过 `useText()` 获取翻译函数。用稳定标识记录筛选和错误状态，渲染时才翻译。共享控件由调用方传入文案。运行 `bun run --filter @dayweave/web test` 检查两种语言的键和插值参数。
+在 `packages/workspace/src/lib/i18n/{zh,en}.json` 同步添加完整句子，通过 `useText()` 获取翻译函数。用稳定标识记录筛选和错误状态，渲染时才翻译。共享控件由调用方传入文案。运行 `bun run --filter @dayweave/web test` 检查两种语言的键和插值参数。
 
 ## 本机登录
 
@@ -56,15 +56,17 @@
 
 ## 目录与依赖
 
+除 Web 路由 `src/app` 外，下文业务路径均相对 [共享工作区](../../packages/workspace/README.md)。
+
 先看 URL 对应的 `src/app/**/page.tsx`，再进入实际渲染的 `src/features/<业务>/index.tsx`。从页面向外查看所在目录和父目录的 `layout.tsx`。在目录入口可以直接阅读 JSX，查看使用的 Hook 和子组件。详见[项目 Web 目录规范](../../.agents/skills/dayweave-engineering/references/web-layout.md)。
 
 | 路径 | 源码阅读顺序（相对 src/features） |
 | --- | --- |
-| /login | [auth/index.tsx](src/features/auth/index.tsx) → components/LoginPostcard.tsx |
-| /personal | [personal/index.tsx](src/features/personal/index.tsx) → components/goal/GoalBoard/index.tsx → GoalForm.tsx |
-| /families、/families/[familyId] | [families/index.tsx](src/features/families/index.tsx) → components/workspace/index.tsx 与 components/task/index.tsx |
-| /families/[familyId]/members | [families/pages/FamilyMembers.tsx](src/features/families/pages/FamilyMembers.tsx) → [members/index.tsx](src/features/members/index.tsx) |
-| /families/[familyId]/invitations | [families/pages/FamilyInvitations.tsx](src/features/families/pages/FamilyInvitations.tsx) → [invitations/index.tsx](src/features/invitations/index.tsx) |
+| /login | [auth/index.tsx](../../packages/workspace/src/features/auth/index.tsx) → components/LoginPostcard.tsx |
+| /personal | [personal/index.tsx](../../packages/workspace/src/features/personal/index.tsx) → components/goal/GoalBoard/index.tsx → GoalForm.tsx |
+| /families、/families/[familyId] | [families/index.tsx](../../packages/workspace/src/features/families/index.tsx) → components/workspace/index.tsx 与 components/task/index.tsx |
+| /families/[familyId]/members | [families/pages/FamilyMembers.tsx](../../packages/workspace/src/features/families/pages/FamilyMembers.tsx) → [members/index.tsx](../../packages/workspace/src/features/members/index.tsx) |
+| /families/[familyId]/invitations | [families/pages/FamilyInvitations.tsx](../../packages/workspace/src/features/families/pages/FamilyInvitations.tsx) → [invitations/index.tsx](../../packages/workspace/src/features/invitations/index.tsx) |
 
 | 目录                                               | 责任                                                                                                                                                  |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |

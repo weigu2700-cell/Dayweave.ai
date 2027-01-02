@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatCalendarDay } from "../../src/lib/i18n/calendarDay.ts";
+import { formatCalendarDay } from "../../../../packages/workspace/src/lib/i18n/calendarDay.ts";
 
 test("自然日跨年、夏令时切换及闰日不随设备时区漂移", () => {
   const previous = process.env.TZ;

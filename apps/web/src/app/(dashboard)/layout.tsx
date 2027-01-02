@@ -1,12 +1,11 @@
-import { Dashboard } from "@/features/auth/components/Dashboard";
+import { DashboardLayout } from "@dayweave/workspace";
 import { OpeningWorkspace } from "@/lib/i18n";
-import { Suspense } from "react";
-import { FamilyNavigation } from "@/features/families/components/workspace/FamilyNavigation";
+import { Suspense, type ReactNode } from "react";
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+export default function Layout({ children }: { children: ReactNode }) {
   return (
     <Suspense fallback={<OpeningWorkspace />}>
-      <FamilyNavigation><Dashboard>{children}</Dashboard></FamilyNavigation>
+      <DashboardLayout>{children}</DashboardLayout>
     </Suspense>
   );
 }
