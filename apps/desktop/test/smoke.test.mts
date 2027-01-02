@@ -138,6 +138,7 @@ test("桌面本地协议隔离渲染，登录后可访问家庭日历并同步�
 
   page.setDefaultTimeout(5000);
   const email = await mockWorkspace(app);
+  await page.setViewportSize({ width: 1120, height: 760 });
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await page.getByRole("combobox").selectOption("en");
   await expect(page.getByRole("heading", { name: "Sign in to DayWeave" })).toBeVisible();
@@ -167,7 +168,8 @@ test("桌面本地协议隔离渲染，登录后可访问家庭日历并同步�
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await dialog.getByLabel("语言").selectOption("en");
   await expect(dialog.getByRole("status")).toHaveText("Synced");
-  await page.keyboard.press("Escape");
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(dialog).toBeHidden();
   await expect(page.getByRole("region", { name: "Family calendar" })).toBeVisible();
   await page.getByRole("link", { name: "Me", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Personal space" })).toBeVisible();
