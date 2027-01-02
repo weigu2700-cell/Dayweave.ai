@@ -29,6 +29,12 @@ export async function checkCalendarDraft(page: Page) {
   await button("周视图").click();
   await expect(button("找共同空档")).toBeEnabled();
   await button("找共同空档").click();
+  await expect(button("30 分钟")).toHaveAttribute("aria-pressed", "true");
+  await button("60 分钟").click();
+  await expect(button("08:00–09:00 · 预填草稿")).toBeVisible();
+  await button("120 分钟").click();
+  await expect(button("08:00–10:00 · 预填草稿")).toBeVisible();
+  await button("30 分钟").click();
   await button("08:00–08:30 · 预填草稿").click();
   await expect(page.getByLabel("安排日期")).toHaveValue(date);
   await expect(page.getByLabel("安排时间")).toHaveValue("08:00");

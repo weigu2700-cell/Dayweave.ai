@@ -181,7 +181,7 @@ export function Desk({ votes, note, trash, stale, title, items, today, people, b
         <div className="col-start-3 -col-end-1 row-start-1 flex min-h-0 min-w-0 flex-col bg-white">
           <DeskHeader title={title} people={people} demo={demo} toggle={() => setHidden(!hidden)} action={action} />
           {stale && <p role="status" className="text-sm text-amber-800">{t("deskStale")}</p>}
-          <FamilyCalendar disabled={busy || !!stale} add={schedule} date={calendarView.anchor} select={calendarView.setAnchor}
+          <FamilyCalendar demo={demo} disabled={busy || !!stale} add={schedule} date={calendarView.anchor} select={calendarView.setAnchor}
             members={calendarView.members} setMembers={calendarView.setMembers} hidden={calendarView.excluded} hide={calendarView.exclude}
             items={items} people={people} today={today} inspect={inspect} />
         </div>

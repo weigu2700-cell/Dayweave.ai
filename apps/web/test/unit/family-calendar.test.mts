@@ -7,6 +7,8 @@ import {
   arrange,
   clock,
   openSlots,
+  slotFrom,
+  slotOptions,
   weekOf,
 } from "../../../../packages/workspace/src/features/families/components/task/Desk/Calendar/layout.ts";
 
@@ -136,4 +138,26 @@ test("月视图从成员视图切入也按日分列，全天优先且同钟点�
   });
   assert.equal(view.columns.length, 29);
   assert.deepEqual(view.columns[28].entries, [items[1], items[2], items[3], items[0]]);
+});
+
+test("两段 90 分钟不能拼为 120 分钟，差额按最长连续空档计算", () => {
+  const items = [{ time: "09:30", endTime: "18:30" }];
+  assert.deepEqual(slotOptions(items, 0, 120), { starts: [], longest: 90 });
+  assert.deepEqual(slotOptions(items, 0, 90), { starts: [480, 1110], longest: 90 });
+  assert.deepEqual(slotOptions(items, 0, 60), { starts: [480, 510, 1110, 1140], longest: 90 });
+});
+
+test("时点截断连续空档，候选不早于当前时间且结束不晚于 20 点", () => {
+  const items = [{ time: "17:45" }, { time: "20:00" }];
+  assert.deepEqual(slotOptions(items, 961, 120), { starts: [1080], longest: 120 });
+  assert.deepEqual(slotOptions(items, 1081, 120), { starts: [], longest: 90 });
+  assert.deepEqual(slotOptions(items, 1171, 30), { starts: [], longest: 0 });
+  assert.deepEqual(slotOptions(items, 481, 30).starts, openSlots(items, 481));
+  assert.equal(slotOptions([], 0, 30).longest, 720);
+});
+
+test("休眠跨日后不能预填昨天的建议，今天从当前时间之后开始", () => {
+  const at = new Date(2027, 0, 2, 9, 0);
+  assert.deepEqual(slotOptions([], slotFrom("2027-01-01", at), 120).starts, []);
+  assert.equal(slotOptions([], slotFrom("2027-01-02", at), 120).starts[0], 570);
 });
