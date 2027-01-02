@@ -1,5 +1,4 @@
 import { shiftDay } from "@dayweave/core/days";
-export { bands, pointConflicts } from "@dayweave/core/overlap";
 
 export function weekOf(date: string) {
   const offset = (new Date(date).getUTCDay() + 6) % 7;

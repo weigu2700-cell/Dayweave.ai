@@ -1,4 +1,4 @@
-import { needsFamilyAccessCheck } from "../api/access";
+import { needsFamilyAccessCheck } from "@dayweave/api-client/access";
 import { useRef, useState } from "react";
 import type { FamilyId } from "@dayweave/contracts/identifiers";
 import type { CreatePoll, FamilyPoll, PollChange, PollSchedule } from "@dayweave/contracts/polls";

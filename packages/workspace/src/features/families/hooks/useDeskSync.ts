@@ -1,5 +1,5 @@
 import { watchChanges } from "../api/changes";
-import { needsFamilyAccessCheck } from "../api/access";
+import { needsFamilyAccessCheck } from "@dayweave/api-client/access";
 import type { FamilyMemberSummary, FamilyNote, FamilySummary, FamilyTask } from "@dayweave/contracts";
 import { useEffect, useEffectEvent, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { ApiError } from "@/lib/api/client";

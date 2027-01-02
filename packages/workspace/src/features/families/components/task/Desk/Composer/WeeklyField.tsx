@@ -1,6 +1,6 @@
 import type { TaskOverlapIndex } from "@dayweave/contracts/task-overlap";
 import { OverlapNotice } from "../shared/OverlapNotice";
-import { formatCalendarDay } from "@/lib/i18n/calendarDay";
+import { formatCalendarDay } from "@dayweave/i18n/calendar";
 import { useText } from "@/lib/i18n";
 import type { MemberId } from "@dayweave/contracts/identifiers";
 import { maxWeeklyCount, taskAssigneeAt, type CreateTask } from "@dayweave/contracts";

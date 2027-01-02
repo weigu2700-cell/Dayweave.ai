@@ -1,5 +1,5 @@
 import { weeklyDates } from '@dayweave/contracts/tasks';
-import { shiftDay } from '@dayweave/contracts/days';
+import { shiftDay } from '@dayweave/core/days';
 import { reconcileDraft } from './reconcile-draft.js';
 
 it.each([

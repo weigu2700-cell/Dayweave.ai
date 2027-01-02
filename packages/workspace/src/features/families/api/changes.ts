@@ -1,6 +1,6 @@
 import { readChanges } from "./families";
 import type { FamilyId } from "@dayweave/contracts/identifiers";
-import { needsFamilyAccessCheck } from "./access";
+import { needsFamilyAccessCheck } from "@dayweave/api-client/access";
 import type { ApiError } from "@/lib/api/client";
 
 export function watchChanges(token: string, familyId: FamilyId, subscribed: { current: boolean }, refresh: () => void, deny: (error: ApiError) => Promise<void>) {

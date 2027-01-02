@@ -10,6 +10,14 @@ Web 和 Electron 都从 `@dayweave/workspace` 加载业务界面，从 `@dayweav
 4. 页面内的链接和跳转统一从 `@platform/navigation` 导入。Web 映射到 Next.js，桌面映射到窗口内的散列地址。共享代码的 `@/` 指向本包的 src，避免导入 Next.js、Electron 或 Node.js。
 5. 请求统一经过 `src/lib/api/client.ts`。修改接口时同步核对契约、服务端授权与桌面协议的路径、方法和请求头限制。不要把令牌放进地址或跨窗口共享。
 
+### 示例：家庭日历
+
+[日历页面](src/features/families/components/task/Desk/Calendar/index.tsx) 负责视图切换和用户操作。[视图计算](src/features/families/components/task/Desk/Calendar/calendarView.ts) 负责按成员筛选和分列。只修改冲突色块时优先检查 [CalendarBlocks](src/features/families/components/task/Desk/Calendar/CalendarBlocks.tsx)，不要把冲突判定复制进组件。
+
+- 日期移动和逾期判断从 `@dayweave/core/days` 导入，区间判定从 `@dayweave/core/overlap` 导入。算法用例放在 core，筛选和视图组合用例留在客户端。
+- 日期展示使用 `@dayweave/i18n/calendar`。设备本地日期和输入校验仍由 `@dayweave/contracts/days` 提供。
+- `@dayweave/api-client/access` 判断错误是否需要重新核对家庭访问权。具体资源不存在时仍须核实成员身份，权限最终由服务端判定。
+
 ## 验收
 
 在仓库根目录运行 `bun run check` 检查两端类型、模块边界、Web 浏览器和全栈流程。图形环境下额外运行 `bun run --filter @dayweave/desktop test` 验证 Electron 构建和窗口交互。共享包单测用 `bun run test:packages`。应用适配及页面测试保留在 Web 工程。双账号联调用 `bun run test:desktop:stack`，需图形桌面、Chrome 和测试数据库。
