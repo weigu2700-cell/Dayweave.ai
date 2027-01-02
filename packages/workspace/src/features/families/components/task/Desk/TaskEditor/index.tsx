@@ -2,58 +2,30 @@ import { stepLabels, taskLabels } from "../shared/labels";
 import type { Message } from "@/lib/i18n/messages";
 import type { TaskOverlapIndex } from "@dayweave/contracts/task-overlap";
 import { useText } from "@/lib/i18n";
-import { editableTask, maxTaskSteps, taskEditSchema, type TaskEdit, type TaskHandoff } from "@dayweave/contracts";
+import { maxTaskSteps, type TaskHandoff } from "@dayweave/contracts";
 import { isOverdue, shiftDay } from "@dayweave/core/days";
 import { StepEditor } from "@dayweave/ui/web/step-editor";
 import { TaskFields } from "@dayweave/ui/web/task-fields";
 import { useListMotion } from "@/lib/hooks/useListMotion";
 import { Button } from "@base-ui/react/button";
 import { Dialog } from "@base-ui/react/dialog";
-import { ArrowRight, CalendarDays, NotebookPen, Pencil, X } from "lucide-react";
-import { type RefObject, useRef, useState } from "react";
+import { CalendarDays, NotebookPen, Pencil, X } from "lucide-react";
+import type { RefObject } from "react";
 import { WeeklyTime, type Retime } from "./WeeklyTime";
 import { OverlapNotice } from "../shared/OverlapNotice";
 import { HandoffPanel } from "./HandoffPanel";
-import { stepChanges } from "./stepChanges";
 import { AdjustmentBar } from "./AdjustmentBar";
 import { ConfirmAction } from "@dayweave/ui/web/confirm-action";
 import type { Item, Person, SuggestEdit, TaskTrash } from "../types";
+import { ChangesPreview } from "./ChangesPreview";
+import { useTaskEditorForm, type EditTask } from "./useTaskEditorForm";
 import styles from "./index.module.css";
 import motion from "../shared/motion.module.css";
 
+export type { EditTask } from "./useTaskEditorForm";
+
 const action = "flex min-h-9 items-center gap-1.5 rounded-lg text-[13px] font-medium";
 const secondary = `${action} bg-transparent enabled:hover:bg-slate-100`;
-
-export type EditTask = (item: Item, draft: TaskEdit) => Promise<Message | "">;
-
-function changes(item: Item, next: TaskEdit, people: Person[], t: ReturnType<typeof useText>["t"]) {
-  const before = editableTask(item);
-  const labels = taskLabels(t);
-
-  function name(id: TaskEdit["assigneeId"]) {
-    const person = people.find((member) => member.id === id);
-
-    if (!person) {
-      return id ? labels.stale : labels.unassigned;
-    }
-
-    return [labels.unassigned, labels.stale].includes(person.name) ? labels.memberName(person.name) : person.name;
-  }
-
-  const rows = [
-    [t("title"), before.title, next.title],
-    [labels.category, labels.categories[before.category], labels.categories[next.category]],
-    [labels.date, before.date, next.date],
-    [labels.time, before.time, next.time],
-    [labels.endTime, before.endTime ?? null, next.endTime ?? null],
-  ].filter(([, from, to]) => from !== to);
-
-  if (before.assigneeId !== next.assigneeId) {
-    rows.push([labels.assignee, name(before.assigneeId), name(next.assigneeId)]);
-  }
-
-  return [...rows, ...stepChanges(item.steps ?? [], next.steps, t)];
-}
 
 function QuickDates({ today, date, choose }: {
   today: string;
@@ -96,45 +68,11 @@ export function TaskEditor({ items, overlaps, retime, handoff, scope, onScope, m
   locate: () => void;
 }) {
   const { t } = useText();
-  const [draft, setDraft] = useState(() => editableTask(item));
-  const [error, setError] = useState<Message | "" | number>("");
+  const { form, draft, setDraft, error, setError, parsed, preview, current, timeOnly, submit, updateFields, updateSteps, chooseDate } =
+    useTaskEditorForm({ item, items, people, changed, save, close });
   const warning = changed ? "taskChanged" : error;
   const animateSteps = useListMotion<HTMLDivElement>(170);
-  const form = useRef<HTMLFieldSetElement>(null);
-  const parsed = taskEditSchema.safeParse(draft);
-  const preview = changes(item, parsed.data ?? draft, people, t);
-
-  const current = !changed && items.find((task) => task.taskId === item.taskId && !task.completed);
   const batch = scope === "following" || scope === "series";
-  const timeChanged = draft.time !== (item.time ?? null);
-  const timeOnly = parsed.success && preview.length === (timeChanged ? 1 : 0);
-
-  async function submit() {
-    if (!parsed.success) {
-      const [field, index] = parsed.error.issues[0].path;
-
-      if (field === "steps" && typeof index === "number") {
-        form.current?.querySelector<HTMLInputElement>(`[data-step="${index}"]`)?.focus();
-        setError(index + 1);
-      } else {
-        setError(draft.endTime && (!draft.time || draft.endTime <= draft.time) ? "invalidEnd" : "invalidEdit");
-      }
-
-      return;
-    }
-
-    const failure = await save(item, parsed.data);
-
-    if (!form.current) {
-      return;
-    }
-
-    if (failure) {
-      setError(failure);
-    } else {
-      close();
-    }
-  }
 
   return (
     <Dialog.Popup finalFocus={finalFocus} inert={!open} className={`${styles.popup} ${motion.popup}`}>
@@ -170,23 +108,7 @@ export function TaskEditor({ items, overlaps, retime, handoff, scope, onScope, m
               onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
             <Pencil size={15} aria-hidden />
           </label>
-          <TaskFields labels={taskLabels(t)}
-            value={draft}
-            assignees={people}
-            onChange={(fields) => {
-              const next = { ...draft, ...fields };
-
-              if (error === "invalidEnd" && (!next.endTime || (next.time && next.endTime > next.time))) {
-                setError("");
-              }
-
-              setDraft({
-                ...next,
-                time: next.time ?? null,
-                assigneeId: next.assigneeId ?? null,
-              });
-            }}
-          />
+          <TaskFields labels={taskLabels(t)} value={draft} assignees={people} onChange={updateFields} />
           {current && (
             <OverlapNotice tasks={overlaps.others({ ...current, date: draft.date, time: draft.time, endTime: draft.endTime }, draft.assigneeId)}
               name={people.find((person) => person.id === draft.assigneeId)?.name} />
@@ -203,30 +125,11 @@ export function TaskEditor({ items, overlaps, retime, handoff, scope, onScope, m
                 }
               }} />
           )}
-          {isOverdue(item, today) && (
-            <QuickDates today={today} date={draft.date} choose={(date) => setDraft((current) => ({ ...current, date }))} />
-          )}
+          {isOverdue(item, today) && <QuickDates today={today} date={draft.date} choose={chooseDate} />}
           {suggest && <AdjustmentBar draft={draft} change={setDraft} suggest={suggest} />}
           <StepEditor sortable listRef={animateSteps} labels={stepLabels(t, maxTaskSteps)} limit={maxTaskSteps} busy={busy}
-            invalidItem={typeof error === "number" ? error : undefined} steps={draft.steps} change={(steps) => {
-              setError("");
-              setDraft({ ...draft, steps });
-            }} />
-          {!!preview.length && (
-            <section aria-label={t("changes")} className={`${motion.preview} grid gap-2 border-t border-slate-100 pt-4 text-[13px] tabular-nums`}>
-              <h3 className="mb-1 flex items-center gap-2 font-semibold">
-                {t("changes")} <span className="rounded-md bg-blue-50 px-1.5 text-xs leading-5 text-blue-600">{preview.length}</span>
-              </h3>
-              {preview.map(([label, from, to, stepId]) => (
-                <div key={stepId ?? label} className="grid grid-cols-[4.5rem_1fr_2rem_1fr] items-center gap-2 whitespace-pre-wrap text-slate-500 wrap-anywhere">
-                  <span>{label}</span>
-                  <span>{from ?? t("unknown")}</span>
-                  <ArrowRight className="justify-self-center text-slate-400" size={14} aria-hidden />
-                  <strong className="font-medium text-[#3065dd]">{to ?? t("unknown")}</strong>
-                </div>
-              ))}
-            </section>
-          )}
+            invalidItem={typeof error === "number" ? error : undefined} steps={draft.steps} change={updateSteps} />
+          <ChangesPreview rows={preview} />
         </fieldset>
       </div>
       {!batch && warning && <p role="alert" className="px-6 pb-2">{typeof warning === "number" ? t("stepError", { index: warning }) : t(warning)}</p>}
