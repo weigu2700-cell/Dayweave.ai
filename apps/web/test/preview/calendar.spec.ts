@@ -101,3 +101,41 @@ test("月历按成员折叠未完成日程，跨年翻月后用键盘进入当�
   await expect(calendar.getByRole("heading")).toHaveText("2026年12月31日");
   await expect(button("外婆")).toHaveAttribute("aria-pressed", "false");
 });
+
+test("时长变化时重新避开隐藏成员的安排，预填完整连续时段", async ({ page }) => {
+  const calendar = page.getByRole("region", { name: "家庭日历" });
+  const button = (name: string) => calendar.getByRole("button", { name, exact: true });
+  await button("成员视图").click();
+  await button("2026-12-31").click();
+  await button("陈晨").first().click();
+  await button("阿满").first().click();
+  await button("找共同空档").click();
+  await expect(button("08:00–08:30 · 预填草稿")).toBeVisible();
+  await button("90 分钟").click();
+  await expect(button("90 分钟")).toHaveAttribute("aria-pressed", "true");
+  await expect(button("08:00–08:30 · 预填草稿")).toHaveCount(0);
+  await button("90 分钟").click();
+  await button("09:30–11:00 · 预填草稿").click();
+  await expect(page.getByLabel("安排日期")).toHaveValue("2026-12-31");
+  await expect(page.getByLabel("安排时间")).toHaveValue("09:30");
+  await expect(page.getByLabel("结束时间", { exact: true })).toHaveValue("11:00");
+});
+
+test("找不到两小时连续空档时说明缺口，缩短后才能预填", async ({ page }) => {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("2027-01-06").click();
+  await button("找共同空档").click();
+  await button("08:00–08:30 · 预填草稿").click();
+  await page.getByLabel("记事标题").fill("全天培训");
+  await page.getByLabel("安排时间").fill("09:30");
+  await page.getByLabel("结束时间", { exact: true }).fill("18:30");
+  await button("添加记事").click();
+  await expect(button("编辑记事：全天培训")).toBeVisible();
+  await button("家庭日历").click();
+  await button("找共同空档").click();
+  await button("120 分钟").click();
+  await expect(page.getByText("最长连续空档 90 分钟，还差 30 分钟。")).toBeVisible();
+  await expect(page.getByRole("button", { name: /预填草稿/ })).toHaveCount(0);
+  await button("90 分钟").click();
+  await expect(button("08:00–09:30 · 预填草稿")).toBeVisible();
+});

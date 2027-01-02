@@ -6,11 +6,14 @@ import { useEffect, useState, useRef } from "react";
 import { useText } from "@/lib/i18n";
 import { formatCalendarDay } from "@dayweave/i18n/calendar";
 import type { Item, Person } from "../types";
-import { clock, openSlots } from "./layout";
+import { clock } from "./layout";
+import { SlotPicker } from "./SlotPicker";
+import { useSlotSearch } from "./useSlotSearch";
 import { calendarView, ownerId } from "./calendarView";
 import { CalendarBlocks } from "./CalendarBlocks";
 
 type Props = {
+  demo: boolean;
   items: Item[];
   people: Person[];
   today: string;
@@ -26,6 +29,7 @@ type Props = {
 };
 
 export function FamilyCalendar({
+  demo,
   items,
   people,
   today,
@@ -49,40 +53,13 @@ export function FamilyCalendar({
     return () => window.clearInterval(timer);
   }, []);
 
-  const [suggestion, setSuggestion] = useState<{
-    day: string;
-    start: number;
-  }>();
   const { sameDay, owners, selected, excluded, visible, columns, first, hours } =
     calendarView({ month, items, people, date, members, hidden, locale, unassigned: t("unassigned") });
-  const earliest =
-    date === today ? now.getHours() * 60 + now.getMinutes() + 1 : 480;
-  const preview =
-    suggestion?.day === date &&
-    date >= today &&
-    suggestion.start >= earliest &&
-    openSlots(sameDay, suggestion.start)[0] === suggestion.start
-      ? suggestion.start
-      : undefined;
+  const search = useSlotSearch(sameDay, date, today, now, add, demo);
+  const { preview, duration } = search;
   const position = (now.getHours() - first) * 60 + now.getMinutes();
   const previous = month ? moveMonth(date, -1) : shiftDay(date, members ? -1 : -7);
   const next = month ? moveMonth(date, 1) : shiftDay(date, members ? 1 : 7);
-
-  function propose(confirm = false) {
-    const instant = new Date();
-    const from =
-      date === today ? instant.getHours() * 60 + instant.getMinutes() + 1 : 480;
-    const options = date < today ? [] : openSlots(sameDay, from);
-
-    if (confirm && preview !== undefined && options.includes(preview)) {
-      add(date, clock(preview), clock(preview + 30));
-      return;
-    }
-
-    const start =
-      options.find((n) => preview === undefined || n > preview) ?? options[0];
-    setSuggestion({ day: date, start: start ?? -1 });
-  }
 
   function entry(item: Item) {
     const owner = owners.find((p) => p.id === ownerId(item));
@@ -137,7 +114,7 @@ export function FamilyCalendar({
         </button>
         {!month && <button
           disabled={date < today || disabled}
-          onClick={() => propose()}
+          onClick={() => search.find()}
           className="ml-auto px-2 py-1 text-indigo-700"
         >
           {preview === undefined ? t("findSlot") : t("anotherSlot")}
@@ -159,7 +136,7 @@ export function FamilyCalendar({
                 setMonth(mode === "calendarMonth");
 
                 if (mode === "calendarMonth") {
-                  setSuggestion(undefined);
+                  search.close();
                 } else {
                   setMembers(mode === "calendarMembers");
                 }
@@ -170,27 +147,7 @@ export function FamilyCalendar({
           ))}
         </div>
       </header>
-      {suggestion?.day === date && (suggestion.start >= 0 || !openSlots(sameDay, earliest).length) && (
-        <div className="mx-5 mt-2 flex flex-wrap items-center gap-3 rounded-xl bg-indigo-50 px-3 py-2 text-xs">
-          <span>
-            {preview !== undefined
-              ? t("visibleSlot")
-              : suggestion.start < 0
-                ? t("noSlot")
-                : t("expiredSlot")}
-          </span>
-          {preview !== undefined && (
-            <button
-              className="border border-dashed border-indigo-400 px-2 py-1 text-indigo-800"
-              disabled={disabled}
-              onClick={() => propose(true)}
-            >
-              {clock(preview)}–{clock(preview + 30)} · {t("slotDraft")}
-            </button>
-          )}
-          <button onClick={() => setSuggestion(undefined)}>{t("close")}</button>
-        </div>
-      )}
+      {search.open && <SlotPicker search={search} disabled={disabled} />}
       <div className="flex items-center gap-3 overflow-x-auto px-5 py-4">
         <button
           className="shrink-0 px-2 aria-pressed:text-indigo-700"
@@ -283,9 +240,9 @@ export function FamilyCalendar({
               <button
                 disabled={disabled}
                 aria-label={t("slotDraft")}
-                onClick={() => propose(true)}
-                className="absolute inset-x-1 h-[30px] truncate border border-dashed border-indigo-400 bg-indigo-50 text-xs text-indigo-800"
-                style={{ top: preview - first * 60 }}
+                onClick={search.fill}
+                className="absolute inset-x-1 truncate border border-dashed border-indigo-400 bg-indigo-50 text-xs text-indigo-800"
+                style={{ top: preview - first * 60, height: duration }}
               >
                 {clock(preview)} · {t("slotDraft")}
               </button>

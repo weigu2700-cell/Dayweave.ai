@@ -1,3 +1,4 @@
+import { localDay } from "@dayweave/contracts/days";
 import { shiftDay } from "@dayweave/core/days";
 
 export function weekOf(date: string) {
@@ -69,6 +70,39 @@ export function openSlots(
   }
 
   return slots;
+}
+
+// 休眠恢复时页面的日期可能尚未刷新，演示环境才使用固定日期。
+export function slotFrom(date: string, at: Date, today = localDay(at)) {
+  if (date < today) {
+    return 1200;
+  }
+
+  return date === today ? at.getHours() * 60 + at.getMinutes() + 1 : 480;
+}
+
+export function slotOptions(
+  items: Parameters<typeof openSlots>[0],
+  from: number,
+  duration: 30 | 60 | 90 | 120,
+) {
+  const starts: number[] = [];
+  let previousEnd = 0;
+  let consecutive = 0;
+  let longest = 0;
+
+  for (const start of openSlots(items, from)) {
+    consecutive = start === previousEnd ? consecutive + 30 : 30;
+    previousEnd = start + 30;
+    longest = Math.max(longest, consecutive);
+
+    // 连续段每多出半小时，就多一个可用起点。
+    if (consecutive >= duration) {
+      starts.push(previousEnd - duration);
+    }
+  }
+
+  return { starts, longest };
 }
 
 export function clock(minute: number) {
