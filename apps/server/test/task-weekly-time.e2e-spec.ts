@@ -1,3 +1,4 @@
+import { waitForBlockedRequest } from './fixtures/request-lock.js';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createFamilyResponseSchema, familyTaskSchema } from '@dayweave/contracts';
@@ -77,8 +78,8 @@ it('rechecks completion after a lock wait even when the edit version has not cha
     const batch = rows.map(({ taskId, version }) => ({ taskId, version, time: '10:30' }));
     const [first, second, third] = rows;
     assert(third);
-    const [reader] = (await db.execute<{ name: string; pid: number }>(
-      sql`SELECT current_schema() AS name, pg_backend_pid() AS pid`,
+    const [reader] = (await db.execute<{ name: string }>(
+      sql`SELECT current_schema() AS name`,
     )).rows;
     assert(reader);
 
@@ -88,11 +89,7 @@ it('rechecks completion after a lock wait even when the edit version has not cha
         await new DrizzleTasksRepository(tx).update(familyId, third.taskId, { completed: true });
         const pending = owner('PATCH', tasks + '/weekly-time', batch);
 
-        await vi.waitFor(async () => {
-          const waiting = await tx.execute(sql`SELECT 1
-            WHERE pg_backend_pid() = ANY(pg_blocking_pids(${reader.pid}))`);
-          expect(waiting.rowCount).toBe(1);
-        });
+        await waitForBlockedRequest(tx);
 
         return { pending };
       });

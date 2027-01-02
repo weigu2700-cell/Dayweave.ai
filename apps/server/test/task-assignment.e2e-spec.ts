@@ -1,3 +1,4 @@
+import { waitForBlockedRequest } from './fixtures/request-lock.js';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import {
@@ -155,8 +156,8 @@ it.each(['assignment', 'rotation'])('waits for concurrent removal before validat
     const url = `${base}/tasks/${task.taskId}/assignee`;
     const {
       rows: [session],
-    } = await db.execute<{ name: string; pid: number }>(
-      sql`SELECT current_schema() AS name, pg_backend_pid() AS pid`,
+    } = await db.execute<{ name: string }>(
+      sql`SELECT current_schema() AS name`,
     );
     assert(session);
 
@@ -170,11 +171,7 @@ it.each(['assignment', 'rotation'])('waits for concurrent removal before validat
             })
           : owner('PATCH', url, { version: 1, assigneeId: memberId });
 
-        await vi.waitFor(async () => {
-          const waiting = await tx.execute(sql`SELECT 1
-            WHERE pg_backend_pid() = ANY(pg_blocking_pids(${session.pid}))`);
-          expect(waiting.rowCount).toBe(1);
-        });
+        await waitForBlockedRequest(tx);
 
         return { pending };
       });

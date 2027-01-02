@@ -1,3 +1,4 @@
+import { waitForBlockedRequest } from './fixtures/request-lock.js';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createFamilyResponseSchema, familyMemberSummarySchema, familyTaskSchema } from '@dayweave/contracts';
@@ -122,8 +123,8 @@ it('waits for departure and clears both directions without unassigning the remai
     expect((await owner('PATCH', url, request)).statusCode).toBe(200);
     const reverse = tasks + '/' + second.taskId + '/handoff';
     expect((await other('PATCH', reverse, { ...request, recipientId: memberId })).statusCode).toBe(200);
-    const [reader] = (await db.execute<{ name: string; pid: number }>(
-      sql`SELECT current_schema() AS name, pg_backend_pid() AS pid`,
+    const [reader] = (await db.execute<{ name: string }>(
+      sql`SELECT current_schema() AS name`,
     )).rows;
     assert(reader);
 
@@ -133,11 +134,7 @@ it('waits for departure and clears both directions without unassigning the remai
         await new DrizzleMembersRepository(tx).markRemoved(familyId, request.recipientId);
         const pending = other('PATCH', url, { action: 'accept', version: 2 });
 
-        await vi.waitFor(async () => {
-          const waiting = await tx.execute(sql`SELECT 1
-            WHERE pg_backend_pid() = ANY(pg_blocking_pids(${reader.pid}))`);
-          expect(waiting.rowCount).toBe(1);
-        });
+        await waitForBlockedRequest(tx);
 
         return { pending };
       });

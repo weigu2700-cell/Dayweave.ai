@@ -1,3 +1,4 @@
+import { waitForBlockedRequest } from './fixtures/request-lock.js';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createFamilyResponseSchema, familyMemberSummarySchema } from '@dayweave/contracts';
@@ -157,8 +158,8 @@ it('rechecks the plan version after waiting on a concurrent edit before granting
   withFamilyHttp(async (fixture) => {
     const { db, owner, other } = fixture;
     const { request } = await setup(fixture);
-    const [reader] = (await db.execute<{ name: string; pid: number }>(
-      sql`SELECT current_schema() AS name, pg_backend_pid() AS pid`,
+    const [reader] = (await db.execute<{ name: string }>(
+      sql`SELECT current_schema() AS name`,
     )).rows;
     assert(reader);
 
@@ -168,10 +169,7 @@ it('rechecks the plan version after waiting on a concurrent edit before granting
         await tx.execute(sql`UPDATE personal_plans SET version = version + 1`);
         const pending = owner('PATCH', url, request);
 
-        await vi.waitFor(async () => {
-          const blocked = await tx.execute(sql`SELECT 1 WHERE pg_backend_pid() = ANY(pg_blocking_pids(${reader.pid}))`);
-          expect(blocked.rowCount).toBe(1);
-        });
+        await waitForBlockedRequest(tx);
 
         return { pending };
       });

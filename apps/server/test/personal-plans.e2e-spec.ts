@@ -1,3 +1,4 @@
+import { waitForBlockedRequest } from './fixtures/request-lock.js';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
@@ -126,8 +127,8 @@ it('restores once with completion intact and denies expired or foreign trash', (
     expect((await owner('GET', trash)).json()).toEqual([]);
     expect((await owner('GET', url)).json()).toEqual([{ ...draft, completed: true, version: 4, trashedAt: null }]);
     expect((await owner('PATCH', target, { version: 4, trashed: true })).statusCode).toBe(200);
-    const [reader] = (await db.execute<{ name: string; pid: number }>(
-      sql`SELECT current_schema() AS name, pg_backend_pid() AS pid`,
+    const [reader] = (await db.execute<{ name: string }>(
+      sql`SELECT current_schema() AS name`,
     )).rows;
     assert(reader);
 
@@ -140,10 +141,7 @@ it('restores once with completion intact and denies expired or foreign trash', (
         await tx.execute(sql`SELECT version FROM personal_plans FOR UPDATE`);
         const pending = owner('PATCH', target, { version: 5, trashed: false });
 
-        await vi.waitFor(async () => {
-          const blocked = await tx.execute(sql`SELECT 1 WHERE pg_backend_pid() = ANY(pg_blocking_pids(${reader.pid}))`);
-          expect(blocked.rowCount).toBe(1);
-        });
+        await waitForBlockedRequest(tx);
 
         const remaining = sql`extract(epoch from (trashed_at + interval '720 hours' - clock_timestamp()))`;
         const result = await tx.execute(sql`SELECT 1 FROM personal_plans WHERE ${remaining} > 0`);

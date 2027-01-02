@@ -1,3 +1,4 @@
+import { waitForBlockedRequest } from './fixtures/request-lock.js';
 import assert from 'node:assert/strict';
 import { createFamilyResponseSchema, familyTaskSchema, trashedTaskSchema } from '@dayweave/contracts';
 import { sql } from 'drizzle-orm';
@@ -85,8 +86,8 @@ it('serializes simultaneous restores on separate database connections', () =>
     const move = tasks + '/' + task.taskId + '/trash';
     await owner('PATCH', move, { version: 1, trashed: true });
     const restore = { version: 2, trashed: false };
-    const [session] = (await db.execute<{ name: string; pid: number }>(
-      sql`SELECT current_schema() AS name, pg_backend_pid() AS pid`,
+    const [session] = (await db.execute<{ name: string }>(
+      sql`SELECT current_schema() AS name`,
     )).rows;
     assert(session);
 
@@ -97,11 +98,7 @@ it('serializes simultaneous restores on separate database connections', () =>
         expect(first).toMatchObject({ taskId: task.taskId, version: 3 });
         const pending = owner('PATCH', move, restore);
 
-        await vi.waitFor(async () => {
-          const waiting = await tx.execute(sql`SELECT 1
-            WHERE pg_backend_pid() = ANY(pg_blocking_pids(${session.pid}))`);
-          expect(waiting.rowCount).toBe(1);
-        });
+        await waitForBlockedRequest(tx);
 
         return { pending };
       });

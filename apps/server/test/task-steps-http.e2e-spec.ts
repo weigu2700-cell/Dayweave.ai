@@ -1,3 +1,4 @@
+import { waitForBlockedRequest } from './fixtures/request-lock.js';
 import assert from 'node:assert/strict';
 import {
   createFamilyResponseSchema,
@@ -251,8 +252,8 @@ it.each(['toggle', 'rename', 'reorder', 'remove'])('preserves step identity and 
     const edit = action === 'remove'
       ? { ...fields, steps: [renamed[1]], removedSteps: [{ stepId: oats.stepId, done: false }] }
       : { ...fields, steps: renamed };
-    const { rows: [reader] } = await db.execute<{ name: string; pid: number }>(
-      sql`SELECT current_schema() AS name, pg_backend_pid() AS pid`,
+    const { rows: [reader] } = await db.execute<{ name: string }>(
+      sql`SELECT current_schema() AS name`,
     );
     assert(reader);
 
@@ -272,11 +273,7 @@ it.each(['toggle', 'rename', 'reorder', 'remove'])('preserves step identity and 
           ? owner('PATCH', target, edit)
           : owner('PATCH', target + '/steps/' + milk.stepId, { done: true }));
 
-        await vi.waitFor(async () => {
-          const blocked = await tx.execute(sql`SELECT 1
-            WHERE pg_backend_pid() = ANY(pg_blocking_pids(${reader.pid}))`);
-          expect(blocked.rowCount).toBe(1);
-        });
+        await waitForBlockedRequest(tx);
 
         return { pending };
       });

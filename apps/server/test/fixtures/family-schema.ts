@@ -4,7 +4,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { withMigrationDatabase } from '../../src/database/migrate.js';
 
-export function withFamilySchema(run: (db: NodePgDatabase) => Promise<void>) {
+export function withFamilySchema(run: (db: NodePgDatabase, schema: string) => Promise<void>) {
   return withMigrationDatabase('test', async (db) => {
     const schema = `family_test_${randomUUID()}`;
     const id = sql.identifier(schema);
@@ -16,7 +16,7 @@ export function withFamilySchema(run: (db: NodePgDatabase) => Promise<void>) {
         migrationsFolder: './drizzle',
         migrationsSchema: schema,
       });
-      await run(db);
+      await run(db, schema);
     } finally {
       await db.execute(sql`DROP SCHEMA ${id} CASCADE`);
     }
