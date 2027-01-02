@@ -329,6 +329,7 @@
   "expiredSlot": "这段时间已被占用，请重新查找。",
   "noSlot": "所选日期的 8–20 点没有可建议的半小时空档。",
   "slotDraft": "预填草稿",
+  "calendarMonth": "月视图",
   "calendarWeek": "周视图",
   "calendarMembers": "成员视图",
   "calendar": "家庭日历",

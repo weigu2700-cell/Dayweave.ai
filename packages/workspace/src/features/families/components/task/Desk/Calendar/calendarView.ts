@@ -1,6 +1,7 @@
 import { formatCalendarDay } from "@dayweave/i18n/calendar";
 import type { Item, Person } from "../types";
 import { minutes, weekOf } from "./layout.ts";
+import { monthDays } from "./month.ts";
 
 const colors = ["purple", "green", "amber", "blue", "rose"].map((tone) => `var(--calendar-${tone})`);
 
@@ -13,15 +14,16 @@ type CalendarInput = {
   people: Person[];
   date: string;
   members: boolean;
+  month?: boolean;
   hidden: string[];
   locale: string;
   unassigned: string;
 };
 
 export function calendarView({
-  items, people, date, members, hidden, locale, unassigned,
+  items, people, date, members, month, hidden, locale, unassigned,
 }: CalendarInput) {
-  const dates = members ? [date] : weekOf(date);
+  const dates = month ? monthDays(date) : members ? [date] : weekOf(date);
   const tasks = items.filter(
     (item) => item.date && dates.includes(item.date) && !item.completed,
   );
@@ -48,7 +50,19 @@ export function calendarView({
   const excluded = shown.length ? hidden : [];
   const selected = active.map((p) => p.id);
   const visible = tasks.filter((task) => selected.includes(ownerId(task)));
-  const columns = members
+
+  function dayEntries(day: string) {
+    const entries = visible.filter((task) => task.date === day);
+
+    if (month) {
+      // 全天排在钟点之前，相同时间保留原列表顺序。
+      entries.sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
+    }
+
+    return entries;
+  }
+
+  const columns = members && !month
     ? active.map((p) => ({
         key: p.id,
         label: p.name,
@@ -60,7 +74,7 @@ export function calendarView({
           formatCalendarDay(day, locale, "weekday") +
           " " +
           Number(day.slice(-2)),
-        entries: visible.filter((task) => task.date === day),
+        entries: dayEntries(day),
       }));
   const times = visible.flatMap((task) =>
     task.time ? [minutes(task.time), minutes(task.endTime || task.time)] : [],

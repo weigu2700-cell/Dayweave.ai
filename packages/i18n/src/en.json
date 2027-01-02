@@ -329,6 +329,7 @@
   "expiredSlot": "This time is now taken. Search again.",
   "noSlot": "No available half-hour between 08:00 and 20:00 on this day.",
   "slotDraft": "Use in draft",
+  "calendarMonth": "Month",
   "calendarWeek": "Week",
   "calendarMembers": "By member",
   "calendar": "Family calendar",
