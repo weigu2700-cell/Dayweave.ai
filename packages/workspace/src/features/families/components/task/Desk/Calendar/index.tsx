@@ -2,7 +2,7 @@ import { shiftDay } from "@dayweave/core/days";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useText } from "@/lib/i18n";
-import { formatCalendarDay } from "@/lib/i18n/calendarDay";
+import { formatCalendarDay } from "@dayweave/i18n/calendar";
 import type { Item, Person } from "../types";
 import { clock, openSlots } from "./layout";
 import { calendarView, ownerId } from "./calendarView";

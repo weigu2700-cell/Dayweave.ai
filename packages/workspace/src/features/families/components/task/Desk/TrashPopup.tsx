@@ -1,4 +1,4 @@
-import { needsFamilyAccessCheck } from "../../../api/access";
+import { needsFamilyAccessCheck } from "@dayweave/api-client/access";
 import type { Message } from "@/lib/i18n/messages";
 import { useText } from "@/lib/i18n";
 import { Dialog } from "@base-ui/react/dialog";

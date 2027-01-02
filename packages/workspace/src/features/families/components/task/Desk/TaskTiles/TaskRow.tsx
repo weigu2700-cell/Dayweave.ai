@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { TaskOverlapIndex } from "@dayweave/contracts/task-overlap";
-import { formatCalendarDay } from "@/lib/i18n/calendarDay";
+import { formatCalendarDay } from "@dayweave/i18n/calendar";
 import { useText } from "@/lib/i18n";
 import { Tick } from "@dayweave/ui/web/tick";
 import { ArrowRightLeft, Repeat2, TriangleAlert } from "lucide-react";

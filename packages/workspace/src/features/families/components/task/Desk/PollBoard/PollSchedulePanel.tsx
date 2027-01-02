@@ -6,7 +6,7 @@ import { winningDates, type FamilyPoll, type PollSchedule } from "@dayweave/cont
 import { CategoryIcon } from "@dayweave/ui/web/category-icon";
 import { control, TaskField, TaskInput } from "@dayweave/ui/web/task-fields";
 import { CalendarPlus, ChevronDown, UsersRound } from "lucide-react";
-import { formatCalendarDay } from "@/lib/i18n/calendarDay";
+import { formatCalendarDay } from "@dayweave/i18n/calendar";
 import { useText } from "@/lib/i18n";
 import { taskLabels } from "../shared/labels";
 import motion from "../shared/motion.module.css";

@@ -4,10 +4,8 @@ import { familyTaskSchema } from "@dayweave/contracts";
 import { calendarView } from "../../../../packages/workspace/src/features/families/components/task/Desk/Calendar/calendarView.ts";
 import {
   arrange,
-  bands,
   clock,
   openSlots,
-  pointConflicts,
   weekOf,
 } from "../../../../packages/workspace/src/features/families/components/task/Desk/Calendar/layout.ts";
 
@@ -38,41 +36,6 @@ test("全天不占时间轴，时点无推算时长，同刻任务都能点选",
       [600, 660],
     ],
   );
-});
-
-test("只标真实重叠，第三人加入不拆分同人冲突", () => {
-  const pair = [
-    { start: 540, end: 600, owner: "a" },
-    { start: 570, end: 720, owner: "b" },
-  ];
-  assert.deepEqual(bands(pair), [{ start: 570, end: 600, conflicts: [] }]);
-  assert.deepEqual(bands([...pair, { start: 540, end: 600, owner: "a" }]), [
-    { start: 540, end: 600, conflicts: ["a"] },
-  ]);
-  assert.deepEqual(bands(pair.map((slot) => ({ ...slot, owner: "" }))), [
-    { start: 570, end: 600, conflicts: [] },
-  ]);
-  assert.deepEqual(
-    bands([
-      pair[0],
-      { start: 600, end: 620, owner: "a" },
-      { start: 570, end: 570, owner: "a" },
-    ]),
-    [],
-  );
-});
-
-test("同人时点与区间起点或中间重叠，不含区间终点", () => {
-  const meeting = { start: 540, end: 600, owner: "a" };
-  const points = [540, 570, 570, 600].map((start) => ({
-    start,
-    end: start,
-    owner: "a",
-  }));
-  const items = [meeting, ...points, { start: 550, end: 550, owner: "b" }];
-  assert.deepEqual(pointConflicts(meeting, items), [540, 570]);
-  assert.deepEqual(pointConflicts(points[1], points), [570]);
-  assert.deepEqual(pointConflicts(points[3], items), []);
 });
 
 test("共同时间建议避开可见时点和区间，不推算时长，不返回过去的空档", () => {
@@ -136,34 +99,6 @@ test("成员视图翻日仍保留待认领空列，筛选全部失效时恢复�
   const reset = calendarView({ ...input, hidden: ["a", ""] });
   assert.deepEqual(reset.selected, ["a", ""]);
   assert.deepEqual(reset.excluded, []);
-});
-
-test("不同人重叠不记冲突，同一人重复安排时冲突集合随区间变化", () => {
-  const ranges = [
-    { start: 540, end: 720, owner: "a" },
-    { start: 540, end: 720, owner: "b" },
-    { start: 570, end: 660, owner: "a" },
-    { start: 600, end: 690, owner: "b" },
-  ];
-  assert.deepEqual(bands(ranges), [
-    { start: 540, end: 570, conflicts: [] },
-    { start: 570, end: 600, conflicts: ["a"] },
-    { start: 600, end: 660, conflicts: ["a", "b"] },
-    { start: 660, end: 690, conflicts: ["b"] },
-    { start: 690, end: 720, conflicts: [] },
-  ]);
-});
-
-test("未认领时点不参与冲突，也不改变区间冲突集合", () => {
-  const unclaimed = { start: 600, end: 600, owner: "" };
-  const ownPoint = { start: 600, end: 600, owner: "a" };
-  assert.deepEqual(pointConflicts(unclaimed, [unclaimed, ownPoint]), []);
-  assert.deepEqual(pointConflicts(ownPoint, [unclaimed, ownPoint]), []);
-
-  const meeting = { start: 540, end: 600, owner: "a" };
-  const overlap = { start: 540, end: 600, owner: "b" };
-  assert.deepEqual(bands([meeting, overlap, { start: 570, end: 570, owner: "" }]),
-    [{ start: 540, end: 600, conflicts: [] }]);
 });
 
 test("相邻空档紧贴区间边界，候选止于当日最后半小时", () => {

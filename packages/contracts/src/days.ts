@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-export { isOverdue, shiftDay } from "@dayweave/core/days";
 export const calendarDate = z.iso
   .date()
   .refine((day) => !day.startsWith("0000"));
