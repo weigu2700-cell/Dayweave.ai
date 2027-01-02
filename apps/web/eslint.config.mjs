@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
@@ -29,7 +30,7 @@ const familyHooks = "src/features/families/hooks";
 const personal = "src/features/personal";
 const personalViews = `${personal}/components`;
 const zones = [
-  { target: "src/app", from: personal, except: ["index.tsx"] },
+  { target: "../../apps/web/src/app", from: personal, except: ["index.tsx"] },
   { target: `${personal}/api`, from: personal, except: ["api"] },
   { target: `${personal}/utils`, from: personal, except: ["utils"] },
   { target: `${personal}/hooks`, from: personal, except: ["api", "hooks", "utils"] },
@@ -57,8 +58,8 @@ const zones = [
     from: desk,
     except: [name, "shared", "types.ts"],
   })),
-  { target: ["src/lib", "src/config", "src/components"], from: ["src/app", "src/features"] },
-  { target: "src/features", from: "src/app" },
+  { target: ["src/lib", "src/config", "src/components"], from: ["../../apps/web/src/app", "src/features"] },
+  { target: "src/features", from: "../../apps/web/src/app" },
   ...Object.entries(domains).map(([name, allowed]) => ({
     target: `src/features/${name}`,
     from: "src/features",
@@ -66,13 +67,20 @@ const zones = [
   })),
 ];
 
+const workspaceRoot = resolve(import.meta.dirname, "../../packages/workspace");
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
+    settings: {
+      next: { rootDir: import.meta.dirname },
+      "import/resolver": { typescript: { project: resolve(import.meta.dirname, "tsconfig.json") } },
+    },
+  },
+  {
     files: ["src/**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
     rules: {
-      "import/no-restricted-paths": ["error", { basePath: import.meta.dirname, zones }],
+      "import/no-restricted-paths": ["error", { basePath: workspaceRoot, zones }],
     },
   },
   {

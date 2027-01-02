@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ApiError, request } from "../../src/lib/api/client.ts";
+import { ApiError, request } from "../../../../packages/workspace/src/lib/api/client.ts";
 
 test("只识别公开的冲突码，旧版空响应和无效正文仍保留 HTTP 状态", async (t) => {
   const code = "NOTE_VERSION_CONFLICT";

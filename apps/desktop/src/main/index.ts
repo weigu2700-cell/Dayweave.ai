@@ -1,5 +1,11 @@
-import { app, BrowserWindow, session } from "electron";
-import { join } from "node:path";
+import { app, BrowserWindow, protocol, session } from "electron";
+import { appOrigin, devOrigin, handle } from "./protocol";
+
+const dev = import.meta.env.DEV && process.env.ELECTRON_RENDERER_URL === devOrigin;
+protocol.registerSchemesAsPrivileged([{
+  scheme: "dayweave",
+  privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
+}]);
 
 function openWindow() {
   const window = new BrowserWindow({
@@ -12,14 +18,12 @@ function openWindow() {
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", (event) => event.preventDefault());
 
-  if (import.meta.env.DEV && process.env.ELECTRON_RENDERER_URL === "http://127.0.0.1:5173") {
-    return window.loadURL(process.env.ELECTRON_RENDERER_URL);
-  }
-
-  return window.loadFile(join(__dirname, "../renderer/index.html"));
+  window.webContents.on("will-redirect", (event) => event.preventDefault());
+  return window.loadURL(dev ? devOrigin : appOrigin + "/");
 }
 
 app.whenReady().then(async () => {
+  protocol.handle("dayweave", (request) => handle(request, dev));
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, respond) => respond(false));
 

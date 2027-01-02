@@ -8,4 +8,6 @@
 
 首次启动或测试需下载对应平台的 Electron 二进制。electron-vite 负责主进程构建和 React 热更新。当前没有原生接口需求，未配置 preload，构建时相应提示属预期。
 
-从 `src/main/index.ts` 查看窗口生命周期，从 `src/renderer/index.html` → `src/renderer/src/main.tsx` → `App.tsx` 查看界面。页面复用 @dayweave/ui，尚未接入登录和业务数据。
+从 `src/main/index.ts` 查看窗口生命周期，从 `src/renderer/index.html` → `src/renderer/src/main.tsx` → `App.tsx` 查看界面。业务页面、会话、设置和样式统一由[共享工作区](../../packages/workspace/README.md)提供。
+
+使用本机服务前按 Web 相同流程启动数据库和后端。无需启动 Next.js。生产窗口从 dayweave://app/ 加载构建资源，开发窗口使用固定的 127.0.0.1:5173。两者均通过主进程将 API 请求转到 127.0.0.1:4000，不读取 Web 浏览器的登录凭据。桌面测试使用独立用户目录，模拟出站 HTTP 响应。

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { familyMemberSummarySchema, familySummarySchema, taskDraftSchema } from "@dayweave/contracts";
 import { avatarInitial, categoryColors, categoryNames, createMemberLabel, roleLabels } from "@dayweave/ui";
-import { createFamilyLabel } from "../../src/features/families/utils/familyLabels.ts";
+import { createFamilyLabel } from "../../../../packages/workspace/src/features/families/utils/familyLabels.ts";
 
 test("共享头像保留完整码点，每个记事分类都有名称和颜色", () => {
   assert.equal(avatarInitial("  𠮷田"), "𠮷");

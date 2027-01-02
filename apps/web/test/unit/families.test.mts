@@ -1,9 +1,9 @@
-import { needsFamilyAccessCheck } from "../../src/features/families/api/access.ts";
-import { ApiError } from "../../src/lib/api/client.ts";
+import { needsFamilyAccessCheck } from "../../../../packages/workspace/src/features/families/api/access.ts";
+import { ApiError } from "../../../../packages/workspace/src/lib/api/client.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
-import { createFamily, overview } from "../../src/features/families/api/families.ts";
+import { createFamily, overview } from "../../../../packages/workspace/src/features/families/api/families.ts";
 
 const family = {
   familyId: randomUUID(),

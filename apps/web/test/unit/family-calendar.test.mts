@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { arrange, bands, openSlots, pointConflicts, weekOf } from "../../src/features/families/components/task/Desk/Calendar/layout.ts";
+import { arrange, bands, openSlots, pointConflicts, weekOf } from "../../../../packages/workspace/src/features/families/components/task/Desk/Calendar/layout.ts";
 
 test("家庭周视图周一开始，跨年保持自然日", () => {
   assert.deepEqual(weekOf("2027-01-03"), [

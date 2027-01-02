@@ -1,8 +1,7 @@
-import { LanguageProvider } from "@/lib/i18n";
+import { WorkspaceRoot } from "@dayweave/workspace";
 import type { Metadata } from "next";
-import { DesktopOnly } from "@/components/DesktopOnly";
-import { SessionProvider } from "@/features/auth/session/SessionProvider";
-import "./globals.css";
+import { SessionRoot } from "../SessionRoot";
+import "@dayweave/workspace/styles.css";
 
 export const metadata: Metadata = {
   title: "DayWeave.ai",
@@ -12,9 +11,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="zh-CN">
       <body>
-        <LanguageProvider>
-          <DesktopOnly><SessionProvider>{children}</SessionProvider></DesktopOnly>
-        </LanguageProvider>
+        <WorkspaceRoot>
+          <SessionRoot>{children}</SessionRoot>
+        </WorkspaceRoot>
       </body>
     </html>
   );

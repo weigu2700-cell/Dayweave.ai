@@ -6,7 +6,7 @@
     "dev": "next dev --port 3000",
     "build": "next build",
     "start": "next start --port 3000",
-    "lint": "eslint",
+    "lint": "eslint && cd ../../packages/workspace && eslint --config ../../apps/web/eslint.config.mjs src",
     "test": "node --test test/unit/*.test.mts",
     "test:browser": "playwright test --config test/playwright.config.ts",
     "test:preview": "playwright test --config test/playwright.preview.config.ts",
@@ -24,7 +24,8 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-i18next": "18.0.5",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@dayweave/workspace": "workspace:*"
   },
   "devDependencies": {
     "@playwright/test": "1.62.1",

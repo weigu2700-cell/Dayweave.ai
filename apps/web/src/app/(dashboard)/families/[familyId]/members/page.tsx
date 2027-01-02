@@ -1,5 +1,1 @@
-import { FamilyMembers } from "@/features/families/pages/FamilyMembers";
-
-export default function FamilyMembersPage() {
-  return <FamilyMembers />;
-}
+export { FamilyMembers as default } from "@dayweave/workspace";

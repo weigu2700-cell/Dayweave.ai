@@ -68,7 +68,7 @@ test("入口要有实现，页面私有组件及 Hook 各归其位", () => {
 });
 
 test("Web 功能目录和组合组件提供可直接阅读的入口", () => {
-  const files = new Set(readdirSync("src", { recursive: true, encoding: "utf8" }).map((p) => p.replaceAll("\\", "/")));
+  const files = new Set(readdirSync("../../packages/workspace/src", { recursive: true, encoding: "utf8" }).map((p) => p.replaceAll("\\", "/")));
 
   assert.ok(files.has("lib/api/client.ts"));
 
@@ -90,7 +90,7 @@ test("Web 功能目录和组合组件提供可直接阅读的入口", () => {
     }
 
     if (path.endsWith("/index.tsx")) {
-      assert.ok(hasEntry(readFileSync("src/" + path, "utf8")), path);
+      assert.ok(hasEntry(readFileSync("../../packages/workspace/src/" + path, "utf8")), path);
     }
 
     if (/\.tsx?$/.test(path)) {

@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'" />
+    <!-- 仅允许 Vite React 开发热更新的固定引导脚本。生产窗口另有更严格的响应头。 -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Z2/iFzh9VMlVkEOar1f/oSHWwQk3ve1qk/C2WdsC4Xk='; connect-src 'self' dayweave://app ws://127.0.0.1:5173; frame-src 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'" />
     <title>DayWeave.ai</title>
   </head>
   <body>
