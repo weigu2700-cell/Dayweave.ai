@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { familyTaskSchema } from "@dayweave/contracts";
 import { calendarView } from "../../../../packages/workspace/src/features/families/components/task/Desk/Calendar/calendarView.ts";
+import { monthDays, moveMonth } from "../../../../packages/workspace/src/features/families/components/task/Desk/Calendar/month.ts";
 import {
   arrange,
   clock,
@@ -115,4 +116,24 @@ test("clock 按 24 小时补零，覆盖午夜与晚间时刻", () => {
   assert.equal(clock(600), "10:00");
   assert.equal(clock(1170), "19:30");
   assert.equal(clock(1199), "19:59");
+});
+
+test("月历只列本月，跨月保留日期并截到月末，年份不可越界", () => {
+  const feb = monthDays("2024-02-19");
+  assert.deepEqual([feb[0], feb.at(-1), feb.length], ["2024-02-01", "2024-02-29", 29]);
+  assert.equal(moveMonth("2024-01-31", 1), "2024-02-29");
+  assert.equal(moveMonth("2025-03-31", -1), "2025-02-28");
+  assert.equal(moveMonth("2026-12-30", 1), "2027-01-30");
+  assert.equal(moveMonth("0001-01-01", -1), null);
+  assert.equal(moveMonth("9999-12-31", 1), null);
+});
+
+test("月视图从成员视图切入也按日分列，全天优先且同钟点顺序稳定", () => {
+  const date = "2024-02-29";
+  const items = [task(date, "17:00"), task(date), task(date, "09:00"), task(date, "09:00")];
+  const view = calendarView({
+    items, people: [], date, members: true, month: true, hidden: [], locale: "zh-CN", unassigned: "待认领",
+  });
+  assert.equal(view.columns.length, 29);
+  assert.deepEqual(view.columns[28].entries, [items[1], items[2], items[3], items[0]]);
 });

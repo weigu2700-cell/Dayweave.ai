@@ -53,6 +53,7 @@ test("从周历预填开始结束时间，指定家人后每周各存一次", as
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await button("2027-01-06").click();
   await button("找共同空档").click();
+  await button("周视图").click();
   await button("08:00–08:30 · 预填草稿").click();
   await page.getByLabel("记事标题").fill("晨间散步");
   await page.getByLabel("负责人", { exact: true }).selectOption({ label: "外婆" });
@@ -74,4 +75,29 @@ test("从首页显式定位到周历时切回周视图", async ({ page }) => {
   await button("家庭首页").click();
   await button("定位到周历").click();
   await expect(button("周视图")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("月历按成员折叠未完成日程，跨年翻月后用键盘进入当天", async ({ page }) => {
+  const calendar = page.getByRole("region", { name: "家庭日历" });
+  const button = (name: string) => calendar.getByRole("button", { name, exact: true });
+  const day = (date: string) => calendar.locator(`[data-date="${date}"]`);
+  await button("月视图").click();
+  const today = day("2026-12-30");
+  await expect(today).toContainText(/收阳台上的衣服.*阿满的手工课.*\+\s*6/);
+  await expect(today).not.toContainText("项目讨论");
+  await button("外婆").click();
+  await expect(today).not.toContainText("收阳台上的衣服");
+  await expect(today).toContainText(/\+\s*5/);
+  await button("下个月").click();
+  await expect(day("2027-01-02")).toContainText("去湖边野餐");
+  await button("上个月").click();
+  await today.press("ArrowRight");
+  await expect(day("2026-12-31")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(day("2027-01-01")).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Enter");
+  await expect(button("成员视图")).toHaveAttribute("aria-pressed", "true");
+  await expect(calendar.getByRole("heading")).toHaveText("2026年12月31日");
+  await expect(button("外婆")).toHaveAttribute("aria-pressed", "false");
 });

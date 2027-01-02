@@ -1,6 +1,8 @@
 import { shiftDay } from "@dayweave/core/days";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { MonthGrid } from "./MonthGrid";
+import { moveMonth } from "./month";
+import { useEffect, useState, useRef } from "react";
 import { useText } from "@/lib/i18n";
 import { formatCalendarDay } from "@dayweave/i18n/calendar";
 import type { Item, Person } from "../types";
@@ -38,6 +40,8 @@ export function FamilyCalendar({
   disabled,
 }: Props) {
   const { t, locale } = useText();
+  const [month, setMonth] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -50,7 +54,7 @@ export function FamilyCalendar({
     start: number;
   }>();
   const { sameDay, owners, selected, excluded, visible, columns, first, hours } =
-    calendarView({ items, people, date, members, hidden, locale, unassigned: t("unassigned") });
+    calendarView({ month, items, people, date, members, hidden, locale, unassigned: t("unassigned") });
   const earliest =
     date === today ? now.getHours() * 60 + now.getMinutes() + 1 : 480;
   const preview =
@@ -61,8 +65,8 @@ export function FamilyCalendar({
       ? suggestion.start
       : undefined;
   const position = (now.getHours() - first) * 60 + now.getMinutes();
-  const previous = shiftDay(date, members ? -1 : -7);
-  const next = shiftDay(date, members ? 1 : 7);
+  const previous = month ? moveMonth(date, -1) : shiftDay(date, members ? -1 : -7);
+  const next = month ? moveMonth(date, 1) : shiftDay(date, members ? 1 : 7);
 
   function propose(confirm = false) {
     const instant = new Date();
@@ -107,17 +111,20 @@ export function FamilyCalendar({
       className="col-start-3 col-end-[-1] flex min-h-0 flex-1 flex-col bg-white text-sm"
     >
       <header className="flex flex-wrap items-center gap-2 px-5 pt-5">
-        <h2 className="mr-2">{formatCalendarDay(date, locale, "fullDate")}</h2>
+        <h2 ref={heading} tabIndex={-1} aria-live="polite" className="mr-2">
+          {month ? new Date(date).toLocaleDateString(locale, { year: "numeric", month: "long", timeZone: "UTC" })
+            : formatCalendarDay(date, locale, "fullDate")}
+        </h2>
         <button
           disabled={!previous}
-          aria-label={previous ?? undefined}
+          aria-label={month ? t("prevMonth") : previous ?? undefined}
           onClick={() => previous && select(previous)}
         >
           <ChevronLeft size={18} />
         </button>
         <button
           disabled={!next}
-          aria-label={next ?? undefined}
+          aria-label={month ? t("nextMonth") : next ?? undefined}
           onClick={() => next && select(next)}
         >
           <ChevronRight size={18} />
@@ -128,29 +135,37 @@ export function FamilyCalendar({
         >
           {t("today")}
         </button>
-        <button
+        {!month && <button
           disabled={date < today || disabled}
           onClick={() => propose()}
           className="ml-auto px-2 py-1 text-indigo-700"
         >
           {preview === undefined ? t("findSlot") : t("anotherSlot")}
-        </button>
-        <button
+        </button>}
+        {!month && <button
           className="bg-indigo-600 px-3 py-1 text-white"
           disabled={disabled}
           onClick={() => add(date)}
         >
           {t("calendarAdd")}
-        </button>
-        <div className="flex rounded-lg bg-slate-100 p-1">
-          {[false, true].map((mode) => (
+        </button>}
+        <div className={`flex rounded-lg bg-slate-100 p-1 ${month ? "ml-auto" : ""}`}>
+          {(["calendarWeek", "calendarMonth", "calendarMembers"] as const).map((mode) => (
             <button
-              key={String(mode)}
+              key={mode}
               className="px-3 py-1 aria-pressed:bg-white aria-pressed:shadow-sm"
-              aria-pressed={members === mode}
-              onClick={() => setMembers(mode)}
+              aria-pressed={mode === (month ? "calendarMonth" : members ? "calendarMembers" : "calendarWeek")}
+              onClick={() => {
+                setMonth(mode === "calendarMonth");
+
+                if (mode === "calendarMonth") {
+                  setSuggestion(undefined);
+                } else {
+                  setMembers(mode === "calendarMembers");
+                }
+              }}
             >
-              {mode ? t("calendarMembers") : t("calendarWeek")}
+              {t(mode)}
             </button>
           ))}
         </div>
@@ -204,7 +219,15 @@ export function FamilyCalendar({
           </button>
         ))}
       </div>
-      <div
+      {month ? (
+        <MonthGrid columns={columns} owners={owners} date={date} today={today} select={select}
+          open={(day) => {
+            select(day);
+            setMonth(false);
+            setMembers(true);
+            heading.current?.focus();
+          }} />
+      ) : <div
         className="grid flex-1 content-start overflow-auto scroll-pt-12 scroll-pl-[58px] border-t border-slate-100"
         style={{
           gridTemplateColumns: `58px repeat(${columns.length}, minmax(110px, 1fr))`,
@@ -286,7 +309,7 @@ export function FamilyCalendar({
             />
           </div>
         ))}
-      </div>
+      </div>}
     </section>
   );
 }
