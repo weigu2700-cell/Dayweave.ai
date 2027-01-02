@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api/client";
 import { memberApi } from "../../members/api/members";
 import { noteApi } from "../api/note";
 import { usePageActivity } from "@/lib/hooks/usePageActivity";
+import { useInbox } from "./useInbox";
 import { usePolls } from "./usePolls";
 import { taskApi } from "../api/tasks";
 
@@ -21,6 +22,8 @@ export function useDeskSync(
   const [latest, setLatest] = useState<FamilyNote>();
   const [stale, setStale] = useState(false);
 
+  const inbox = useInbox(token, family.familyId, deny);
+  const syncInbox = useEffectEvent(() => inbox.retry());
   const votes = usePolls(token, family.familyId, deny);
   const syncPolls = useEffectEvent((signal: AbortSignal) => votes.refresh(signal));
   const refreshNow = useRef<((tasksOnly?: boolean) => void) | null>(null);
@@ -94,6 +97,8 @@ export function useDeskSync(
         // 返回前台时重新核权。较早的轮次仍可报告失权，但不能回填数据。
         const id = ++generation;
 
+        void syncInbox();
+
         if (!tasksOnly) {
           void syncPolls(signal);
         }
@@ -102,6 +107,7 @@ export function useDeskSync(
       }
     }
 
+    void syncInbox();
     void syncPolls(signal);
     refreshNow.current = refreshDesk;
     window.addEventListener("offline", () => setStale(true), { signal });
@@ -137,5 +143,5 @@ export function useDeskSync(
     return saved;
   }
 
-  return { members, latest, stale, votes: { ...votes, schedule }, refresh };
+  return { members, latest, stale, inbox: { ...inbox, refreshDesk: refresh }, votes: { ...votes, schedule }, refresh };
 }

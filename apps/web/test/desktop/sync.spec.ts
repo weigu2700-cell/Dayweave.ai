@@ -123,6 +123,22 @@ test("双账号在 Chrome 和 Electron 互建记事，桌面日历显示准确�
     await group.hover();
     await expect(page.getByRole("dialog")).toContainText("09:30–10:00");
     await page.keyboard.press("Escape");
+    // 从桌面端发起交接，Web 阅读后责任不变，接受后原端收到结果。
+    await button(page, "家庭首页").click();
+    await button(page, "编辑记事：桌面练琴").click();
+    await button(page, "请求接手").click();
+    await page.getByLabel("接手人", { exact: true }).selectOption({ label: "小满" });
+    await Promise.all([nextNotification(web), button(page, "发送请求").click()]);
+    await expect(button(web, "消息中心")).toContainText("1");
+    await button(web, "消息中心").click();
+    await button(web, "标为已读").click();
+    await expect(button(web, "消息中心")).not.toContainText("1");
+    await expect(web.getByRole("button", { name: /待协调\s*1/ })).toBeVisible();
+    await button(web, "查看交接").click();
+    await Promise.all([nextNotification(page), button(web, "接手").click()]);
+    await expect(button(page, "消息中心")).toContainText("1");
+    await button(page, "消息中心").click();
+    await expect(page.getByText("小满已接手")).toBeVisible();
     await button(page, "设置").click();
     await button(page, "深色").click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");

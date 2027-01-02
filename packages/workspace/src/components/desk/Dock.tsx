@@ -7,6 +7,7 @@ import styles from "./navigation.module.css";
 
 type Props = {
   active: string;
+  notifications?: ReactNode;
   familyView?: (key: "today" | "calendar") => void;
   all: () => void;
   search: () => void;
@@ -16,7 +17,7 @@ type Props = {
   locked?: boolean;
 };
 
-export function Dock({ active, familyView, all, search, logout, busy, reset, locked }: Props) {
+export function Dock({ notifications, active, familyView, all, search, logout, busy, reset, locked }: Props) {
   const { t } = useText();
 
   return (
@@ -38,6 +39,7 @@ export function Dock({ active, familyView, all, search, logout, busy, reset, loc
       <button aria-label={t("allTasks")} title={t("allTasks")} aria-pressed={active === "all"} disabled={locked} onClick={all}>
         <SquareCheck aria-hidden size={21} />
       </button>
+      {notifications}
       <button aria-label={t("search")} title={t("search")} aria-pressed={active === "search"} disabled={locked} onClick={search}>
         <Search aria-hidden size={20} />
       </button>
