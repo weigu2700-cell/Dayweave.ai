@@ -27,6 +27,7 @@
     "./personal-plans": "./src/personal-plans.ts",
     "./problems": "./src/problems.ts",
     "./notes": "./src/notes.ts",
+    "./notifications": "./src/notifications.ts",
     ".": "./src/index.ts"
   }
 }

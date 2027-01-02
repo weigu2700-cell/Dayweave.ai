@@ -1,3 +1,4 @@
+import { NotificationsRepository } from '../notifications/notifications.repository.js';
 import { Injectable } from '@nestjs/common';
 import { Database } from '../../../database/database.provider.js';
 import { DrizzleUsersRepository } from '../../users/users.repository.js';
@@ -27,6 +28,7 @@ export class DrizzleFamilyUnitOfWork extends FamilyUnitOfWork {
     return this.database.db.transaction((tx) =>
       run({
         polls: new DrizzlePollsRepository(tx),
+        notifications: new NotificationsRepository(tx),
         notes: new DrizzleNotesRepository(tx),
         tasks: new DrizzleTasksRepository(tx),
         users: new DrizzleUsersRepository(tx),

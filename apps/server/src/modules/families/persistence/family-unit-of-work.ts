@@ -1,3 +1,4 @@
+import type { NotificationsRepository } from '../notifications/notifications.repository.js';
 import type {
   FamilyInvitationSummary,
   FamilyMemberSummary,
@@ -149,6 +150,7 @@ export interface FamilyPollsRepository {
 
 export interface FamilyTransaction {
   readonly polls: FamilyPollsRepository;
+  readonly notifications: Pick<NotificationsRepository, 'list' | 'read'>;
   readonly notes: FamilyNotesRepository;
   readonly tasks: FamilyTasksRepository;
   readonly users: UsersRepository;

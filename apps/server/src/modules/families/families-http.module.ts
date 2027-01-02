@@ -1,3 +1,4 @@
+import { NotificationsController } from './notifications/notifications.controller.js';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { SessionsModule } from '../sessions/sessions.module.js';
@@ -19,6 +20,7 @@ import { TaskDraftsService } from './drafts/task-drafts.service.js';
   imports: [ConfigModule, SessionsModule, FamiliesModule],
   controllers: [
     FamiliesController,
+    NotificationsController,
     FamilyNotesController,
     FamilyPollsController,
     FamilyTasksController,

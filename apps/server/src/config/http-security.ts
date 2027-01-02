@@ -48,7 +48,7 @@ function privateMethods(path: string) {
     return ['POST'];
   }
 
-  if (/^\/api\/families\/[^/]+\/polls\/[^/]+$/.test(path)) {
+  if (/^\/api\/families\/[^/]+\/(?:polls\/[^/]+|notifications\/[^/]+\/read)$/.test(path)) {
     return ['PATCH'];
   }
 
@@ -56,7 +56,7 @@ function privateMethods(path: string) {
     return ['GET', 'HEAD', 'PATCH'];
   }
 
-  if (/^\/api\/families\/[^/]+\/(?:tasks\/trash|changes)$/.test(path)) {
+  if (/^\/api\/families\/[^/]+\/(?:tasks\/trash|changes|notifications)$/.test(path)) {
     return ['GET', 'HEAD'];
   }
 
