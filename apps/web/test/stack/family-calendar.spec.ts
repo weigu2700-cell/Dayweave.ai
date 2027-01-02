@@ -37,7 +37,11 @@ test("家庭首页与周历共用区间，保留草稿并可撤销清除结束�
   await button(page, "确认修改").click();
   await button(page, "撤销修改").click();
   await expect(group).toBeVisible();
-  await button(page, "成员视图").click();
+  await button(page, "月视图").click();
+  const day = page.locator('[data-date][aria-current="date"]');
+  await expect(day).toContainText("读书");
+  await expect(day).toContainText("练习听力");
+  await day.click();
   await expect(button(page, "成员视图")).toHaveAttribute(
     "aria-pressed",
     "true",
