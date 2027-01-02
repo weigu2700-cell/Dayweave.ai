@@ -1,138 +1,41 @@
 import assert from 'node:assert/strict';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import {
   taskAssigneeAt,
-  taskDraftKey,
   weeklyDates,
   type CreateTaskRequest,
-  type FamilyTask,
   type WeeklyTimeChange,
   type TaskTrashChange,
 } from '@dayweave/contracts';
 import type { FamilyId, MemberId, UserId } from '@dayweave/contracts/identifiers';
-import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { TaskChange } from '../persistence/family-unit-of-work.js';
 import { familyTasks as tasks } from '../../../database/schema/families.js';
 import { editTaskSteps } from './edit-task-steps.js';
-
-const summary = {
-  taskId: tasks.taskId,
-  version: tasks.version,
-  title: tasks.title,
-  date: tasks.date,
-  time: tasks.time,
-  endTime: tasks.endTime,
-  category: tasks.category,
-  completed: tasks.completed,
-  assigneeId: tasks.assigneeId,
-  handoffTo: tasks.handoffTo,
-  steps: tasks.steps,
-  weekly: tasks.weekly,
-};
-
-// 省略未使用的可选字段，保留旧响应结构。
-function publicTask<T extends { weekly: FamilyTask['weekly']; handoffTo?: MemberId | null; endTime: string | null }>(row: T) {
-  const { weekly, handoffTo, endTime, ...task } = row;
-  return { ...task, ...(endTime && { endTime }), ...(weekly && { weekly }), ...(handoffTo && { handoffTo }) };
-}
+import { byOccurrence, listTasks, publicTask, summary } from './task-queries.js';
+import { replaySubmission, submission } from './task-submission.js';
+import { listTrash, moveTask } from './task-trash.js';
 
 // 旧客户端不传结束时间时保留原值，若与新起点不兼容，要求重新核对。
 function incompatibleStart(change: { time: string | null; endTime?: string | null | undefined }, end: string | null) {
   return change.endTime === undefined && end !== null && (change.time === null || change.time >= end);
 }
 
-function byOccurrence(a: FamilyTask, b: FamilyTask) {
-  return (a.weekly?.index ?? 0) - (b.weekly?.index ?? 0);
-}
-
-function submission(family: FamilyId, user: UserId, draft: CreateTaskRequest) {
-  if (!draft.submissionId) {
-    return;
-  }
-
-  return {
-    submissionKey: createHash('sha256').update([family, user, draft.submissionId].join(':')).digest('hex'),
-    draftDigest: createHash('sha256').update(taskDraftKey(draft)).digest('hex'),
-  };
-}
-
-const expiresAt = sql`${tasks.deletedAt} + interval '720 hours'`;
-
-function visibleTrash(member: MemberId) {
-  return and(
-    sql`${member}::uuid = ANY(${tasks.trashMembers})`,
-    sql`${expiresAt} > clock_timestamp()`,
-  );
-}
-
 export class DrizzleTasksRepository {
   constructor(private readonly db: NodePgDatabase) {}
 
   async list(familyId: FamilyId) {
-    const rows = await this.db
-      .select(summary)
-      .from(tasks)
-      .where(and(eq(tasks.familyId, familyId), isNull(tasks.deletedAt)))
-      .orderBy(desc(tasks.createdAt), sql`(${tasks.weekly}->>'index')::int`, desc(tasks.taskId));
-    return rows.map(publicTask);
+    return listTasks(this.db, familyId);
   }
 
   async trash(familyId: FamilyId, member: MemberId) {
-    const rows = await this.db
-      .select({
-        taskId: tasks.taskId,
-        version: tasks.version,
-        title: tasks.title,
-        date: tasks.date,
-        time: tasks.time,
-        endTime: tasks.endTime,
-        assigneeId: tasks.assigneeId,
-        weekly: tasks.weekly,
-        expiresAt: expiresAt.mapWith((value: string) => new Date(value).toISOString()),
-      })
-      .from(tasks)
-      .where(and(eq(tasks.familyId, familyId), visibleTrash(member)))
-      .orderBy(desc(tasks.deletedAt), desc(tasks.taskId));
-    return rows.map(publicTask);
+    return listTrash(this.db, familyId, member);
   }
 
   async move(familyId: FamilyId, member: MemberId, taskId: string, change: TaskTrashChange) {
-    const target = and(
-      eq(tasks.familyId, familyId),
-      eq(tasks.taskId, taskId),
-      change.trashed ? isNull(tasks.deletedAt) : visibleTrash(member),
-    );
-    const [current] = await this.db
-      .select({ version: tasks.version })
-      .from(tasks)
-      .where(target)
-      .for('update');
-
-    if (!current) {
-      return;
-    }
-
-    if (current.version !== change.version) {
-      return 'conflict';
-    }
-
-    // 快照只记录本次在户身份。等到行锁后重新核对期限，防止排队期间过期。
-    const audience = sql`ARRAY(SELECT id FROM family_members
-      WHERE family_id = ${familyId} AND user_id IS NOT NULL AND removed_at IS NULL)`;
-    const [task] = await this.db
-      .update(tasks)
-      .set({
-        removedSteps: [],
-        handoffTo: null,
-        deletedAt: change.trashed ? sql`clock_timestamp()` : null,
-        trashMembers: change.trashed ? audience : null,
-        version: current.version + 1,
-      })
-      .where(target)
-      .returning(summary);
-    return task && publicTask(task);
+    return moveTask(this.db, familyId, member, taskId, change);
   }
 
   async create(familyId: FamilyId, input: CreateTaskRequest, user: UserId) {
@@ -170,30 +73,7 @@ export class DrizzleTasksRepository {
   }
 
   async replay(familyId: FamilyId, input: CreateTaskRequest, user: UserId) {
-    const key = submission(familyId, user, input);
-
-    if (!key) {
-      return;
-    }
-
-    const [task] = await this.db.select(summary).from(tasks).where(and(
-      eq(tasks.familyId, familyId),
-      eq(tasks.submissionKey, key.submissionKey),
-      eq(tasks.draftDigest, key.draftDigest),
-      isNull(tasks.deletedAt),
-    ));
-
-    if (!task?.weekly) {
-      return task && publicTask(task);
-    }
-
-    // 在同一快照重新读取所有日期（含首条），任何一次被移除都不能补建。
-    const series = await this.db.select(summary).from(tasks).where(and(
-      eq(tasks.familyId, familyId),
-      sql`${tasks.weekly}->>'seriesId' = ${task.weekly.seriesId}`,
-      isNull(tasks.deletedAt),
-    ));
-    return series.length === input.weeklyCount ? series.map(publicTask).sort(byOccurrence) : undefined;
+    return replaySubmission(this.db, familyId, input, user);
   }
 
   async lockForHandoff(familyId: FamilyId, taskId: string) {
