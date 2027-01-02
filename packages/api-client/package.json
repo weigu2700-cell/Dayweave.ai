@@ -17,6 +17,7 @@
     "./invitations": "./src/invitations.ts",
     "./tasks": "./src/tasks.ts",
     "./note": "./src/note.ts",
+    "./notifications": "./src/notifications.ts",
     "./polls": "./src/polls.ts",
     "./plans": "./src/plans.ts",
     "./goals": "./src/goals.ts"
