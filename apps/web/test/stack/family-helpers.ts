@@ -1,15 +1,27 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { expect, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 export const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 export const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
 
-export async function routeStack(page: Page) {
-  const { STACK_API, STACK_INBOX } = process.env;
+// 同一用例的所有页面和模拟丢响应的请求都要使用同一个隔离服务。
+export function stackApi() {
+  const api = process.env[`STACK_API_${test.info().parallelIndex}`];
 
-  if (!STACK_INBOX || !STACK_API || !/^http:\/\/127\.0\.0\.1:\d+$/.test(STACK_API)) {
+  if (!api || !/^http:\/\/127\.0\.0\.1:\d+$/.test(api)) {
     throw new Error("请从仓库根目录运行 bun run test:e2e");
+  }
+
+  return api;
+}
+
+export async function routeStack(page: Page) {
+  const api = stackApi();
+  const inbox = process.env[`STACK_INBOX_${test.info().parallelIndex}`];
+
+  if (!inbox) {
+    throw new Error("缺少全栈测试收件箱");
   }
 
   // 保留客户端固定的来源和 API 地址，仅把网络请求转到测试进程。
@@ -21,13 +33,13 @@ export async function routeStack(page: Page) {
     }
 
     if (url.origin === "http://127.0.0.1:4000") {
-      return route.continue({ url: STACK_API + url.pathname + url.search });
+      return route.continue({ url: api + url.pathname + url.search });
     }
 
     return route.abort();
   });
 
-  return STACK_INBOX;
+  return inbox;
 }
 
 export async function login(page: Page, email: string) {

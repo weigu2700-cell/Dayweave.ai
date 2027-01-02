@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { switchLanguage } from "../fixtures/profile";
-import { button, createHome, invite, joinHome, login } from "./family-helpers";
+import { button, createHome, invite, joinHome, login, stackApi } from "./family-helpers";
 
 test("按原序号批量改时间，家人刚完成时不覆盖，核对后可撤销各次钟点", async ({ page: owner, browser }) => {
   await login(owner, "time-owner@example.test");
@@ -88,7 +88,7 @@ test("按原序号批量改时间，家人刚完成时不覆盖，核对后可�
     const release = Promise.withResolvers<void>();
 
     await owner.route("**/tasks/weekly-time", async (route) => {
-      const response = await route.fetch({ url: process.env.STACK_API + new URL(route.request().url()).pathname });
+      const response = await route.fetch({ url: stackApi() + new URL(route.request().url()).pathname });
       saved.resolve();
       await release.promise;
       await route.fulfill({ response });

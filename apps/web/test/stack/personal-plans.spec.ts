@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { button, createHome, heading, login } from "./family-helpers";
+import { button, createHome, heading, login, stackApi } from "./family-helpers";
 
 test("无家庭也能安排个人计划，丢响应重试不重复，退出后其他账号看不到", async ({ page }) => {
   await login(page, "private-one@example.test");
@@ -19,7 +19,7 @@ test("无家庭也能安排个人计划，丢响应重试不重复，退出后�
       return route.fallback();
     }
 
-    const response = await route.fetch({ url: process.env.STACK_API + "/api/personal-plans" });
+    const response = await route.fetch({ url: stackApi() + "/api/personal-plans" });
     await expect(button(page, "目标")).toBeDisabled();
     expect(response.status()).toBe(201);
     await route.abort();
@@ -72,7 +72,7 @@ test("个人计划编辑冲突保留草稿，核对后可清空日期、取消�
 
   // 让同账号另一份修改先落库，再提交仍持有旧版本的表单。
   await page.route("**/personal-plans/*", async (route) => {
-    const url = process.env.STACK_API + new URL(route.request().url()).pathname;
+    const url = stackApi() + new URL(route.request().url()).pathname;
     const saved = await route.fetch({ url, postData: { version: 1, title: "练习音阶", date: null, time: null } });
     expect(saved.status()).toBe(200);
     await route.fallback();
@@ -160,7 +160,7 @@ test("从今天连续录入，快捷改期保留钟点，完成可撤销，过�
   expect(posts).toBe(1);
 
   await page.route("**/api/plan-shares", async (route) => {
-    const response = await route.fetch({ url: process.env.STACK_API + "/api/plan-shares" });
+    const response = await route.fetch({ url: stackApi() + "/api/plan-shares" });
     const refreshed = page.waitForResponse("**/api/plan-shares");
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await refreshed;
@@ -178,7 +178,7 @@ test("从今天连续录入，快捷改期保留钟点，完成可撤销，过�
   await expect(plan).toHaveCount(0);
 
   await page.route("**/api/personal-plans/*", async (route) => {
-    const url = process.env.STACK_API + new URL(route.request().url()).pathname;
+    const url = stackApi() + new URL(route.request().url()).pathname;
     const saved = await route.fetch({ url, postData: { version: 6, completed: true } });
     expect(saved.status()).toBe(200);
     await route.fallback();
