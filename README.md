@@ -49,14 +49,19 @@ In Settings, choose English, Simplified Chinese, or your browser language. Your 
 
 > Buy milk and bread tomorrow
 
-Select **AI draft** to check the date and category. Your family sees the task only after you select **Confirm**.
+Select **AI draft**, check the date and category, then assign the task to Chen. **Your family sees it after you confirm.**
 
-![Task draft with a date and shopping category filled in, plus controls to add items, discard the draft or confirm](docs/assets/task-draft.en.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/task-draft.en.png">
+  <img src="docs/assets/task-demo.en.gif" alt="A simulated AI draft for tomorrow’s groceries, assigned to Chen and confirmed on the next day’s board">
+</picture>
+
+Simulated AI · [View still image](docs/assets/task-draft.en.png)
 
 <details>
 <summary>What does the AI see? Can I use DayWeave without it?</summary>
 
-You can add, edit and check off tasks by hand. AI drafts require a separately configured local model. For a new draft, the model receives the text you submit, the local date and instructions for creating the draft. DayWeave doesn’t attach your family name, member list or other tasks. The screenshot uses a simulated response.
+You can add, edit and check off tasks by hand. AI drafts require a separately configured local model. For a new draft, the model receives the text you submit, the local date and instructions for creating the draft. DayWeave doesn’t attach your family name, member list or other tasks. The demo uses a simulated response.
 
 For now, use Chinese with the local model.
 
@@ -84,11 +89,24 @@ While visible, the signed-in family dashboard refreshes when it receives a chang
 </details>
 
 <details>
+<summary>Family calendar: week and member views</summary>
+
+Open the calendar below Home. Tasks can have an optional end time on the same day.
+
+**Week** · Spot busy days. Hover over overlapping tasks to see their time slots.
+
+![Weekly calendar with overlapping plans on Wednesday afternoon](docs/assets/calendar-week.en.png)
+
+**By member** · Compare one day across the family. Red stripes mark the half hour when Lin’s meeting overlaps with school pickup.
+
+![Schedules by member showing Lin’s conflict from 16:30 to 17:00](docs/assets/calendar-members.en.png)
+
+</details>
+
+<details>
 <summary>How do I hand off tasks and check for conflicts?</summary>
 
 **Assign directly** for an immediate change. **Request a handoff** to keep the current person responsible until the recipient accepts that occurrence.
-
-Open the calendar below Home to see the week or compare family members’ schedules for one day. You can add an end time on the same day. Hover over grouped tasks to see each time range.
 
 **Overlap alerts** flag unfinished tasks assigned to the same person when their time ranges overlap. Check before creating a task or requesting or accepting a handoff. Weekly alerts follow each turn and don’t block saving.
 
