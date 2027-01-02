@@ -109,7 +109,7 @@ export interface FamilyTasksRepository {
     change: TaskTrashChange,
   ): Promise<FamilyTask | 'conflict' | undefined>;
   list(familyId: FamilyId): Promise<FamilyTask[]>;
-  create(familyId: FamilyId, draft: CreateTaskRequest, user: UserId): Promise<FamilyTask | FamilyTask[] | undefined>;
+  create(familyId: FamilyId, draft: CreateTaskRequest, user: UserId, actor: MemberId): Promise<FamilyTask | FamilyTask[] | undefined>;
   replay(familyId: FamilyId, draft: CreateTaskRequest, user: UserId): Promise<FamilyTask | FamilyTask[] | undefined>;
   setWeeklyTime(familyId: FamilyId, changes: WeeklyTimeChange): Promise<FamilyTask[] | undefined>;
   setStep(
@@ -122,6 +122,7 @@ export interface FamilyTasksRepository {
     familyId: FamilyId,
     taskId: string,
     change: TaskChange,
+    actor: MemberId,
   ): Promise<FamilyTask | 'conflict' | 'invalid-steps' | undefined>;
 }
 

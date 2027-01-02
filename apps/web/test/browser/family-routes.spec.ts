@@ -1664,10 +1664,12 @@ test("消息被回收时核对列表并保留家庭草稿", async ({ page }) => 
 
 for (const total of [1, 10, 100]) {
   test(`消息面板适应 ${total} 条记录，翻页不重复并保留键盘出口`, async ({ page }) => {
+    const kinds = ["rescheduled", "assigned", "unassigned", "accepted"];
+    const longTitle = "接孩子".repeat(30);
     const items = Array.from({ length: total }, (_, i) => ({
-      id: randomUUID(), taskId: randomUUID(), actorName: "小满", title: i ? `接送 ${i}` : "接孩子".repeat(30),
-      date: null, time: null, createdAt: new Date().toISOString(), readAt: null,
-      requestVersion: 2, taskVersion: 3, kind: "accepted", status: "accepted",
+      id: randomUUID(), taskId: randomUUID(), actorName: "小满", title: i ? `接送 ${i}` : longTitle,
+      date: "2028-05-07", time: "14:30", endTime: "16:00", createdAt: new Date().toISOString(), readAt: null,
+      requestVersion: 2, taskVersion: 3, responsible: i % 2 !== 0, kind: kinds[i % kinds.length], status: kinds[i % kinds.length],
     }));
 
     await network(page).route("**/notifications?*", (route) => {
@@ -1685,6 +1687,17 @@ for (const total of [1, 10, 100]) {
     const rows = page.locator("[data-notification]");
     await expect(rows).toHaveCount(Math.min(20, total));
     await expect(bell.locator("[aria-hidden=true]").last()).toHaveText(total > 99 ? "99+" : String(total));
+    await expect(rows.first()).toContainText("小满调整了安排时间");
+    await expect(rows.first()).toContainText("14:30–16:00");
+    await expect(rows.first()).toContainText("当前不由你负责");
+    await expect(rows.first().getByTitle(longTitle)).toHaveCSS("-webkit-line-clamp", "2");
+    await expect(rows.locator("[data-inspect]")).toHaveCount(0);
+
+    if (total > 1) {
+      await expect(rows.nth(1)).toContainText("小满将任务分配给了你");
+      await expect(rows.nth(2)).toContainText("小满解除了你的任务分配");
+    }
+
     const panel = page.locator("#family-inbox");
     const layout = await panel.evaluate((el) => ({
       fraction: el.clientHeight / window.innerHeight,

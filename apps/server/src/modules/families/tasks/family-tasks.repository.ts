@@ -15,6 +15,7 @@ import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { TaskChange } from '../persistence/family-unit-of-work.js';
 import { familyTasks as tasks } from '../../../database/schema/families.js';
+import { recordAssignment, type Schedule } from './assignment-notifications.js';
 import { closeRequests, recordHandoff } from './handoff-notifications.js';
 import { editTaskSteps } from './edit-task-steps.js';
 import { byOccurrence, listTasks, publicTask, summary } from './task-queries.js';
@@ -41,7 +42,7 @@ export class DrizzleTasksRepository {
     return moveTask(this.db, familyId, member, taskId, change);
   }
 
-  async create(familyId: FamilyId, input: CreateTaskRequest, user: UserId) {
+  async create(familyId: FamilyId, input: CreateTaskRequest, user: UserId, actor: MemberId) {
     const { steps = [], title, category, date, time, weeklyCount } = input;
     const dates = weeklyCount ? weeklyDates(date, weeklyCount) : [date];
     const seriesId = weeklyCount ? randomUUID() : null;
@@ -68,6 +69,7 @@ export class DrizzleTasksRepository {
     }
 
     if (!task.weekly) {
+      await recordAssignment(this.db, familyId, actor, task);
       return publicTask(task);
     }
 
@@ -159,15 +161,19 @@ export class DrizzleTasksRepository {
     return task && publicTask(task);
   }
 
-  async update(familyId: FamilyId, taskId: string, change: TaskChange) {
+  async update(familyId: FamilyId, taskId: string, change: TaskChange, actor: MemberId) {
     const target = and(eq(tasks.familyId, familyId), eq(tasks.taskId, taskId), isNull(tasks.deletedAt));
 
+    let previous: Schedule | undefined;
     let values: PgUpdateSetSource<typeof tasks>;
 
     if ('version' in change) {
       // 在成员事务里锁住当前版本，区分家庭内的并发编辑和不可见的记事。
       const [current] = await this.db
-        .select({ version: tasks.version, steps: tasks.steps, removedSteps: tasks.removedSteps, endTime: tasks.endTime })
+        .select({
+          version: tasks.version, steps: tasks.steps, removedSteps: tasks.removedSteps,
+          date: tasks.date, time: tasks.time, endTime: tasks.endTime, assigneeId: tasks.assigneeId,
+        })
         .from(tasks)
         .where(target)
         .for('update');
@@ -180,6 +186,7 @@ export class DrizzleTasksRepository {
         return 'conflict';
       }
 
+      previous = current;
       const update = 'steps' in change
         ? editTaskSteps(current, change)
         : { ...change, removedSteps: [] };
@@ -208,6 +215,10 @@ export class DrizzleTasksRepository {
 
     if (task && !task.handoffTo) {
       await closeRequests(this.db, familyId, [taskId]);
+
+      if (previous) {
+        await recordAssignment(this.db, familyId, actor, task, previous);
+      }
     }
 
     return task && publicTask(task);

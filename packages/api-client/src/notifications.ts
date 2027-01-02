@@ -8,7 +8,7 @@ export function createNotificationApi(request: ApiRequest, token: string, family
   return {
     list(unread: boolean, cursor?: string, signal?: AbortSignal) {
       const filter = unread ? "unread" : "all";
-      const query = `?filter=${filter}` + (cursor ? `&cursor=${encodeURIComponent(cursor)}` : "");
+      const query = `?filter=${filter}&include=assignments` + (cursor ? `&cursor=${encodeURIComponent(cursor)}` : "");
       return request(path + query, { token, signal, schema: notificationPageSchema });
     },
 

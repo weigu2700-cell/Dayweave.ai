@@ -245,8 +245,8 @@ export const familyNotifications = pgTable(
     recipientId: uuid('recipient_id').$type<MemberId>().notNull(),
     actorId: uuid('actor_id').$type<MemberId>().notNull(),
     requestVersion: integer('request_version').notNull(),
-    kind: text({ enum: ['request', 'accepted', 'rejected'] }).notNull(),
-    status: text({ enum: ['pending', 'accepted', 'rejected', 'withdrawn', 'invalid'] }).notNull(),
+    kind: text({ enum: ['request', 'accepted', 'rejected', 'assigned', 'unassigned', 'rescheduled'] }).notNull(),
+    status: text({ enum: ['pending', 'accepted', 'rejected', 'withdrawn', 'invalid', 'assigned', 'unassigned', 'rescheduled'] }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, precision: 3 }).default(sql`statement_timestamp()`).notNull(),
     readAt: timestamp('read_at', { withTimezone: true }),
     closedAt: timestamp('closed_at', { withTimezone: true }),
@@ -265,7 +265,7 @@ export const familyNotifications = pgTable(
     check('notification_identity', sql`${t.actorId} <> ${t.recipientId} AND ${t.requestVersion} > 0`),
     check('notification_state', sql`(${t.status} = 'pending') = (${t.closedAt} IS NULL) AND (
       (${t.kind} = 'request' AND ${t.status} IN ('pending','accepted','rejected','withdrawn','invalid')) OR
-      (${t.kind} IN ('accepted','rejected') AND ${t.status} = ${t.kind}))`),
+      (${t.kind} IN ('accepted','rejected','assigned','unassigned','rescheduled') AND ${t.status} = ${t.kind}))`),
     unique('notification_instance').on(t.familyId, t.taskId, t.requestVersion, t.recipientId),
     index('notification_inbox').on(t.familyId, t.recipientId, t.createdAt, t.id),
   ],
